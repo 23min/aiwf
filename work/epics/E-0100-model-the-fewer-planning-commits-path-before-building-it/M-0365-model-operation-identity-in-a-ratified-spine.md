@@ -24,10 +24,6 @@ A ratified spine for an operation's identity as ADR-0057 has it, from the record
 ritual writes through the copies a cherry-pick, a merge, a rebase or an amend makes, to what
 `aiwf history` and `aiwf check` read; and a record of where today's `aiwf` departs from it.
 
-## Closes
-
-- (none)
-
 ## Context
 
 ADR-0057's Context counts the operations this repository recorded twice and the routes that
