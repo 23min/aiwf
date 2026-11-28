@@ -1,0 +1,5 @@
+# Answers to the operation readings' questions
+
+Decided by human/peter on 2026-11-28, in conversation, from `spine diff` of reading-a against reading-b and against reading-c, `spine check` of each, and the kind each reading gives each state, which neither tool compares. Reading C is a third reading, by a reader from another vendor, beside the two step 4 asks for. The chapter carries each answer at the rule it settles.
+
+- **Q1. Is settled final?** No. Nothing leaves settled, but every step there is decided as the chapter's §2 says, so `spine conform` checks every event after a push of a repeat, among them a further copy of an operation the remote's `main` already holds twice, which draws no warning (audit Q3). Readings B and C made settled final and reading A did not, so each of B and C splits from A on settled/record, settled/ritual, settled/pick, settled/merge, settled/rebase, settled/recommit and settled/push; B and C agree on every case. The three readings give each state the kind the chapter's §1 gives it. (Chapter O4.)

@@ -2,7 +2,7 @@
 
 aiwf tracks planning state as markdown files in a git repository. Each change it makes, an operation, is recorded as a commit whose trailers name the verb, the entity and the actor, and `aiwf history` lists an entity's operations from `git log`. This chapter says how the records of one operation, made on a branch, move between states as a person and git copy, merge, rebase, re-make and push them, and what `aiwf history` and `aiwf check` on `main` then show, as ADR-0057 has it for an operation recorded from its release on: every operation carries a random identity, `aiwf-op-id`, which each copy of its record keeps; readers read a repeated identity once; and `aiwf check` warns when `main` records one more than once where its upstream records it at most once.
 
-It is taken from aiwf's records: ADR-0036, ADR-0056, ADR-0057, ADR-0058, CLAUDE.md, E-0100, the gaps it cites, and the maintainer's answers in `spec/operation/audit/decisions.md` (cited as Q1 and on), which settle where those records and aiwf's history disagree. The claims behind the answers are in `audit/docs.md` and `audit/history.md`.
+It is taken from aiwf's records: ADR-0036, ADR-0056, ADR-0057, ADR-0058, CLAUDE.md, E-0100, the gaps it cites, and the maintainer's answers in `spec/operation/audit/decisions.md` (cited as Q1 and on), which settle where those records and aiwf's history disagree. The claims behind the answers are in `audit/docs.md` and `audit/history.md`. The answers to the questions the chapter's readings raised are in `spec/operation/answers.md`, cited as "answers.md, Q1" and on.
 
 ## 1. Glossary
 
@@ -90,7 +90,7 @@ Each event is one step. A step is allowed or refused; no step here is refused. A
 - **O1. main lists the operation at most once.** In every state, `aiwf history` and `aiwf status` on `main` list the operation once or not at all.
 - **O2. The warning shows only in repeated.** `aiwf check` warns `operation-recorded-twice` about the operation in repeated, and in no other state.
 - **O3. Nothing is refused.** Every step is allowed in every state, and a push goes through in every state.
-- **O4. No step takes a record away.** Once `main` holds a record, no step returns to none or aside; once it holds two, no step returns to copied or once; nothing leaves settled.
+- **O4. No step takes a record away.** Once `main` holds a record, no step returns to none or aside; once it holds two, no step returns to copied or once; nothing leaves settled. Settled is not final: §2 decides every step there, and each leaves settled as it is (answers.md, Q1).
 - **O5. Asking for what already holds changes nothing.** Where the operation is the verb's, record in any state but none is a no-op.
 
 ## 4. Scenarios
