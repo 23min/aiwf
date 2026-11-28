@@ -356,13 +356,15 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   - An interactive squash with git's default message: no commit-msg, and git parses only the
     last commit's trailers, the first's `aiwf-op-id` left in the body. `git merge --squash` and
     `git commit --amend -m "<text>"` leave no aiwf trailer git parses.
-- **Outside the machine, where a message is rewritten:** a squash that folds verb commits
-  together loses every operation but the last from the readers, and no rule reports it while
-  the commit carries an `aiwf-verb` (G-0744); squash is the verb commit output machine's (M-0366;
-  M-0364, §Deferrals). `git commit --amend -m` drops the record, and `aiwf check` then reports
-  `provenance-untrailered-entity-commit` as an error, measured the same day with aiwf built from
-  `main` at `35356d4a4`. A reword that deletes the `aiwf-op-id` line gets a new identity from
-  the hook, as Q15's amend does.
+- **Outside the machine, where a message is rewritten:** a squash that folds verb commits together
+  leaves git parsing only the last one's trailers. `aiwf check` and the render pass, which read the
+  parsed trailers, lose the earlier operations, and no rule reports it while the commit carries an
+  `aiwf-verb` (G-0744); the scope replay behind `aiwf show` and the verbs matches the earlier
+  trailers as body lines and replays the commit as the entity they name (G-0792). Squash is the
+  verb commit output machine's (M-0366; M-0364, §Deferrals). `git commit --amend -m` drops the
+  record, and `aiwf check` then reports `provenance-untrailered-entity-commit` as an error,
+  measured the same day with aiwf built from `main` at `35356d4a4`. A reword that deletes the
+  `aiwf-op-id` line gets a new identity from the hook, as Q15's amend does.
 - **How often here:** in the history report's window, 2026-08-26 to 2026-11-05, with 1940 verb
   commits, 14 verb commits were cherry-picked onto `main` with their originals merged, 12 commits
   were rebased and one docs commit amended
@@ -425,10 +427,9 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
      machine's event `amend` is called `recommit`: a person re-makes `side`'s last commit with
      `git commit --amend --no-edit`, its message and change kept and its SHA new. `docs.md`,
      `history.md`, Q3 and Q7 keep the name they were written with.
-  7. Squash in every form, `git rebase -i` squash, fixup and `--autosquash`, `git merge
-     --squash`, a host's squash merge and a squash that keeps only the title (C79), goes to
-     M-0366 (M-0364, §Deferrals), with G-0744 for why no rule reports the operations it drops
-     (Q17).
+  7. Squash in every form, `git rebase -i` squash, fixup and `--autosquash`, `git merge --squash`,
+     a host's squash merge and a squash that keeps only the title (C79), goes to M-0366 (M-0364,
+     §Deferrals), with G-0744 and G-0792 for how the readers treat the operations it drops (Q17).
   8. Fold, submit, a side ref and batch are designs ADR-0058's alternatives reject ("Fold before
      push", "Batch, with verbs not committing"), and T1, T4 and T6 are the transactions model's
      marks: not used.
