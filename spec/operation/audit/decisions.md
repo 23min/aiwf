@@ -319,5 +319,168 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   whatever its severity (934e59c6a).
 - **Sources this makes wrong:** the `aiwf-check` skill's `trailer-verb-unknown` row, "Error for
   commits whose ancestry includes the commit-msg-hook-install SHA", which changes with the code;
-  the gap drafted for the code names both.
+  G-0794 names both.
 - **Claims settled:** H12, H13, H15, H25, H52, H66–H68; `history.md` §3, conflict 3.
+
+## Q17. git runs no commit-msg hook on a cherry-pick or a rebase
+
+- **Date:** 2026-11-28.
+- **Answer:** a copy made by a cherry-pick, with or without `-x`, or by a rebase keeps its message
+  as git wrote it, and with it its identity or its lack of one; no hook adds or changes either.
+  The composition-time hook never sees a copy, so the push-time rules are what check one.
+- **Reason:** a copy is the same operation moved, and git copies the message byte for byte, which
+  is all ADR-0057 relies on ("as a cherry-pick or a rebase keeps the whole message"). git does run
+  prepare-commit-msg on both, but a hook there could only give an identity to the copy of a
+  record that has none, which pairs an original without one with a copy carrying one and reads
+  twice all the same (Q15), and a rebase over old history would then add identities to every
+  commit it rewrote, which ADR-0057 rules out ("nothing rewrites history to add one").
+- **Measured 2026-11-28,** git 2.51.1, Linux devcontainer, a scratch repository with no global or
+  system config and a hook at each of pre-commit, prepare-commit-msg, commit-msg, post-commit,
+  pre-rebase and post-rewrite that logs its name; each commit carries `aiwf-verb`, `aiwf-entity`,
+  `aiwf-actor` and `aiwf-op-id` trailers. Expected: no commit-msg on a copy, the trailers kept.
+  Observed:
+  - `git cherry-pick`, `-x` and `-e`: prepare-commit-msg and post-commit; the trailers kept, `-x`
+    putting its "(cherry picked from commit …)" line inside the trailer block.
+  - `git rebase`: pre-rebase, prepare-commit-msg, post-commit, post-rewrite; the trailers kept.
+  - `git revert --no-edit`, prepare-commit-msg and post-commit; `git merge --no-ff`,
+    prepare-commit-msg and commit-msg; `git commit --amend`, and an interactive reword, every
+    commit hook and post-rewrite.
+  - An interactive squash with git's default message: no commit-msg, and git parses only the
+    last commit's trailers, the first's `aiwf-op-id` left in the body. `git merge --squash` and
+    `git commit --amend -m "<text>"` leave no aiwf trailer git parses.
+- **Outside the machine, where a message is rewritten:** a squash that folds verb commits
+  together loses every operation but the last from the readers, and no rule reports it while
+  the commit carries an `aiwf-verb` (G-0744); squash is the verb commit output machine's (M-0366;
+  M-0364, §Deferrals). `git commit --amend -m` drops the record, and `aiwf check` then reports
+  `provenance-untrailered-entity-commit` as an error, measured the same day with aiwf built from
+  `main` at `35356d4a4`. A reword that deletes the `aiwf-op-id` line gets a new identity from
+  the hook, as Q15's amend does.
+- **How often here:** in the history report's window, 2026-08-26 to 2026-11-05, with 1940 verb
+  commits, 14 verb commits were cherry-picked onto `main` with their originals merged, 12 commits
+  were rebased and one docs commit amended
+  (`docs/research/fewer-planning-commits/reports/02-history-measurements.md`); this repository
+  merges locally, without squash (CLAUDE.md, "Working in this repo").
+- **Sources this makes wrong:** none of the docs. G-0218, which counts `git rebase` among the
+  operations whose composed messages the commit-msg hook would gate (H69), is archived and dated,
+  and is not corrected.
+- **Claims settled:** C21, C22, C26, C27, C79; H12, H22, H25, H36, H69; `history.md` §3,
+  conflict 4.
+
+## Q18. The names that do not fit, and where each goes
+
+- **Date:** 2026-11-28.
+- **Answer:** each name the two audit files list as not fitting is used, mapped to the machine's
+  own, or kept out with where it belongs:
+  1. "Recorded twice", "repeat", "duplicate", "copy" and "lands twice": the chapter keeps the
+     machine's states and gives two words one meaning. "Recorded twice" is `main` holding two
+     records, in `repeated` or in `settled`; "a copy" is a commit made from another by a
+     cherry-pick, a rebase or a recommit (item 6). `operation-recorded-twice` stays the warning's
+     name; "duplicate" and "lands twice" are not used. The sources' accounts of a copy nothing
+     reports describe today's binary (C24, C25; Q1), and a retry that would apply a change again
+     converges (C49; Q4).
+  2. "The first in history order is the one that counts": `aiwf history` shows that record's
+     commit. The first is not always the original: after `side`'s record is cherry-picked and then
+     recommitted, the copy on `main` is the first. The machine's events make only identical
+     copies, so which one history shows changes no state, and observe does not check it, which
+     would be a content check. Two records with one identity whose changes differ, after an
+     amend that edited files or a cherry-pick whose conflict was resolved otherwise, read as the
+     first's change alone, though the warning names both commits: a limit of ADR-0057, named in
+     the chapter's §6. `aiwf-tests`' "first commit returned … carrying the trailer is
+     authoritative" reads the same way (C59).
+  3. Records with no identity, made before ADR-0057's release, by an older release or with
+     `--no-verify`, are not among the machine's states; they read as today (Q1, Q15). The
+     epic that builds ADR-0057 gets a unit test that its readers read such a record as today, one
+     event per commit and no warning (M-0365, §Deferrals), as `spec/scope/audit/decisions.md`
+     Q16 did for a scope opened before ADR-0056's release.
+  4. Who made a commit, a person or an agent, and the scope's states belong to the scope
+     machine; the machine's record is the human's, and the isolation findings for an amended or
+     copied agent commit (C62, C26) are named in the chapter's §6, with G-0752's scope read as
+     active after a rebase (C53). The chapter's §7 names where the machines meet: an `authorize`
+     commit opens a scope and is an operation; the scope machine's `copy` records each earlier
+     agent act twice, which neither machine's run observes; the verb commit output machine
+     (M-0366) carries both identities in its amended commit. M-0366 gets the item of playing a
+     copy of a commit that records an agent act (M-0365, §Deferrals).
+  5. Other kinds of operation: `record` stays one status change (Q4); a copy of an `authorize`
+     commit is Q13's, a commit recording several operations M-0366's. A copy of an `add` reads
+     once under ADR-0057, where today history lists it twice (C32), and a cherry-picked create
+     commit leaves the entity on two branches (C23, C42); an exemption recorded by `aiwf
+     acknowledge illegal` counts only where it sits in history (C27); an `--audit-only` re-run is
+     a second operation (Q4). ADR-0057's rule is the same for each kind; the chapter's §6 names
+     them.
+  6. ADR-0058's names go to M-0366: `aiwf-op-time` and a trailer group per operation, its rule
+     for when a verb amends (the reflog clause, with `reset`, `checkout` and `stash`), and the
+     routes by which its amend records an operation twice: a push that leaves no remote-tracking
+     ref and then a merging pull, a clone of the working repository, a branch cut while a verb
+     amends or from an unpushed commit (C28, C55–C58, C76–C78). Each route exists only because a
+     verb rewrites its own commit ("the failures it leaves", ADR-0057's Context). So that "amend"
+     keeps ADR-0058's meaning, a verb folding a new operation into its previous commit, the
+     machine's event `amend` is called `recommit`: a person re-makes `side`'s last commit with
+     `git commit --amend --no-edit`, its message and change kept and its SHA new. `docs.md`,
+     `history.md`, Q3 and Q7 keep the name they were written with.
+  7. Squash in every form, `git rebase -i` squash, fixup and `--autosquash`, `git merge
+     --squash`, a host's squash merge and a squash that keeps only the title (C79), goes to
+     M-0366 (M-0364, §Deferrals), with G-0744 for why no rule reports the operations it drops
+     (Q17).
+  8. Fold, submit, a side ref and batch are designs ADR-0058's alternatives reject ("Fold before
+     push", "Batch, with verbs not committing"), and T1, T4 and T6 are the transactions model's
+     marks: not used.
+  9. A fast-forward and a merge commit are both `merge` (Q8); `--no-ff` and `--ff-only` force one
+     or the other. A merge commit with git's message carries no aiwf trailer and records nothing
+     (H28), and the rules that skip a merge's own observations (C39, C40; H63) skip only that
+     commit. The warning counts records over HEAD's whole history through every parent
+     (`check.WalkHeadCommits`, H60), so a record that arrives through a merge counts; G-0765's
+     first-parent walk is other rules'.
+  10. Not in the machine, each named in the chapter's §6 with what it does: merging `main` into
+      `side`, which changes nothing on `main` (C41); a force-push, which rewrites the remote's
+      `main` and can take records from the warning's base, and which aiwf never makes; a revert,
+      a commit with no aiwf trailer that undoes the change while history still lists the
+      operation (Q17), what `aiwf check` then reports being unmeasured; `aiwf reallocate`, after
+      which history follows the entity's earlier ids; `git rebase --reset-author-date`, which
+      keeps the trailers (ADR-0056) but gives the record a new author date, by which the adapter
+      tells the operation's records apart while today's binary writes no identity, so the
+      machine's `rebase` is plain; and `git rebase --reapply-cherry-picks`, which keeps the copy
+      git's default drops (Q8).
+  11. git stopping halfway, `CHERRY_PICK_HEAD` or `MERGE_HEAD` with `--continue`, `--skip` and
+      `--abort`: no event leaves git so. `pick` drops a pick whose change is upstream (Q6), and
+      `merge` takes git's message, which the hook accepts, where a merge stamped `aiwf-verb:
+      merge` is refused and left uncommitted (H31). While git is halfway aiwf refuses verbs that
+      change something (C11; H9, H10), named in the chapter's §6.
+  12. "Nothing to change" (H8) is the `ignore` outcome (Q4; ADR-0036).
+  13. `git cherry-pick -x` is a form of `pick` and keeps every trailer (Q17); the isolation check's
+      reading of its line (C26; H26) is the scope machine's.
+  14. A wrap merge, `git merge --no-ff --no-commit` and then `git commit` with a ritual's trailers,
+      brings `side`'s records in as `merge` does and records another operation of its own (H32,
+      H33); the machine's `merge` stays plain. A wrap merge committed with `--no-verify` gets no
+      identity (ADR-0057, Consequences). Named in the chapter's §6.
+  15. aiwf's hooks are assumed installed (the chapter's §5): each run starts from `aiwf init` in a
+      fresh repository, so the commit-msg and pre-push hooks run the aiwf under test (C65–C68;
+      H44–H46, H48). A verb's own commit fires no commit-msg hook (C10; H1–H6), so a verb writes
+      its identity itself (ADR-0057). A repository without the hooks gives a ritual's commit no
+      identity and a push no check, named in the chapter's §6. The ritual writes a commit the hook
+      accepts, the verb and keys exact (C15–C18; H16–H19).
+  16. `HookInstallSHA` is Q16's (G-0794). Finding and refusal codes are what aiwf reports, not
+      states; observe reads only `operation-recorded-twice` (Q1), and the chapter names others
+      where an answer does.
+  17. The warning's base is `main`'s upstream, the remote's `main` as the last push left it, which
+      is what "the remote's `main`" means in the states; the setup pushes `main` with `-u`
+      (C69). With no upstream and no `--since` the warning is skipped (C70), named in the
+      chapter's §6 with G-0679; another client's push between steps is a race, which E-0100
+      leaves out.
+  18. Readers observe does not read for the state: `aiwf show`, which reads through history's
+      `entityview.ReadHistory`; the render pass, which builds its own index from one walk of HEAD
+      (H59); `STATUS.md` (H34); the cross-branch views; the pre-commit shape check (H65); and the
+      commit-msg check, which writes the identity (Q5, Q15). History admits a commit by its
+      entity trailer (C4; H56, H57). Observe also reads `aiwf status`'s recent activity, which
+      runs its own `git log`, and reports a divergence when it lists the operation twice; its
+      absence says nothing, since the activity holds only the latest events
+      (`RecentActivityLimit`), so an event can leave it, and the older copy of a repeat with it.
+      The chapter's §7 says ADR-0057 has every reader that lists operations read a repeat once,
+      and that conform checks history and, so far, status.
+- **Reason:** each name either follows from an answer above, or names something this machine does
+  not hold, kept out with where it is held: a later machine, the scope machine, the build epic's
+  tests, or the chapter's §6 and §7.
+- **Sources this makes wrong:** none of the docs.
+- **Claims settled:** C4, C10, C11, C15–C18, C23–C28, C32, C39–C42, C49, C53, C55–C59, C62,
+  C65–C70, C76–C79; H1–H6, H8–H10, H16–H19, H26, H28, H31–H34, H44–H46, H48, H56, H57, H59,
+  H60, H63, H65; `docs.md` §4 States and values, `docs.md` §4 Events, `docs.md` §4 Readers,
+  `history.md` §5 States and values, `history.md` §5 Events, `history.md` §5 Readers.
