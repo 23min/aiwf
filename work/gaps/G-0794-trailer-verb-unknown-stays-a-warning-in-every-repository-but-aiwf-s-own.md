@@ -58,12 +58,10 @@ event on the entity it names, as `implement` above. The hook is then the only re
 
 ## Related
 
-- The behaviour to restore is answer Q16 of M-0365's audit (`spec/operation/audit/decisions.md`
-  on `milestone/M-0365-model-operation-identity-in-a-ratified-spine`, reaching `main` with
-  E-0100): the rule reads only the push range, which keeps history on trunk out, so the cutoff
-  goes and every unknown verb in that range is an error; `aiwf acknowledge illegal <sha>` silences
-  one on a commit that cannot be rewritten.
-- As of 2026-11-28 nothing orders it after other work: E-0100 changes no aiwf code, and no
-  unmerged branch touches these files.
+- The decided behaviour is answer Q16 of M-0365's audit (`spec/operation/audit/decisions.md`,
+  which reaches `main` with E-0100): the rule reads only the push range, which keeps history on
+  trunk out, so the cutoff goes and every unknown verb in that range is an error;
+  `aiwf acknowledge illegal <sha>` silences one on a commit that cannot be rewritten.
+- Its fix waits until M-0365 wraps (D-0112).
 - G-0765: the rule misses the commits a `--no-ff` merge brings in. G-0679: the rule does not run
   at a branch's first push from a local ref.
