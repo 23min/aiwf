@@ -1,0 +1,57 @@
+# Reading C of the operation chapter, by gpt-6-astra at high reasoning effort through codex-cli 0.167.0
+# (`codex exec --sandbox read-only --ephemeral`), 2026-11-28. Made from (git hash-object):
+# chapter.md c5efaaf6b04eca443d9b6a6ba310d21c053f2f44, readings/prompt.md 9f705964c0887cbc431763347a0437590c2f363d,
+# docs/reference/spine-format.md 195c96437c338f026e1570510471f2efdafc77f5. The reader was given the filled-in
+# prompt on stdin, from an empty folder, with the operator's ~/.codex/AGENTS.md loaded as Codex loads it into
+# every session; it ran no command. A third reading, beside the two step 4 asks for. The reply below is
+# unedited, apart from the line break that ends the file.
+machine: operation
+states:
+  none: {kind: policy}
+  aside: {kind: policy}
+  copied: {kind: policy}
+  once: {kind: policy}
+  repeated: {kind: policy}
+  settled: {kind: fact, terminal: true}
+initial: none
+events: [record, ritual, pick, merge, rebase, recommit, push]
+rules:
+  - {from: none, event: record, to: aside}
+  - {from: none, event: ritual, to: aside}
+  - {from: none, event: pick, stay: true}
+  - {from: none, event: merge, stay: true}
+  - {from: none, event: rebase, stay: true}
+  - {from: none, event: recommit, stay: true}
+  - {from: none, event: push, stay: true}
+
+  - {from: aside, event: record, stay: true}
+  - {from: aside, event: ritual, stay: true}
+  - {from: aside, event: pick, to: copied}
+  - {from: aside, event: merge, to: once}
+  - {from: aside, event: rebase, stay: true}
+  - {from: aside, event: recommit, stay: true}
+  - {from: aside, event: push, stay: true}
+
+  - {from: copied, event: record, stay: true}
+  - {from: copied, event: ritual, stay: true}
+  - {from: copied, event: pick, stay: true}
+  - {from: copied, event: merge, to: repeated}
+  - {from: copied, event: rebase, to: once}
+  - {from: copied, event: recommit, stay: true}
+  - {from: copied, event: push, stay: true}
+
+  - {from: once, event: record, stay: true}
+  - {from: once, event: ritual, stay: true}
+  - {from: once, event: pick, stay: true}
+  - {from: once, event: merge, stay: true}
+  - {from: once, event: rebase, stay: true}
+  - {from: once, event: recommit, to: copied}
+  - {from: once, event: push, stay: true}
+
+  - {from: repeated, event: record, stay: true}
+  - {from: repeated, event: ritual, stay: true}
+  - {from: repeated, event: pick, stay: true}
+  - {from: repeated, event: merge, stay: true}
+  - {from: repeated, event: rebase, stay: true}
+  - {from: repeated, event: recommit, stay: true}
+  - {from: repeated, event: push, to: settled}
