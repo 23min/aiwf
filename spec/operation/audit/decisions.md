@@ -19,8 +19,10 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   none and read as they do today (ADR-0057, Decision; C48).
 - **Sources this makes wrong:** once ADR-0057 is built, the `aiwf-history` skill, "Renders one
   event per line" for each matching commit (C43), and `docs/design/design-lessons.md` §6,
-  "*event* means *trailer-bearing commit*" (C44); ADR-0057's "What changes" names neither.
-  Today's binary differs: ADR-0057's Context (C29, 2026-11-08) and the history reader's runs
+  "*event* means *trailer-bearing commit*" (C44); ADR-0057's "What changes" names neither, and
+  its revision before acceptance (E-0100, Success criteria) adds both, so the epic that builds it
+  meets them there. No gap is filed: until that build they describe aiwf correctly. Today's
+  binary differs: ADR-0057's Context (C29, 2026-11-08) and the history reader's runs
   (H29, 2026-11-27) measure two events and no finding, because `ReadHistoryChain` returns one
   event per matching commit (H55).
 - **Claims settled:** C29–C34, C43–C45; H29, H55, H59, H60.
@@ -169,35 +171,41 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 ## Q9. `aiwf check` on `main` and commits that exist only on `side`
 
 - **Date:** 2026-11-28.
-- **Answer:** `fsm-history-consistent` keeps reading every ref, so an illegal or hand-made status
-  change on any branch is reported wherever `aiwf check` runs. A finding on a commit outside
-  HEAD's history is a warning, and becomes an error once that commit is in HEAD's history; and an
-  acknowledgment counts from whichever ref holds it. So a push is refused only over what it
-  pushes. None of the machine's states depends on this: its records are legal status changes,
-  which the rule does not report.
+- **Answer:** `fsm-history-consistent` keeps reading every ref, so an illegal status change on
+  any branch is reported wherever `aiwf check` runs. Its `illegal-transition` and
+  `forced-untrailered` findings on a commit outside HEAD's history are warnings, and errors once
+  that commit is in HEAD's history, so a push is refused only over what it pushes.
+  Acknowledgments stay read from HEAD's history alone: an acknowledged commit on another branch
+  leaves a warning on `main` until it merges, and its acknowledgment with it. None of the
+  machine's states depends on this: its records are legal status changes, which the rule does not
+  report.
 - **Reason:** the walk over every ref is deliberate: the rule catches an illegal change "on any
   branch … at the original commit" (`internal/check/fsm_history_consistent.go`, the
   illegal-transition predicate's comment), and the walk reads every ref "so feature-branch
   history is observed" (`gitops.BulkRevwalk`), which in a repository worked through several
-  worktrees reports a bad commit before it merges. What is wrong is two mismatches around it:
-  the rule observes every ref but reads acknowledgments only from HEAD's history, and a commit
-  that is not pushed can refuse a push. ID allocation draws the same line: it reads every local
-  and remote-tracking ref so a new id cannot collide (M-0212, M-0214), and that wider view is
-  allocation-only, the `ids-unique` check keeping its own basis (E-0052; `tree.Tree.LocalRefIDs`).
-- **Measured 2026-11-28,** aiwf built with `go build ./cmd/aiwf` from this branch at `9a8323c3f`,
-  git 2.51.1, Linux devcontainer, a scratch repository with a bare remote and no global or system
-  config, epic E-0001 and milestone M-0001 at `draft` pushed on `main`. On a branch `side`:
-  M-0001's status hand-edited to `done` and committed, then `aiwf acknowledge illegal <sha>
-  --reason "…"`. Expected, if the acknowledgment were read from every ref as the finding is: no
-  error on either branch. Observed: `aiwf check` on `side`, "6 findings (0 errors, 6 warnings)";
-  on `main`, "error fsm-history-consistent/illegal-transition: entity M-0001 status changed draft
-  → done in commit c2e8ef70", "7 findings (1 errors, 6 warnings)"; `git push origin main` refused,
-  "failed to push some refs". The history reader's run V9 shows the push refused without an
-  acknowledgment (H53).
+  worktrees reports a bad commit before it merges. What is wrong is that a commit the push does
+  not publish refuses it. Reading acknowledgments from HEAD's history alone is deliberate too:
+  "a cherry-picked acknowledgment on a branch that doesn't include the original violation must
+  not exempt findings on this branch" (`internal/check/acks.go`, M-0136), and the same set exempts
+  findings of the other rules that file lists. Lowering the severity is enough to stop the
+  refusal, and leaves that design alone. ID allocation draws the line between reading and
+  judging the same way: it reads every local and remote-tracking ref so a new id cannot collide
+  (M-0212, M-0214), and that wider view is allocation-only, the `ids-unique` check keeping its
+  own basis (E-0052; `tree.Tree.LocalRefIDs`).
+- **Measured 2026-11-28,** aiwf built with `go build ./cmd/aiwf` from `main` at `35356d4a4`, git
+  2.51.1, Linux devcontainer, scratch repositories with a bare remote and no global or system
+  config, epic E-0001 and milestone M-0001 at `draft` pushed on `main`. On a branch `side`,
+  M-0001's status hand-edited to `done` and committed, then `main` checked out. Expected, if only
+  what is pushed could refuse a push: no error on `main`. Observed: `aiwf check` on `main`
+  (`c20fdb5`), "error fsm-history-consistent/illegal-transition: entity M-0001 status changed
+  draft → done", "7 findings (1 errors, 6 warnings)", exit 1; `git push origin main` refused,
+  "failed to push some refs"; in a fresh clone of the remote, `main` at the same `c20fdb5`,
+  `aiwf check` "6 findings (0 errors, 6 warnings)", exit 0. With `aiwf acknowledge illegal
+  <sha>` committed on `side` the error on `main` and the refused push stay, measured the same day.
+  The history reader's run V9 shows the push refused (H53).
 - **Sources this makes wrong:** none of the docs: the pre-push hook's comment, "`aiwf check`
   judges the checked-out branch's commit range" (H54), and G-0685's (H47) hold for what refuses a
-  push once the code follows this answer. The code differs, and the gap drafted for it names the
-  acknowledgment read and the severity.
+  push once the code follows this answer. The code differs, and G-0795 names the severity.
 - **Claims settled:** H47, H53, H54, H61, H62, H64; `history.md` §3, conflicts 1 and 2.
 
 ## Q10. ADR-0056's "no other verb's commit gains an identity" and ADR-0057
