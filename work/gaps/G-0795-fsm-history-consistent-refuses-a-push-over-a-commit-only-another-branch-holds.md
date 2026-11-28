@@ -63,5 +63,4 @@ While any branch in a clone, its own or fetched, holds an illegal status change,
   Acknowledgments stay read from HEAD's history alone, as `internal/check/acks.go` gives the
   reason for, so an acknowledgment committed on the other branch does not lift the error on
   `main` today, and leaves a warning there once this is fixed.
-- As of 2026-11-28 nothing orders it after other work: E-0100 changes no aiwf code, and no
-  unmerged branch touches `internal/`.
+- Its fix waits until M-0365 wraps (D-0112).
