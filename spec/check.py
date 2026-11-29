@@ -17,9 +17,12 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             section has at least one part, a ### heading or a bold line, and each part is named in
             one answer's claims settled as its file, section and part, followed by `,`, `.`, `;`,
             `)`, " and `" or the end of that field ("`docs.md` §4 States,"). Each (state, event)
-            pair a Not covered section lists on a line starting "- " or "<n>. " is named, as
-            "`state, event`", in an answer's claims settled or in the section on cases no source
-            covers, and at least one such pair is listed. An id, part or pair named anywhere in a
+            pair a Not covered section lists on a line starting "- " or "<n>. ", as "`state`,
+            `event`" or, before the line's first colon, as "`state` / `event`, `event`" or
+            "`state` / any event", is named, as "`state, event`", in an answer's claims settled or
+            in the section on cases no source covers, and at least one such pair is listed. The
+            names are those docs.md's opening declares, as "states are `a`, … and `z`" and "events
+            are …", or the spine's where it declares none. An id, part or pair named anywhere in a
             claims settled field counts as settled by that answer.
   readings  The first line of each reading's header, the comment lines it opens with, gives a
             different name, as `by <name>, <YYYY-MM-DD>`. Each header gives the hash of a version
@@ -111,8 +114,15 @@ def spine_cases(spine, *args):
     return cases, unknown
 
 
+def declared(path, kind, fallback):
+    head = path.read_text(encoding="utf-8").split("\n## ", 1)[0] if path.exists() else ""
+    m = re.search(rf"\b{kind} are ((?:`\w+`(?:,? and |, )?)+)", head)
+    return re.findall(r"`(\w+)`", m[1]) if m else fallback
+
+
 def check_audit(root, states, events):
     audit = root / "audit"
+    states, events = (declared(audit / "docs.md", k, v) for k, v in (("states", states), ("events", events)))
     dec = sections(audit / "decisions.md")
     answers = {h.split(".", 1)[0]: t for h, t in dec.items() if re.match(r"Q\d+\. ", h)}
     cases_text = next((t for h, t in dec.items() if h.startswith("Cases no source covers")), "")
@@ -148,8 +158,14 @@ def check_audit(root, states, events):
                ", ".join(open_parts))
 
     pair = re.compile(rf"`?\b({'|'.join(states)})`?,\s*`?({'|'.join(events)})\b`?")
-    listed = {m.groups() for p in files for line in numbered(p, "Not covered")[1].splitlines()
-              if re.match(r"(?:- |\d+\. )", line) for m in pair.finditer(line)}
+    slash = re.compile(rf"(?:- |\d+\. )`({'|'.join(states)})` / ([^:]*)")
+    listed = set()
+    for line in (l for p in files for l in numbered(p, "Not covered")[1].splitlines()):
+        if re.match(r"(?:- |\d+\. )", line):
+            listed |= {m.groups() for m in pair.finditer(line)}
+            if m := slash.match(line):
+                named = events if m[2].strip() == "any event" else re.findall(r"`(\w+)`", m[2])
+                listed |= {(m[1], e) for e in named if e in events}
     answered = "\n".join(settled_text.values()) + cases_text
     open_pairs = sorted(f"{s}, {e}" for s, e in listed if f"`{s}, {e}`" not in answered)
     report(listed and not open_pairs, f"audit: each of {len(listed)} not-covered pairs is answered", "; ".join(open_pairs))
