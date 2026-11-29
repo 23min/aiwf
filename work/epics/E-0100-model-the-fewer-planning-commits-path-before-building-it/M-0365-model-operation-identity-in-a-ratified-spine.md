@@ -38,8 +38,9 @@ The audit's every question has an answer the chapter is written from. **Pass cri
 conflict, case no source covers and name that doesn't fit the lifecycle, as recorded in
 `spec/<machine>/audit/docs.md` and in `audit/history.md` when the history reader runs, has an
 entry in `audit/decisions.md` giving its date, the answer, the reason and the sources the answer
-makes wrong; each entry whose answer makes a doc wrong cites the gap that lists those docs.
-**Edge cases**: an answer no source gives; a conflict between the docs and the code, which is
+makes wrong; each entry whose answer makes a doc wrong says how that doc is corrected: by the
+gap that lists it, by a revision this epic or a later epic makes, or not at all, with the
+reason. **Edge cases**: an answer no source gives; a conflict between the docs and the code, which is
 one source among the others; a case the two audit files name differently. **Code references**:
 `spec/<machine>/audit/`; verifier-kit's prompts B1–B3 at v0.3.3.
 
