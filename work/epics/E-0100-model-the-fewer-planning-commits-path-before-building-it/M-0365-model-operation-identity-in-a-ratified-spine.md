@@ -95,3 +95,60 @@ repositories.
 ## References
 
 - ADR-0057, and ADR-0056 for the identity's shape.
+
+## Release note
+
+Nothing user-facing changes: aiwf's code and docs are as they were. For maintainers, the
+repository gains `spec/operation/`, a verifier-kit model of one operation's records as ADR-0057
+has it, from the branch a verb or a ritual records it on, through the copies a cherry-pick, a
+merge, a rebase or a re-made commit leaves, to what `aiwf history`, `aiwf check` and
+`aiwf status` show on `main`; and `conformance/adapter_operation.py`, through which
+`spine conform` plays that model against an `aiwf` binary. `spec/check.py` checks this machine's
+records too, and `spec/README.md` points a reader of a machine's names to its chapter's glossary.
+
+## Decisions made during implementation
+
+- The audit's answers, each with its date, reason and the sources it makes wrong:
+  `spec/operation/audit/decisions.md`.
+- The answer to the readings' question: `spec/operation/answers.md`.
+- The readings are by Claude Sonnet 5.5 at high effort and Claude Fable 5.2, with a third by
+  gpt-6-astra through Codex, each named in its reading's header.
+- The classification made at M-0365/AC-4: `spec/operation/conform.md`.
+
+## Validation
+
+Run 2026-11-29 on this milestone's branch at `f3a37c216` in the Linux devcontainer: git 2.51.1,
+Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1.27.1), and the
+`aiwf` that `spec/operation/conform.md` names, built by go1.25.12.
+
+- `aiwf check`: exit 0, 0 errors, 1 warning, `provenance-untrailered-scope-undefined` (the
+  branch has no upstream). `aiwf check --since 1df524362`, the milestone's base, which runs the
+  provenance audit that warning skips: exit 0, "ok — no findings".
+- `python3 spec/check.py operation "$VK"`: exit 0, every check `ok`, "all passed".
+  `python3 spec/check.py scope "$VK"`, after this milestone's changes to `check.py`: exit 0,
+  "all passed".
+- `spine check spec/operation/spine.yaml`: exit 0, "0 errors, 0 findings".
+- The `spine conform` run, its command, output and classification: `spec/operation/conform.md`.
+- Go's tests, build and lint: not run. No Go, module, `Makefile`, lint, workflow, embedded or
+  guidance file changes (`git diff --name-only 1df524362..HEAD` over those paths is empty), so
+  CLAUDE.md's cadence skips them. `python3 -m py_compile conformance/adapter_operation.py
+  spec/check.py`: exit 0.
+
+## Deferrals
+
+- The defects in aiwf found here are gaps discovered in M-0365, which
+  `git grep -l 'discovered_in: M-0365' main -- work/gaps` lists. This milestone changes no aiwf
+  code, so it fixes none of them; D-0112 sets when each is fixed.
+- For the epic that builds ADR-0057: a unit test that its readers read a record that carries no
+  identity as today, one event per commit and no warning (audit Q18.3).
+- For M-0366:
+  - playing a copy of a commit that records an agent act (audit Q18.4);
+  - ADR-0058's trailer groups, inferred since ADR-0058 is not built: its trailer paragraph holds
+    one group per operation, each starting at `aiwf-verb`, so a reason line that breaks the
+    paragraph, as G-0793 describes, would leave git reading none of an amended commit's
+    operations, and a reason line beginning `aiwf-verb:` would start a group of its own;
+  - before relying on `spec/check.py`, reading it against M-0366's criteria, and wording its
+    AC-1 as M-0365/AC-1 is worded.
+- For E-0100's criterion that ADR-0057 and ADR-0058 are revised before acceptance: ADR-0057's
+  bullet title on the warning (audit Q3) and the docs its "What changes" leaves out (audit Q1),
+  and ADR-0058's Validation (audit Q11).
