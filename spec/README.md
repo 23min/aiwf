@@ -1,6 +1,6 @@
 # spec/
 
-Models of aiwf's state machines, made with [verifier-kit](https://github.com/23min/verifier-kit) (E-0100). Each machine has a folder, `spec/<machine>/`, holding its audit, its chapter, the two readings and the answers to their questions, the ratified `spine.yaml` with its drawing, and `conform.md`, the record of the last comparison with the `aiwf` binary. `spine conform` makes that comparison through `conformance/adapter_<machine>.py` at the repository root, which plays each event against `aiwf` and is started by the line in `conformance/adapter_<machine>.cmd`.
+Models of aiwf's state machines, made with [verifier-kit](https://github.com/23min/verifier-kit) (E-0100). Each machine has a folder, `spec/<machine>/`, holding its audit, its chapter, the two readings and the answers to their questions, the ratified `spine.yaml` with its drawing, and `conform.md`, the record of the last comparison with the `aiwf` binary. `spine conform` makes that comparison through `conformance/adapter_<machine>.py` at the repository root, which plays each event against `aiwf` and is started by the line in `conformance/adapter_<machine>.cmd`. A machine's state and event names are its own; the glossary in §1 of its chapter says what each is in aiwf's and git's terms.
 
 ## Running verifier-kit
 
