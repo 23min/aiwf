@@ -47,6 +47,8 @@ func ErrInternal(err error) error { return &internalError{err: err} }
 //   - a Coded apply failure → ExitFindings (1): the same legality
 //     class as a Coded verb error, refused at the commit seam instead
 //     of inside the verb;
+//   - an apply refusal the operator resolves (verb.UncommittedConflictError,
+//     verb.CarriedSymlinkError, verb.TrailerLineBreakError) → ExitUsage (2);
 //   - nil result / no plan / any other apply failure → ExitInternal (3);
 //   - error-severity findings → ExitFindings (1);
 //   - success (incl. NoOp, warnings) → ExitOK (0).
@@ -206,6 +208,11 @@ func FinishVerbOutcome(ctx context.Context, root, label string, outcome *Outcome
 			}
 			var symlinkErr *verb.CarriedSymlinkError
 			if errors.As(applyErr, &symlinkErr) {
+				return ExitUsage, ""
+			}
+			// A trailer value with a line break is the operator's input.
+			var lineErr *verb.TrailerLineBreakError
+			if errors.As(applyErr, &lineErr) {
 				return ExitUsage, ""
 			}
 			return ExitInternal, ""

@@ -113,6 +113,8 @@ Validated at write time by the verb (refuse on shape mismatch):
 | `aiwf-branch:` | `^[A-Za-z0-9._/-]+$` plus no leading slash and no embedded `..` (M-0102). Permissive subset of git's refname grammar; the additional constraints are checked separately so the error messages are targeted. |
 | `aiwf-scope-ends:` | Same shape as `aiwf-authorized-by:` — 7–40 hex. |
 
+Every trailer value, listed here or not, is one line. A verb whose trailer value would span lines refuses it and makes no commit, because git does not read such a value back as written, and can lose the commit's other trailers with it.
+
 **SHA-points-to-real-authorize-commit is verified at read time, not write time.** Reasons:
 
 - A SHA that exists at write time can become stale later (rebase, force-push, branch-prune). Write-time validation gives only weak guarantees and costs a per-verb log walk.
