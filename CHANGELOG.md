@@ -16,6 +16,22 @@ section in this file.
 
 ## [Unreleased]
 
+### Fixed (breaking) — G-0793: a reason that spans lines is refused instead of breaking the commit's trailers
+
+A verb that writes a reason into a trailer (`aiwf-reason`, `aiwf-force` or
+`aiwf-audit-only`) now refuses one that spans lines, exits 2 and makes no commit. The
+reason is the text of `--reason`, or the argument of `aiwf authorize --pause` or
+`--resume`. Among these verbs are `aiwf authorize` when it opens, pauses or ends a scope,
+`aiwf acknowledge illegal`, and `--force` on `aiwf add` and `aiwf promote`. The verb used
+to exit 0 with a commit git read as carrying no trailers, so a pause or an end did not
+take, an acknowledgement cleared nothing and a forced promote counted as an illegal
+transition; a further line shaped like a trailer became a trailer. The refusal covers
+every trailer value a verb writes, so a line break in `--to` or `--principal` is refused
+too. It also covers a reason whose further lines begin with whitespace and are not blank:
+git joins them onto the first line, so the reason did not read back as written. A plain
+`aiwf promote` or `aiwf cancel` puts the reason in the commit body only and still accepts
+several lines.
+
 ### Fixed (breaking) — G-0777: `aiwf check` reports an agent commit made while its scope was paused
 
 An agent commit whose `aiwf-authorized-by` names a scope that `aiwf authorize <id> --pause`
