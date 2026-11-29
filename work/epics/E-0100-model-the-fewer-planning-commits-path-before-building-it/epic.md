@@ -43,8 +43,9 @@ work its ADR leaves and finds defects.
   from it without warnings (step 6); write a Python adapter (step 8); run `spine conform` against today's
   binary at margin 2 or more and classify each divergence as the change its ADR makes or a
   defect.
-- A gap for each defect conform finds that its ADR does not fix, and a gap for each answer that
-  makes docs wrong, listing those docs.
+- A gap for each defect conform finds that its ADR does not fix, and for each answer that makes
+  docs wrong, a statement of how they are corrected: by a gap listing them, by a revision this
+  epic or a later epic makes, or not at all, with the reason.
 
 ## Out of scope
 
@@ -78,7 +79,8 @@ work its ADR leaves and finds defects.
       `audit/decisions.md`.
 - [ ] Each machine has a recorded `spine conform` run against the binary at margin 2 or more,
       with every divergence classified and every defect filed as a gap.
-- [ ] Every answer that makes docs wrong has a gap listing them.
+- [ ] Every answer that makes docs wrong says how they are corrected: by a gap listing them, by
+      a revision this epic or a later epic makes, or not at all, with the reason.
 - [ ] ADR-0057 and ADR-0058 are accepted, each revised first where an answer changes it.
 
 ## Open questions
