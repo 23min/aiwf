@@ -1,8 +1,10 @@
 ---
 id: G-0793
 title: A multi-line --reason breaks the trailer block of the commit the verb writes
-status: open
+status: addressed
 priority: high
+addressed_by_commit:
+    - da2c357c754060f50c2c2b19a3b4da08eb544f66
 ---
 ## What's missing
 
