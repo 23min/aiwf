@@ -1,0 +1,9 @@
+# Where each state of spine.yaml sits in drawing.svg, in units of the 860-wide drawing.
+# Written again, from the folder this file is in, with: spine draw spine.yaml drawing.yaml > drawing.svg
+states:
+  none:     [90, 300]
+  aside:    [260, 300]
+  copied:   [450, 190]
+  once:     [450, 410]
+  repeated: [630, 190]
+  settled:  [790, 190]
