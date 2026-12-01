@@ -51,8 +51,9 @@ work its ADR leaves and finds defects.
 
 - Building ADR-0056, ADR-0057 or ADR-0058: each gets its own epic, which starts from its
   ratified spine.
-- Correcting the docs an answer makes wrong, and fixing the defects conform finds: each goes in a
-  change of its own, so a spine's review stays about the behavior.
+- Correcting the docs an answer makes wrong, other than the revisions of ADR-0057 and ADR-0058
+  before their acceptance that the success criteria ask for, and fixing the defects conform
+  finds: each goes in a change of its own, so a spine's review stays about the behavior.
 - Machines off the path: AC and TDD phases, branch rules, id allocation, and the pilot's
   milestone machine.
 - The rest of verifier-kit's guide: behaviors, content checks, mutants, the gates and the
