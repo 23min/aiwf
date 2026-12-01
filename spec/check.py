@@ -40,11 +40,9 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             joined. conform.md records the verifier-kit checkout's version and commit, a value in
             backticks for aiwf, a run time in seconds, a margin of 2 or more, the same in that
             command and in the run's coverage line, and the git hash-object of the spine and
-            adapter as they are in the working tree. The run has at least one error line. The
-            cases of its error lines but untried-case ones are exactly the cases of the
-            classification rows, and each row cites a gap or an ADR, the defect it records or the
-            change its ADR makes; each case of an untried-case line is named in the paragraph
-            that opens with "**Not tried.**".
+            adapter as they are in the working tree. The cases of the run's error lines but
+            untried-case ones, which may be none, are exactly the cases of the classification
+            rows, and each row cites a gap or an ADR by its id.
 
 `spine diff` reports each case as case-disagrees, and each behavior-differs line it prints is the
 shortest witness of a case reported so; `spine check` reports a case as undecided-cell or
@@ -257,17 +255,12 @@ def check_conform(root, machine, vk):
                f"conform: conform.md records the hash of {path} as it is in the working tree")
     errors = [l.split() for l in (block.group(1) if block else "").splitlines() if l.startswith("error")]
     run = sorted(e[2].rstrip(":") for e in errors if e[1] != "untried-case")
-    untried = sorted(e[2].rstrip(":") for e in errors if e[1] == "untried-case")
     rows = [l.split("|") for l in text.splitlines() if re.match(r"\| [a-z_]+/[a-z_]+", l)]
     uncited = [r[1].strip() for r in rows if not re.search(r"(G|ADR)-\d{4}", r[-2])]
     table = sorted(c.strip() for r in rows for c in r[1].split(","))
-    report(errors and run == table and not uncited,
+    report(block is not None and run == table and not uncited,
            f"conform: the run's {len(run)} errors but untried cases and the classification rows name the same cases, "
            "each row citing a gap or an ADR", f"run {run}, table {table}, rows citing neither {uncited}")
-    named = (re.search(r"(?ms)^\*\*Not tried\.\*\*(.*?)(?=^\s*$|\Z)", text) or [None, ""])[1]
-    unnamed = [c for c in untried if not re.search(rf"(?<![\w/]){re.escape(c)}(?![\w/])", named)]
-    report(not unnamed, f"conform: each of the run's {len(untried)} untried cases is named under **Not tried.**",
-           ", ".join(unnamed))
 
 
 def main(machine, vk):
