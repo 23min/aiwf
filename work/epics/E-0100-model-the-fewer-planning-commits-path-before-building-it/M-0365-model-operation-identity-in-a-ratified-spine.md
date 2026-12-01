@@ -101,10 +101,13 @@ repositories.
 Nothing user-facing changes: aiwf's code and docs are as they were. For maintainers, the
 repository gains `spec/operation/`, a verifier-kit model of one operation's records as ADR-0057
 has it, from the branch a verb or a ritual records it on, through the copies a cherry-pick, a
-merge, a rebase or a re-made commit leaves, to what `aiwf history`, `aiwf check` and
-`aiwf status` show on `main`; and `conformance/adapter_operation.py`, through which
-`spine conform` plays that model against an `aiwf` binary. `spec/check.py` checks this machine's
-records too, and `spec/README.md` points a reader of a machine's names to its chapter's glossary.
+rebase or a re-made commit makes and the merges that bring them to `main`, to what
+`aiwf history`, `aiwf check` and `aiwf status` show there; and `conformance/adapter_operation.py`,
+through which `spine conform` plays that model against an `aiwf` binary. `spec/check.py` checks
+this machine's records too, and for every machine it now reads not-covered pairs written as
+"`state` / `event`, `event`" under the names an audit's `docs.md` declares, accepts a
+classification row that cites the ADR whose change it records, and passes a conform run with no
+divergence. `spec/README.md` points a reader of a machine's names to its chapter's glossary.
 
 ## Decisions made during implementation
 
@@ -114,10 +117,13 @@ records too, and `spec/README.md` points a reader of a machine's names to its ch
 - The readings are by Claude Sonnet 5.5 at high effort and Claude Fable 5.2, with a third by
   gpt-6-astra through Codex, each named in its reading's header.
 - The classification made at M-0365/AC-4: `spec/operation/conform.md`.
+- A doc an answer makes wrong is corrected by a gap that lists it, by a revision this epic or a
+  later epic makes, or not at all, with the reason, where verifier-kit's guide (step 3) files a
+  tracker item for each; M-0365/AC-1 and E-0100's scope and success criteria say so.
 
 ## Validation
 
-Run 2026-11-29 on this milestone's branch at `f3a37c216` in the Linux devcontainer: git 2.51.1,
+Run 2026-12-01 on this milestone's branch at `bf1bea790` in the Linux devcontainer: git 2.51.1,
 Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1.27.1), and the
 `aiwf` that `spec/operation/conform.md` names, built by go1.25.12.
 
@@ -143,12 +149,16 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
   identity as today, one event per commit and no warning (audit Q18.3).
 - For M-0366:
   - playing a copy of a commit that records an agent act (audit Q18.4);
-  - ADR-0058's trailer groups, inferred since ADR-0058 is not built: its trailer paragraph holds
-    one group per operation, each starting at `aiwf-verb`, so a reason line that breaks the
-    paragraph, as G-0793 describes, would leave git reading none of an amended commit's
-    operations, and a reason line beginning `aiwf-verb:` would start a group of its own;
+  - that an amended commit keeps the refusal of a trailer value that spans lines, which `main`
+    has had since G-0793's fix (`e9e12a712`): ADR-0058's trailer paragraph holds one group per
+    operation, each starting at `aiwf-verb`, so a line break in one group's value would leave
+    git reading none of the amended commit's operations;
   - before relying on `spec/check.py`, reading it against M-0366's criteria, and wording its
     AC-1 as M-0365/AC-1 is worded.
+- For E-0100, before M-0366 starts: moving to verifier-kit v0.4.0 (`156a07a`), whose
+  `docs/reference/records.md` defines the records this milestone keeps. Both machines' records
+  are reshaped to it and their conform runs made again with its `spine`, `spec/check.py` is based
+  on it or retired, and the epic's open question on the pinned release records the move.
 - For E-0100's criterion that ADR-0057 and ADR-0058 are revised before acceptance: ADR-0057's
   bullet title on the warning (audit Q3) and the docs its "What changes" leaves out (audit Q1),
   and ADR-0058's Validation (audit Q11).
