@@ -13,7 +13,8 @@ What aiwf must offer it:
 
 The world new() starts from, built with the aiwf on PATH by the first new() of the adapter's
 process, which spine conform starts once per run (chapter.md, §5): a bare repository remote.git
-and a clone w of it, where `aiwf init` ran with `hosts: []` and the guidance off, holding gap
+and a repository w with it as origin, where `aiwf init` ran with `hosts: []` and the guidance
+off, holding gap
 G-0001 open, epic E-0001 and milestone M-0001 under it, committed on main and pushed with
 `git push -u`, then the branch side cut from main. git's identity is t@example.com, so the
 person is human/t, and git reads no global or system config. Each step's commits are dated a
@@ -21,10 +22,10 @@ minute after the last, so a re-made commit's SHA is new, and runs are alike.
 
 Events (chapter.md, §1), each starting and ending with main checked out:
   record    on side, aiwf promote G-0001 addressed --by-commit <the first commit>
-  ritual    on side, a section added to M-0001's file and committed with git commit, the
+  ritual    on side, a file of its own, wraps/<step>.md, committed with git commit, the
             trailers aiwf-verb: wrap-milestone, aiwf-entity: M-0001 and aiwf-actor: human/t
-  pick      a commit to NOTES.md on main, then git cherry-pick --empty=drop main..side when
-            side holds a commit main's history lacks
+  pick      a commit of a file of its own, notes/<step>.txt, on main, then
+            git cherry-pick --empty=drop main..side when side holds a commit main's history lacks
   merge     on main, git merge --no-edit side
   rebase    on side, git rebase main
   recommit  the newest record in side's history checked out and re-made with
@@ -177,9 +178,9 @@ def apply(h, event, env):
     elif event == "ritual":
         git(h, "checkout", "-q", "side")
         try:
-            spec = next(w.glob("work/epics/E-0001-*/M-0001-*.md"))
-            spec.write_text(spec.read_text() + f"\n## Wrap\n\nWrapped at step {h['t']}.\n")
-            git(h, "add", "-A")
+            (w / "wraps").mkdir(exist_ok=True)
+            (w / "wraps" / f"{h['t']}.md").write_text(f"Wrapped at step {h['t']}.\n")
+            git(h, "add", "wraps")
             ok = run(h, w, "git", "commit", "-qm", "chore(milestone): wrap M-0001 — First milestone",
                      "--trailer", "aiwf-verb: wrap-milestone", "--trailer", "aiwf-entity: M-0001",
                      "--trailer", "aiwf-actor: human/t").returncode == 0
@@ -188,9 +189,9 @@ def apply(h, event, env):
         if ok:
             note_operation(h, "wrap-milestone", "M-0001")
     elif event == "pick":
-        with open(w / "NOTES.md", "a") as f:
-            f.write(f"main moves at step {h['t']}\n")
-        git(h, "add", "NOTES.md")
+        (w / "notes").mkdir(exist_ok=True)
+        (w / "notes" / f"{h['t']}.txt").write_text(f"main moves at step {h['t']}\n")
+        git(h, "add", "notes")
         git(h, "commit", "-qm", "chore: main moves")
         if git(h, "rev-list", "main..side").stdout.strip():
             git(h, "cherry-pick", "--empty=drop", "main..side")
@@ -243,7 +244,7 @@ def observe(h):
         state = "settled" if remote >= 2 else "repeated"
     if h["op"] is None:
         return state
-    shas = records(h, "main")
+    shas = records(h, "--all")
     entity = h["op"][2]
     history = listed(shas, aiwf_json(h, "history", entity)["result"]["events"])
     warns = any(f.get("code") == "operation-recorded-twice" and any(s[:7] in json.dumps(f) for s in shas)
