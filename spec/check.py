@@ -42,8 +42,8 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             command and in the run's coverage line, and the git hash-object of the spine and
             adapter as they are in the working tree. The cases of the run's error lines but
             untried-case ones, which may be none, are exactly the cases of the classification
-            rows, and each row's last column holds an id shaped as a gap's or an ADR's,
-            G-NNNN or ADR-NNNN.
+            rows, and each row holds, in the cell before its last pipe, an id shaped as a gap's or
+            an ADR's, G-NNNN or ADR-NNNN.
 
 `spine diff` reports each case as case-disagrees, and each behavior-differs line it prints is the
 shortest witness of a case reported so; `spine check` reports a case as undecided-cell or
@@ -261,7 +261,7 @@ def check_conform(root, machine, vk):
     table = sorted(c.strip() for r in rows for c in r[1].split(","))
     report(block is not None and run == table and not uncited,
            f"conform: the run's {len(run)} errors but untried cases and the classification rows name the same cases, "
-           "each row citing a gap or an ADR", f"run {run}, table {table}, rows citing neither {uncited}")
+           "each row holding an id shaped as a gap's or an ADR's", f"run {run}, table {table}, rows citing neither {uncited}")
 
 
 def main(machine, vk):
