@@ -42,7 +42,8 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             command and in the run's coverage line, and the git hash-object of the spine and
             adapter as they are in the working tree. The cases of the run's error lines but
             untried-case ones, which may be none, are exactly the cases of the classification
-            rows, and each row cites a gap or an ADR by its id.
+            rows, and each row's last column holds an id shaped as a gap's or an ADR's,
+            G-NNNN or ADR-NNNN.
 
 `spine diff` reports each case as case-disagrees, and each behavior-differs line it prints is the
 shortest witness of a case reported so; `spine check` reports a case as undecided-cell or
