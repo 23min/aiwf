@@ -24,8 +24,9 @@ work its ADR leaves and finds defects.
   readings and answers, and `spine conform` then found G-0769 and G-0770.
 - verifier-kit v0.3.3 adds an audit for an existing system (its guide, step 3): a docs reader, an
   opt-in history reader that reads commits and runs code, and a spec partner who asks about each
-  conflict between them and records the answers. Docs an answer makes wrong are filed, and
-  corrected after the spine is ratified.
+  conflict between them and records the answers. The guide files the docs an answer makes
+  wrong, to be corrected after the spine is ratified; how this epic corrects them is under
+  Scope.
 
 ## Scope
 
