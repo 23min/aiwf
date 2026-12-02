@@ -48,7 +48,7 @@ Each event is one step. A step is allowed or refused; no step here is refused. A
 
 1. From none, record moves to aside: the verb commits the record on `side` and writes its identity itself (ADR-0057, Decision).
 2. From none, ritual moves to aside: the commit-msg hook gives the ritual's message an identity, since it carries `aiwf-verb` and no `aiwf-op-id` (ADR-0057, Decision; Q5).
-3. In every other state, record leaves the state as it is. Where the operation is the verb's, it is a no-op: G-0001 is already `addressed`. Where it is a ritual's, G-0001 is still `open`, and record commits its status change on `side`, which records another operation (Q4).
+3. In every other state, record leaves the state as it is. Where the operation is the verb's, it is a no-op: G-0001 is already `addressed`. Where it is a ritual's, the first record finds G-0001 still `open` and commits its status change on `side`, which records another operation, and each later one is a no-op (Q4).
 4. In every other state, ritual commits on `side` and records another operation, and the state stays as it is (Q5).
 
 ### 2.2 Copying to main
@@ -90,7 +90,7 @@ Each event is one step. A step is allowed or refused; no step here is refused. A
 - **O1. main lists the operation at most once.** In every state, `aiwf history` and `aiwf status` on `main` list the operation once or not at all.
 - **O2. The warning shows only in repeated.** `aiwf check` warns `operation-recorded-twice` about the operation in repeated, and in no other state.
 - **O3. Nothing is refused.** Every step is allowed in every state, and a push goes through in every state.
-- **O4. No step takes a record away.** Once `main` holds a record, no step returns to none or aside; once it holds two, no step returns to copied or once; nothing leaves settled. A `git pull --rebase`, which is no step here, can take one away before a push (§6). Settled is not final: §2 decides every step there, and each leaves settled as it is (answers.md, Q1).
+- **O4. No step takes a record away.** Once `main` holds a record, no step returns to none or aside; once it holds two, no step returns to copied or once; nothing leaves settled. A `git pull --rebase`, which is no step here, can take one away or re-make one before a push (§6). Settled is not final: §2 decides every step there, and each leaves settled as it is (answers.md, Q1).
 - **O5. Asking for what already holds changes nothing.** Where the operation is the verb's, record in any state but none is a no-op.
 
 ## 4. Scenarios
@@ -119,7 +119,7 @@ Each starts in none. A note names the answer that decides a step.
 - Each run starts in a fresh repository with a bare remote: `aiwf init` with its hooks installed, a gap G-0001 at `open`, an epic E-0001 and a milestone M-0001 under it at `draft`, committed on `main` and pushed with `git push -u`, so the remote's `main` is `main`'s upstream (Q18.15, Q18.17). `side` is cut from `main` after that push.
 - Every aiwf that writes or reads a record is from ADR-0057's release on, so every record carries an identity: a verb writes it, and the commit-msg hook adds it to a ritual's message (ADR-0057, Decision; Q18.3). No step commits with `--no-verify` (Q15).
 - The ritual's message carries the trailer keys exactly and a verb the commit-msg hook accepts (Q18.15).
-- Each commit a step makes either adds a file of its own, which only its copies add too, or is the record's status change of G-0001, which every copy makes alike, so no merge, cherry-pick or rebase meets a conflict (Q18.11).
+- Each commit a step makes, but a merge's, either adds a file of its own, which only its copies add too, or is G-0001's status change, which every copy makes alike, so no merge, cherry-pick or rebase meets a conflict (Q18.11).
 - Each git step takes git's defaults where its event names none: a merge keeps git's message, and a rebase runs without `--reapply-cherry-picks` or `--reset-author-date` (Q18.10).
 - The clock moves between steps, so each commit a step makes is dated after the step before, and a recommit's SHA is new.
 - One client plays one sequence of steps at a time, and nothing else pushes to the remote (E-0100, §"Out of scope"; Q18.17).
@@ -137,9 +137,9 @@ Left out of the machine, each with the answer that leaves it out:
 - **git stopping halfway**, with `CHERRY_PICK_HEAD` or `MERGE_HEAD` and `--continue`, `--skip` or `--abort`, while which aiwf refuses verbs that change something. No event leaves git so (Q18.11).
 - **A wrap merge**, `git merge --no-ff --no-commit` and then `git commit` with a ritual's trailers, which brings `side`'s records in as merge does and records another operation of its own (Q18.14).
 - **A repository without aiwf's hooks**, where a ritual's commit gets no identity and a push no check (Q18.15).
-- **A branch cut from an unpushed commit** of `main` and rebased onto the remote's `main`, which copies that commit, so merging the branch back records the operation twice, as pick and then merge do here. §5 cuts `side` after the push, and rebase moves `side` onto `main` (Q19).
+- **A branch cut from an unpushed commit** of `main` and rebased onto the remote's `main`, which copies that commit where the remote's `main` has moved past it, a race here, or where `main` holds a merge it has not pushed, which the rebase flattens; merging the branch back then records the operation twice, as pick and then merge do here (Q19).
 - **A host's merge methods**: its `merge` is merge, and `direct`, pushing `main` itself, is push. `semi` and `ff` rebase the branch onto `main` before merging, which copies its records as pick does, so a `side` that keeps going after such a merge is in copied. The `+utd` rule sets when a host merges, not what the merge does to the records, and the squash methods are M-0366's. No host is played here (Q20).
-- **`git pull`**: a merging pull changes nothing here, since the remote's `main` holds nothing `main` lacks. A pull with rebase changes nothing either, except in repeated before a push, where it flattens `main`'s merge and git skips the record whose change `main` already has, which leaves copied; `--rebase=merges` keeps both. A pull after another client's push is a race, and one after a lost push reply is M-0366's (Q22).
+- **`git pull`**: a merging pull changes nothing here, since the remote's `main` holds nothing `main` lacks. A pull with rebase changes nothing either where `main` holds no merge it has not pushed; where it holds one, the rebase flattens it and re-makes the commits under it. In once that leaves copied, so merging `side` again records the operation twice; in repeated git skips the record whose change `main` already has, which leaves copied too. `--rebase=merges` keeps the merge. A pull after another client's push is a race, and one after a lost push reply is M-0366's (Q22).
 - **No upstream and no `--since`**, with which the warning is skipped (G-0679), and **another client's push** between steps, a race (Q18.17).
 - **Commits on other branches** that `aiwf check` reports, such as an illegal status change (Q9; G-0795), and an `aiwf-verb` that is no verb's or ritual's (Q16; G-0794).
 - **Who made a commit**, a person or an agent, the scope's states, and the isolation findings for an amended or copied agent commit, which are the scope machine's (Q18.4).
@@ -149,6 +149,6 @@ Left out of the machine, each with the answer that leaves it out:
 
 - Which record `aiwf history` shows. ADR-0057 counts the first in history order, which after a cherry-pick and a recommit can be the copy on `main`; every event here makes only identical copies, so which one history shows changes no state, and no run checks it (Q18.2).
 - The identity, the trailers and what a warning prints beyond its name. The machine has no outputs.
-- Whether an allowed step made a commit. A no-op makes none (§2), while ritual, and record where the operation is a ritual's, make one and leave the state as it is; `spine conform` sees a no-op and a step that stays alike, so no run checks which a step made.
+- Whether an allowed step made a commit. A no-op makes none (§2), while ritual, and the first record where the operation is a ritual's, make one and leave the state as it is; `spine conform` sees a no-op and a step that stays alike, so no run checks which a step made.
 - Readers other than `aiwf history`, `aiwf check` and `aiwf status`: `aiwf show`, the render pass, `STATUS.md`, the cross-branch views, the pre-commit shape check and the commit-msg check (Q18.18). ADR-0057 has every reader that lists operations read a repeated identity once; a run checks `aiwf history` for the state and `aiwf status` only for never listing the operation twice, since its recent activity holds only the latest events, so the operation can leave it, and the older copy of a repeat with it (Q18.18).
 - Where this machine meets the others: an `authorize` commit opens a scope and is an operation; the scope machine's copy records each earlier agent act twice, which neither machine's run observes; and M-0366's amended commit carries both identities. M-0366 plays a copy of a commit that records an agent act (Q18.4).
