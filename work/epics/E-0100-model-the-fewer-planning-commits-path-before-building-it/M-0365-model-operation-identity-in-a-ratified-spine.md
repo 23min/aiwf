@@ -172,8 +172,9 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
     new conform run at margin 2 or more and the new hashes in `conform.md`, and `drawing.svg` is
     drawn again after any change to the spine or its layout;
   - the adapter's events keep the chapter's §5 true, each commit an event makes, but a merge's,
-    adding a file of its own or being G-0001's status change, which nothing enforces until a
-    conform run goes past repeated, where a conflict shows as a crashed step;
+    adding a file of its own or being G-0001's status change, which nothing enforces: a conform
+    run shows a breach, as a crashed step, only on a sequence it plays where two such commits
+    meet;
   - `spec/check.py`'s rules, which `grep -cE '^\s*report\(' spec/check.py` counts, and the record
     shapes it parses: an audit's declared names, its "`state` / `event`" lines, and a
     classification row's last column.
@@ -186,12 +187,13 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
   and a mutated record; `spec/` has no test harness, and `check.py` is based on verifier-kit's
   `records.md` or retired at the move to v0.4.0.
 - Read, not pinned: that each answer saying a doc is wrong says how it is corrected
-  (M-0365/AC-1), which `check.py` checks per part of a Names section rather than per name; that
-  the readings' replies are unedited (M-0365/AC-2), which rests on their headers; that the
-  adapter only translates and that the classification is ADR-0057's change (M-0365/AC-4).
+  (M-0365/AC-1); that each name that doesn't fit has an answer (M-0365/AC-1), which `check.py`
+  checks per part of a Names section rather than per name; that the readings' replies are
+  unedited (M-0365/AC-2), which rests on their headers; that the adapter only translates and
+  that the classification is ADR-0057's change (M-0365/AC-4).
 - Known limits of `check.py`: a misspelt state or event on a not-covered line drops its pairs
-  without a finding, and a classification row's id is checked for its shape, not that it names a
-  gap or an ADR.
+  without a finding, and a classification row's id is checked for its shape, anywhere in the
+  cell before the row's last pipe, not that it names a gap or an ADR.
 - Kept against the subtraction review: reading C, whose agreement with reading B is the evidence
   `answers.md` Q1 rests on; `spec/README.md`'s one line per paragraph, which renders the same
   either way and reads better as source; and the adapter's shape, guards included, over a shorter
