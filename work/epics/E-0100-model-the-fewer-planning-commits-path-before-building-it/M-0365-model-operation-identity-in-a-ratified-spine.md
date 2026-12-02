@@ -106,8 +106,8 @@ rebase or a re-made commit makes and the merges that bring them to `main`, to wh
 through which `spine conform` plays that model against an `aiwf` binary. `spec/check.py` checks
 this machine's records too, and for every machine it now reads not-covered pairs written as
 "`state` / `event`, `event`" under the names an audit's `docs.md` declares, accepts a
-classification row that cites the ADR whose change it records, and passes a conform run with no
-divergence. `spec/README.md` points a reader of a machine's names to its chapter's glossary.
+classification row whose last column holds an ADR's id as well as a gap's, leaves a run's
+untried cases out of the classification, and passes a conform run with no divergence. `spec/README.md` points a reader of a machine's names to its chapter's glossary.
 
 ## Decisions made during implementation
 
@@ -151,8 +151,9 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
   - playing a copy of a commit that records an agent act (audit Q18.4);
   - that an amended commit keeps the refusal of a trailer value that spans lines, which `main`
     has had since G-0793's fix (`e9e12a712`): ADR-0058's trailer paragraph holds one group per
-    operation, each starting at `aiwf-verb`, so a line break in one group's value would leave
-    git reading none of the amended commit's operations;
+    operation, each starting at `aiwf-verb`, so a further line in one value that does not start
+    with whitespace would end git's reading of the paragraph, losing every operation in it, or,
+    shaped as a trailer, read as one of its own;
   - before relying on `spec/check.py`, reading it against M-0366's criteria, and wording its
     AC-1 as M-0365/AC-1 is worded.
 - For E-0100, before M-0366 starts: moving to verifier-kit v0.4.0 (`156a07a`), whose
@@ -162,3 +163,37 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
 - For E-0100's criterion that ADR-0057 and ADR-0058 are revised before acceptance: ADR-0057's
   bullet title on the warning (audit Q3) and the docs its "What changes" leaves out (audit Q1),
   and ADR-0058's Validation (audit Q11).
+
+## Reviewer notes
+
+- What the change obliges later changes to do, none of it run automatically (`git grep` over
+  `Makefile` and `.github/` finds no `check.py` or `spine conform`):
+  - any byte change to `spec/operation/spine.yaml` or `conformance/adapter_operation.py` needs a
+    new conform run at margin 2 or more and the new hashes in `conform.md`, and `drawing.svg` is
+    drawn again after any change to the spine or its layout;
+  - the adapter's events keep the chapter's §5 true, each commit an event makes, but a merge's,
+    adding a file of its own or being G-0001's status change, which nothing enforces until a
+    conform run goes past repeated, where a conflict shows as a crashed step;
+  - `spec/check.py`'s rules, which `grep -cE '^\s*report\(' spec/check.py` counts, and the record
+    shapes it parses: an audit's declared names, its "`state` / `event`" lines, and a
+    classification row's last column.
+
+  E-0100 owns them, and then the first build epic that makes `spine conform` its done-check;
+  the check rules and shapes retire at the move to verifier-kit v0.4.0 (Deferrals), the rest
+  when that build epic makes `./verify` its done-check.
+- Not pinned by a committed check: the adapter matching aiwf's readers against every record, and
+  `check.py` passing a conform run with no divergence. The review showed each with a test double
+  and a mutated record; `spec/` has no test harness, and `check.py` is based on verifier-kit's
+  `records.md` or retired at the move to v0.4.0.
+- Read, not pinned: that each answer saying a doc is wrong says how it is corrected
+  (M-0365/AC-1), which `check.py` checks per part of a Names section rather than per name; that
+  the readings' replies are unedited (M-0365/AC-2), which rests on their headers; that the
+  adapter only translates and that the classification is ADR-0057's change (M-0365/AC-4).
+- Known limits of `check.py`: a misspelt state or event on a not-covered line drops its pairs
+  without a finding, and a classification row's id is checked for its shape, not that it names a
+  gap or an ADR.
+- Kept against the subtraction review: reading C, whose agreement with reading B is the evidence
+  `answers.md` Q1 rests on; `spec/README.md`'s one line per paragraph, which renders the same
+  either way and reads better as source; and the adapter's shape, guards included, over a shorter
+  rewrite, since its check of the operation's trailers fails loudly where a later aiwf records
+  operations differently.
