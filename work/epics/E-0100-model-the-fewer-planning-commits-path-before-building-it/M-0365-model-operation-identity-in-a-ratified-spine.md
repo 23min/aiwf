@@ -173,8 +173,8 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
     drawn again after any change to the spine or its layout;
   - the adapter's events keep the chapter's §5 true, each commit an event makes, but a merge's,
     adding a file of its own or being G-0001's status change, which nothing enforces: a conform
-    run shows a breach, as a crashed step, only on a sequence it plays where two such commits
-    meet;
+    run shows a breach, as a crashed or rejected step, only on a sequence it plays where two such
+    commits meet;
   - `spec/check.py`'s rules, which `grep -cE '^\s*report\(' spec/check.py` counts, and the record
     shapes it parses: an audit's declared names, its "`state` / `event`" lines, and a
     classification row's last column.
