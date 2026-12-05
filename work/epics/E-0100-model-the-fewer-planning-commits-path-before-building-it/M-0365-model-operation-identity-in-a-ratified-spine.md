@@ -139,6 +139,11 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
   guidance file changes (`git diff --name-only 1df524362..HEAD` over those paths is empty), so
   CLAUDE.md's cadence skips them. `python3 -m py_compile conformance/adapter_operation.py
   spec/check.py`: exit 0.
+- Doc-lint over the change-set's markdown, 2026-12-03: no broken link, no TODO marker, no
+  structural issue. Every `aiwf` verb named exists, apart from `aiwf acknowledge-illegal`, which
+  `audit/history.md` quotes from G-0218 as it stood, now `aiwf acknowledge illegal`. Every path
+  resolves, apart from the audit readers' shortened paths, `cmd/aiwf/admin_cmd.go` as
+  `audit/history.md` names it before a move, and verifier-kit's own `docs/reference/` files.
 
 ## Deferrals
 
@@ -173,8 +178,7 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
     drawn again after any change to the spine or its layout;
   - the adapter's events keep the chapter's §5 true, each commit an event makes, but a merge's,
     adding a file of its own or being G-0001's status change, which nothing enforces: a conform
-    run shows a breach, as a crashed or rejected step, only on a sequence it plays where two such
-    commits meet;
+    run shows a breach only as a divergence on a sequence it plays that exercises it;
   - `spec/check.py`'s rules, which `grep -cE '^\s*report\(' spec/check.py` counts, and the record
     shapes it parses: an audit's declared names, its "`state` / `event`" lines, and a
     classification row's last column.
@@ -199,3 +203,5 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
   either way and reads better as source; and the adapter's shape, guards included, over a shorter
   rewrite, since its check of the operation's trailers fails loudly where a later aiwf records
   operations differently.
+- The deciding review's verdict: the code, the conform record and the spine approved; the audit's
+  answers, the chapter, the readings, the answers to them and the specs found sound.
