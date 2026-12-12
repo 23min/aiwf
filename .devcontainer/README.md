@@ -27,6 +27,8 @@ upstream images).
 - **Shared host state** — `~/.claude`, `~/.config/gh`, `~/.guidance` (personal guidance), and `~/.claude-linux/plugins` /
   `~/.codex-linux` (Linux-only state), through `/tmp/.aiwf-*` links that
   `initialize.sh` creates on the host.
+- **Shell history** — zsh history in `~/.devkit-history/aiwf` on the host, at
+  `~/.shell-history`.
 - **Package caches** — named `devkit-cache-*` volumes, shared by every kit container.
 
 Everything else (venv, installed tools) is rebuilt by the image and `post-create.sh`.

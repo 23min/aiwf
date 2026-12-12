@@ -16,6 +16,12 @@ section in this file.
 
 ## [Unreleased]
 
+### Changed (internal) — aiwf's devcontainer keeps zsh history across rebuilds
+
+Nothing user-facing changed. aiwf's own devcontainer, updated to devcontainer-kit v0.5.0,
+keeps zsh history in the host's `~/.devkit-history/aiwf`, mounted at `~/.shell-history`, so
+it survives a rebuild.
+
 ### Fixed (breaking) — G-0793: a reason that spans lines is refused instead of breaking the commit's trailers
 
 A verb that writes a reason into a trailer (`aiwf-reason`, `aiwf-force` or
