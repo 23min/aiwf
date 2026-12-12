@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/23min/aiwf/internal/testsupport"
 )
 
 // RunGit invokes git in workdir and returns combined output. The
@@ -83,7 +85,9 @@ var (
 
 // AiwfBinary returns the absolute path to a built `aiwf` binary,
 // compiling on the first call. The binary lives in a per-process
-// temp dir so concurrent `go test` runs don't fight over it.
+// temp dir so concurrent `go test` runs don't fight over it; a later
+// test process removes the dir once this one has exited
+// (testsupport.ProcessTempDir).
 //
 // macOS Sonoma 14.8.x has a syspolicyd crash on unsigned Mach-O
 // headers (G-0128). Ad-hoc-signing the binary post-build routes
@@ -91,7 +95,7 @@ var (
 func AiwfBinary(t *testing.T) string {
 	t.Helper()
 	buildOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "aiwf-int-build-")
+		dir, err := testsupport.ProcessTempDir("", "aiwf-int-build-")
 		if err != nil {
 			buildErr = err
 			return

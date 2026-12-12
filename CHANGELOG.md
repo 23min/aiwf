@@ -16,6 +16,13 @@ section in this file.
 
 ## [Unreleased]
 
+### Changed (internal) — G-0555: test runs remove the build folders that earlier test processes left in the temp folder
+
+Nothing user-facing changed. The test helpers that build a binary once per test process name
+the build folder after their process, and the next test process that builds the same binary
+removes the folders of processes that have exited, except on Windows. Folders named by earlier
+versions of these helpers are not removed.
+
 ### Changed (internal) — aiwf's devcontainer keeps zsh history across rebuilds
 
 Nothing user-facing changed. aiwf's own devcontainer, updated to devcontainer-kit v0.5.0,
