@@ -19,7 +19,7 @@ acs:
       status: open
     - id: AC-4
       title: The owner reads each spine's diff against each reading, and its drawing
-      status: open
+      status: met
 ---
 
 ## Goal
