@@ -1,7 +1,7 @@
 # The lifecycle of one aiwf operation, from the branch it is recorded on to main (chapter.md,
-# section 2). Built on 2026-11-28 from readings/ and the owner's answers in answers.md: reading A,
-# with every step in settled decided and settled not final (Q1).
-# Ratified by the reviewed merge of this file.
+# section 2). Built on 2026-11-28 from readings/ and the owner's answers in
+# spec/operation/answers.md: reading A, with every step in settled decided and settled not final
+# (Q1). Ratified by the reviewed merge of this file.
 machine: operation
 states:
   none: {kind: policy}
