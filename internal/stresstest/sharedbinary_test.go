@@ -70,7 +70,7 @@ func sharedTestBinary(t *testing.T) string {
 		return path
 	}
 	sharedBinaryOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "stresstest-shared-bin-")
+		dir, err := testsupport.ProcessTempDir("", "stresstest-shared-bin-")
 		if err != nil {
 			sharedBinaryErr = err
 			return
@@ -105,7 +105,7 @@ func sharedLockHolderBinary(t *testing.T) string {
 		return path
 	}
 	sharedLockHolderOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "stresstest-shared-lockholder-")
+		dir, err := testsupport.ProcessTempDir("", "stresstest-shared-lockholder-")
 		if err != nil {
 			sharedLockHolderErr = err
 			return

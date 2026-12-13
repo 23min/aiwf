@@ -26,14 +26,16 @@ link() { ln -sfn "$1" "/tmp/.${slug}-$2"; }
 # stores absolute paths, so macOS and Linux need separate ones). ~/.codex-linux: Codex state and
 # its standalone install, shared by all containers and kept apart from the Mac's ~/.codex.
 # ~/.guidance: personal assistant rules, read-write so a rule can be changed from any container.
+# ~/.devkit-history/<slug>: this repo's zsh history, one folder per repo.
 mkdir -p "$HOME/.claude" "$HOME/.claude-linux/plugins" "$HOME/.config/gh" "$HOME/.codex-linux" \
-  "$HOME/.guidance"
+  "$HOME/.guidance" "$HOME/.devkit-history/$slug"
 chmod 700 "$HOME/.codex-linux"
 link "$HOME/.claude" claude
 link "$HOME/.claude-linux/plugins" claude-plugins
 link "$HOME/.config/gh" gh
 link "$HOME/.codex-linux" codex
 link "$HOME/.guidance" guidance
+link "$HOME/.devkit-history/$slug" history
 
 if [ "$DEVKIT_DATA_DIR" = 1 ]; then
   mkdir -p "$HOME/ProjectData/${slug}-dev"

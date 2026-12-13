@@ -56,6 +56,12 @@ RUN mkdir -p ~/.cache/uv ~/.cache/go-build ~/go/pkg/mod ~/.npm ~/.hex \
 RUN curl -fsSL https://claude.ai/install.sh | bash \
     && claude --version
 
+# zsh history in ~/.shell-history, the host folder mounted per repo, so it survives a rebuild.
+# The folder is mounted, not the file, so zsh can save by renaming a new copy over the file. Set
+# in .zshrc, not containerEnv: bash reads HISTFILE too and cuts the file to its own HISTFILESIZE.
+RUN printf '\n# devcontainer-kit: zsh history in the mounted host folder\nHISTFILE=$HOME/.shell-history/zsh_history\n' \
+        >> ~/.zshrc
+
 # ─── 2. Go ──────────────────────────────────────────────────────────────────────────────────
 # Latest Go.
 # A repo pins with `toolchain goX.Y.Z` in go.mod (Go downloads that toolchain itself).

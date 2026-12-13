@@ -1,6 +1,7 @@
 // Package testsupport holds helpers shared across the module's test
-// suites. It carries no production call sites — only *_test.go files
-// import it — so it stays out of the production binary's build graph.
+// suites. It carries no production call sites — only test code imports
+// it: *_test.go files and the test-only internal/cli/cliutil/testutil —
+// so it stays out of the production binary's build graph.
 package testsupport
 
 import (

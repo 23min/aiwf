@@ -1,8 +1,10 @@
 ---
 id: G-0555
 title: Two test helpers create temp dirs and never remove them
-status: open
+status: addressed
 priority: medium
+addressed_by_commit:
+    - ba250838c
 ---
 ## What's missing
 

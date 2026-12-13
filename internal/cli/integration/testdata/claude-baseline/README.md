@@ -346,3 +346,94 @@ inventories were sorted again.
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwfx-wrap-milestone/SKILL.md` | `63d3b774e56052759c678480af61171a48f70f6033e01806c567cfa24baec637` | `f13607c591b8440bdc37127f85252748d146308ec6bd7484edba824860aaa6d6` |
+
+## Start-milestone branch-order correction
+
+G-0784 corrects what the start-milestone ritual says the kernel does when the
+milestone branch is cut before the sovereign acts. The six inventories change only
+the record of `.claude/skills/aiwfx-start-milestone/SKILL.md`; all other records stay
+frozen.
+
+Provenance: derived in the Linux development container on 2026-11-22 without the
+renderer. The start-milestone adapter is rendered from fragments, so the record
+applies only the source edit's text replacements to the pre-change materialized
+bytes: an `init --no-prompt` run with a `v0.36.0`-stamped binary built from `main`
+at `e369a83c7` reproduced the frozen record, the replacements over those bytes gave
+the updated record, and the candidate binary's materialized file matched it. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwfx-start-milestone/SKILL.md` | `dceafde94f955c60d7c87ccb87b184f0f399c75eee9b3a3d79a5d606c63a4f7c` | `d70711d2376991ba8324f2db06b0a9af2877637a5909f40b52adb022f8ec8848` |
+
+## Resume-selection correction
+
+G-0785 corrects which paused scope the `aiwf-authorize` skill says `--resume` brings
+back. The six inventories change only the record of
+`.claude/skills/aiwf-authorize/SKILL.md`; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-11-23 without the
+renderer. The artifact's embedded source on `main` at `bc25461e1`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized file matched it. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-authorize/SKILL.md` | `f4208309eabc66588c4abb58a091f36198b6dc98f10bacd773e93e2ead41c32b` | `abbf06462125ae4fd39f53ba174b6cb029c098c20887c5619be7d382a11ea7aa` |
+
+## No-active-scope rule covers every non-human actor
+
+G-0778 widens `aiwf check`'s `provenance-no-active-scope` rule from `ai/` actors to
+every actor that is not `human/`, and the `aiwf-check` skill's findings table says so.
+The six inventories change only the record of `.claude/skills/aiwf-check/SKILL.md`;
+all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-11-22 without the
+renderer. The artifact's embedded source on `main` at `e369a83c7`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized file matched it. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `d8ba0de6d3562ec4cb7cdc569ce80952e7fda94afcb9df2711fb2a0c98ff600d` | `c4fcef5742c34a063600e1eede1420c2eb8ef94edde330dec7e43aca34244f3b` |
+
+## Ended-scope refusal correction
+
+G-0782 corrects what the wrap rituals say an agent meets after the closing promote
+ends its scope: the agent's next verb is refused, with no commit, unless another of
+its active scopes reaches the target, where the rituals said the commit would fail at
+push.
+The six inventories change only the records of
+`.claude/skills/aiwfx-wrap-milestone/SKILL.md` and `aiwfx-wrap-epic/SKILL.md`; all
+other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-11-23 without the
+renderer. Each artifact's embedded source on `main` at `e369a83c7`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized files matched them. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwfx-wrap-milestone/SKILL.md` | `f13607c591b8440bdc37127f85252748d146308ec6bd7484edba824860aaa6d6` | `4d2080444f179e01d8fd76579695262c5aa7552d134e49786d1d08506caac2b3` |
+| `aiwfx-wrap-epic/SKILL.md` | `33ab41727141318e1243aaf29b283574eb878e852203cf04c32d3f7b0cdf88e7` | `401ea9f2e66bee3f57f197e11dae70018eadd329748d8a7be73da66ceaac202e` |
+
+## Paused-scope check rule
+
+G-0777 adds the `provenance-authorization-paused` finding, and the findings tables in the
+`aiwf-check` and `aiwf-authorize` skills list it. The six inventories change only the
+records of `.claude/skills/aiwf-check/SKILL.md` and `aiwf-authorize/SKILL.md`; all other
+records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-11-26 without the
+renderer. Each artifact's embedded source on `main` at `0176635c3`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized files matched them. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `c4fcef5742c34a063600e1eede1420c2eb8ef94edde330dec7e43aca34244f3b` | `4c879807285d196f54191239359eed6300c041a9a58e5f193070606328c4427b` |
+| `aiwf-authorize/SKILL.md` | `abbf06462125ae4fd39f53ba174b6cb029c098c20887c5619be7d382a11ea7aa` | `73b9fad1b35ce5e6432a77224aba81151493ff554d41fc360bad131d5fea5295` |

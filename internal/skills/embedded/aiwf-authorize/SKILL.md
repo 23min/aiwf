@@ -20,7 +20,7 @@ aiwf authorize <id> --to <agent>                  # open scope
 aiwf authorize <id> --to <agent> --reason "..."   # open scope with optional rationale
 aiwf authorize <id> --to <agent> --branch <ref>   # bind the scope to a ritual branch
 aiwf authorize <id> --pause "<reason>"            # pause the most-recently-opened active scope
-aiwf authorize <id> --resume "<reason>"           # resume the most-recently-paused scope
+aiwf authorize <id> --resume "<reason>"           # resume the most-recently-opened paused scope
 aiwf authorize <id> --end --reason "..."          # end the sole non-ended scope
 aiwf authorize <id> --end --scope <auth-sha> --reason "..."   # end one named scope
 ```
@@ -49,7 +49,7 @@ A scope's state machine has three states: `active`, `paused`, `ended`.
 
 - **`--to`** opens a new scope in state `active`. The commit's SHA is the scope id; subsequent verbs inside the scope reference it via `aiwf-authorized-by:`.
 - **`--pause "<reason>"`** flips the most-recently-opened active scope on `<id>` to `paused`. While paused, agent verbs targeting the scope refuse with `provenance-no-active-scope` until the scope is resumed.
-- **`--resume "<reason>"`** flips the most-recently-paused scope back to `active`.
+- **`--resume "<reason>"`** flips the most-recently-opened paused scope back to `active`.
 - **`--end --reason "..."`** ends one scope deliberately, leaving the scope-entity's status untouched — the way to withdraw a delegation from work that is still going. It targets the scope named by `--scope`, or the entity's sole non-ended scope when `--scope` is omitted; with more than one candidate and no `--scope` it refuses and lists them, because ending is terminal and a wrong guess is not recoverable the way a wrong pause is.
 - A `promote <id> <terminal-state>` or `cancel <id>` on the scope-entity (e.g., `aiwf promote E-NNNN done`) **auto-ends** every non-ended scope on that entity by writing one `aiwf-scope-ends: <auth-sha>` trailer per scope. Ended is terminal — un-cancelling a scope-entity does not resurrect a previously-ended scope. Issue a fresh `aiwf authorize` instead.
 
@@ -73,6 +73,7 @@ After the scope is open, ordinary `aiwf check` rules apply to subsequent agent c
 | `provenance-no-active-scope` | the agent ran a verb without a matching active scope. Open one with `aiwf authorize`, or run the verb as the human directly. |
 | `provenance-authorization-out-of-scope` | the verb's target entity has no reference path to the scope-entity. Either authorize the right entity or work on something the existing scope already reaches. |
 | `provenance-authorization-ended` | the scope was already ended — by a closing promote or cancel, or by `aiwf authorize <id> --end`. Open a fresh scope with a new `aiwf authorize`. |
+| `provenance-authorization-paused` | the scope was paused when the commit landed, by the commit's place in `git log` order. The verbs refuse to act under a paused scope, so the commit was written without a verb, or made by one on a branch where the scope was still active, then merged with or rebased onto a branch holding the pause. Resume the scope with `aiwf authorize <id> --resume "<reason>"` before the agent works under it again; `aiwf acknowledge illegal <sha> --reason "<why>"` ratifies a commit you accept. |
 | `provenance-authorization-missing` | the `aiwf-authorized-by:` SHA didn't resolve. Usually a typo or a force-pushed reference. |
 | `provenance-trailer-incoherent` | the trailer set violated a required-together / mutually-exclusive rule. Often: a non-human actor without `--principal`, or a human actor with a stray `--principal`. |
 

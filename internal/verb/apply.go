@@ -81,6 +81,9 @@ func Apply(ctx context.Context, root string, p *Plan) (sha string, err error) {
 	if cohErr := CheckForceTrailerCoherence(p.Trailers); cohErr != nil {
 		return "", cohErr
 	}
+	if lineErr := checkTrailerValuesOneLine(p.Trailers); lineErr != nil {
+		return "", lineErr
+	}
 	staged, stagedErr := gitops.StagedPaths(ctx, root)
 	if stagedErr != nil {
 		return "", fmt.Errorf("checking pre-staged changes: %w", stagedErr)
@@ -476,6 +479,30 @@ func planOpForPath(path string, ops []FileOp) (FileOp, bool) {
 		}
 	}
 	return FileOp{}, false
+}
+
+// TrailerLineBreakError reports that a verb was refused because one of
+// its trailer values contains a line break. Callers map it to a
+// usage-level exit: the value is the operator's input.
+type TrailerLineBreakError struct {
+	// Key names the first trailer whose value spans lines.
+	Key string
+}
+
+func (e *TrailerLineBreakError) Error() string {
+	return fmt.Sprintf("%s: the value spans more than one line, which git would not read back as written; give it on one line", e.Key)
+}
+
+// checkTrailerValuesOneLine refuses a trailer set in which any value
+// contains a line break: git does not read such a value back as written,
+// and can lose the commit's other trailers with it.
+func checkTrailerValuesOneLine(trailers []gitops.Trailer) error {
+	for _, tr := range trailers {
+		if strings.Contains(tr.Value, "\n") {
+			return &TrailerLineBreakError{Key: tr.Key}
+		}
+	}
+	return nil
 }
 
 // CarriedSymlinkError reports that a verb was refused because a path it

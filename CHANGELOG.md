@@ -16,6 +16,121 @@ section in this file.
 
 ## [Unreleased]
 
+### Changed (internal) — G-0555: test runs remove the build folders that earlier test processes left in the temp folder
+
+Nothing user-facing changed. The test helpers that build a binary once per test process name
+the build folder after their process, and the next test process that builds the same binary
+removes the folders of processes that have exited, except on Windows. Folders named by earlier
+versions of these helpers are not removed.
+
+### Changed (internal) — aiwf's devcontainer keeps zsh history across rebuilds
+
+Nothing user-facing changed. aiwf's own devcontainer, updated to devcontainer-kit v0.5.0,
+keeps zsh history in the host's `~/.devkit-history/aiwf`, mounted at `~/.shell-history`, so
+it survives a rebuild.
+
+### Fixed (breaking) — G-0793: a reason that spans lines is refused instead of breaking the commit's trailers
+
+A verb that writes a reason into a trailer (`aiwf-reason`, `aiwf-force` or
+`aiwf-audit-only`) now refuses one that spans lines, exits 2 and makes no commit. The
+reason is the text of `--reason`, or the argument of `aiwf authorize --pause` or
+`--resume`. Among these verbs are `aiwf authorize` when it opens, pauses or ends a scope,
+`aiwf acknowledge illegal`, and `--force` on `aiwf add` and `aiwf promote`. The verb used
+to exit 0 with a commit git read as carrying no trailers, so a pause or an end did not
+take, an acknowledgement cleared nothing and a forced promote counted as an illegal
+transition; a further line shaped like a trailer became a trailer. The refusal covers
+every trailer value a verb writes, so a line break in `--to` or `--principal` is refused
+too. It also covers a reason whose further lines begin with whitespace and are not blank:
+git joins them onto the first line, so the reason did not read back as written. A plain
+`aiwf promote` or `aiwf cancel` puts the reason in the commit body only and still accepts
+several lines.
+
+### Fixed (breaking) — G-0777: `aiwf check` reports an agent commit made while its scope was paused
+
+An agent commit whose `aiwf-authorized-by` names a scope that `aiwf authorize <id> --pause`
+had paused when the commit landed passed `aiwf check` and the pre-push hook. It now draws
+the error `provenance-authorization-paused`. The rule reads the scope's state from the
+replay `aiwf show` and the verbs use and, like `provenance-authorization-ended`, judges a
+commit by its place in `git log` order, so a commit an agent made through a verb on a
+branch where the scope was still active draws the error once that branch is merged, if it
+falls after the pause. The rule reads all history reachable from HEAD, so such a commit,
+pushed or not, now fails `aiwf check` and every push until
+`aiwf acknowledge illegal <sha> --reason "<why>"` ratifies it. Run `aiwf update` to
+refresh the installed `aiwf-authorize` and `aiwf-check` skills.
+
+### Changed (internal) — G-0781: the scope state machine's tests run on the replay aiwf uses
+
+`internal/scope` now holds the replay the verbs, `aiwf show` and `aiwf render` derive each scope's state with, and its tests exercise that replay; the unused walker that applied a pause to every active scope, and refused a history with a pause or resume no scope could make, is removed. Nothing user-facing changed.
+
+### Fixed — `aiwf worktree add` run from inside a linked worktree no longer nests the new one in it
+
+With no path argument, `aiwf worktree add` run from inside a linked worktree now puts
+the new worktree under the main checkout, in the configured worktree directory
+(`.claude/worktrees/<branch>` by default), not under the linked worktree. A run from the
+main checkout, and an explicit path argument, behave as before. In a bare repository, a
+submodule, or a repository made with `--separate-git-dir`, a run from a linked worktree
+puts the new worktree under the directory holding the shared git directory, outside
+every working copy.
+
+### Fixed — G-0780: the decision behind the authorize kind rule no longer offers a `--force` override
+
+D-0007, which limits `aiwf authorize` to epics and milestones, said `--force --reason`
+lifts that refusal for the other kinds. The verb refuses a gap, decision, contract or
+ADR with `authorize-kind-not-allowed`, with or without `--force --reason`. D-0111
+supersedes D-0007, keeping the rule and stating that `--force` does not lift it.
+`aiwf authorize` behaves as before.
+
+### Fixed — G-0782: the wrap rituals name the refusal an agent meets after its scope ends
+
+The `aiwfx-wrap-milestone` and `aiwfx-wrap-epic` rituals, and Example 5 of the
+provenance model, said an agent's verb run after its scope ended writes a commit
+that then fails at push with `provenance-authorization-ended`. The verb refuses it
+instead and writes nothing, unless another of the agent's active scopes reaches the
+target; with no other active scope the refusal is `provenance-no-active-scope`. The
+rituals and the example now say so. Run `aiwf update` to refresh installed rituals.
+
+### Fixed — G-0783: the provenance docs stop naming pause and resume refusal codes aiwf never sends
+
+The provenance model's §"Verb behavior" and the first-principles catalog (R-FP-0135,
+R-FP-0136) said `aiwf authorize --pause` with no active scope refuses with
+`provenance-no-active-scope-to-pause`, and `--resume` with no paused scope with
+`provenance-no-paused-scope-to-resume`. No part of aiwf defines either code: both
+refusals carry a message and no code. The docs now say so.
+
+### Fixed (breaking) — G-0778: `aiwf check` reports a `bot/` commit made with no scope
+
+`aiwf check`'s `provenance-no-active-scope` rule tested only for an `ai/` actor, so a
+commit by any other non-human actor, such as `bot/ci`, that carried no
+`aiwf-on-behalf-of:` passed `aiwf check` and the pre-push hook, though the verbs that
+check a scope refuse that actor without an active one. The rule now covers every
+actor that is not `human/`, the line those verbs draw, and its hint and the
+`aiwf-check` skill say so. The rule reads all history reachable from HEAD, so such a
+commit, pushed or not, now fails `aiwf check` and every push until
+`aiwf acknowledge illegal <sha> --reason "<why>"` ratifies it. `aiwf archive` checks
+no scope and writes no `aiwf-on-behalf-of:`, so its commits made with a `bot/` actor
+now fail the same way its commits made with an `ai/` actor already did. Run
+`aiwf update` to refresh the installed `aiwf-check` skill.
+
+### Fixed — G-0785: the help text and docs say which paused scope `--resume` brings back
+
+`aiwf authorize --help`, the `aiwf-authorize` skill and the design docs said
+`--resume` brings back the most recently paused scope. It brings back the most
+recently opened of the paused scopes, the same order `--pause` uses for active
+ones; the two differ only when more than one scope on an entity is paused. The text
+now says so. Run `aiwf update` to refresh the installed `aiwf-authorize` skill.
+
+### Fixed — G-0784: the start-milestone ritual says what the kernel does when the milestone branch is cut first
+
+`aiwfx-start-milestone` said the kernel refuses an authorize run from the milestone
+branch with `branch-context-required`, that `isolation-escape` reports it at
+`aiwf check`, and that the preflight keeps the authorize commit on the parent epic
+branch. None holds: the ritual's step-4 command, with `--branch milestone/…`, is
+refused there with `rung-pair-illegal`; an authorize without `--branch` is accepted,
+lands on the milestone branch, binds the scope to it and draws no finding; and the
+preflight accepts step 4's command from any epic branch. The kernel holds step 3's
+promote to the parent epic branch. The ritual now says so. Run `aiwf update` to
+refresh installed rituals.
+
 ### Changed — G-0430: the README says how to go back to an earlier release
 
 `aiwf upgrade` keeps no rollback of its own, by decision D-0108. The README's

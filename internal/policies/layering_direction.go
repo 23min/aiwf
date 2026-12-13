@@ -44,7 +44,7 @@ import (
 // tree.
 //
 // Two test-only packages are allowlisted by name + rationale: they sit
-// outside the production dependency spine (consumed only by *_test.go),
+// outside the production dependency spine (consumed only by test code),
 // so their imports legitimately reach into any layer for fixture setup.
 //
 // Scope is every production file WalkGoFiles returns (internal/ + cmd/;
@@ -124,12 +124,12 @@ func PolicyLayeringDirection(root string) ([]Violation, error) {
 // layeringAllowlist names production packages exempt from the
 // import-direction check. Key is the module-relative package path; value
 // is the rationale (kept beside the exemption so they travel together).
-// Both are test-only: consumed solely by *_test.go, outside the
+// Both are test-only: consumed solely by test code, outside the
 // production binary closure, so reaching into any layer for fixture
 // setup is legitimate.
 var layeringAllowlist = map[string]string{
 	"internal/cellcoverage": "test-fixture helper consumed only by *_test.go under internal/policies; imports verb+cliutil by design, excluded from the production binary closure (scorecard §A3)",
-	"internal/testsupport":  "test-only git/env hardening glue consumed solely by TestMains; not part of the production dependency spine",
+	"internal/testsupport":  "test-only helpers consumed by tests and the test-only cli/cliutil/testutil; not part of the production dependency spine",
 }
 
 // layerTier returns the pinned layer tier for a module-relative package
