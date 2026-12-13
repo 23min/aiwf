@@ -63,8 +63,9 @@ work its ADR leaves and finds defects.
 
 ## Constraints
 
-- verifier-kit is pinned at v0.3.3. It builds with Go 1.27, which `GOTOOLCHAIN=auto` fetches;
-  aiwf keeps its own Go version.
+- verifier-kit is pinned at v0.5.0 (`cafe2ef`). It builds with Go 1.27, which `GOTOOLCHAIN=auto`
+  fetches; aiwf keeps its own Go version. M-0364 and M-0365 made their records with v0.3.3, and
+  M-0367 makes them again with v0.5.0.
 - Files live under `spec/<machine>/` and `conformance/` at the repository root, in verifier-kit's
   layout.
 - An adapter uses only Python's standard library, runs through verifier-kit's adapter shim, plays
@@ -90,7 +91,7 @@ work its ADR leaves and finds defects.
 | Question | Blocking? | Resolution path |
 |---|---|---|
 | Does each audit add the history reader to the docs reader? | yes, for that milestone's audit | Decided at each milestone's audit step |
-| Is the toolkit installed into the repository (`verify` and `.verifier-kit/`), or is `spine` run from a pinned clone outside it? | no: settled | A pinned clone of v0.3.3 outside the repository, decided 2026-11-22 in M-0364; `spec/README.md` gives the commands. Installing is taken up again when the first build epic makes `spine conform` its done-check |
+| Is the toolkit installed into the repository (`verify` and `.verifier-kit/`), or is `spine` run from a pinned clone outside it? | no: settled | A checkout of the pinned release outside the repository, decided 2026-11-22 in M-0364 and kept at the move to v0.5.0 on 2026-12-13; `spec/README.md` gives the commands. Until a build epic writes content checks, an installed `./verify` fails on every run (M-0367, Context). Installing is taken up again when the first build epic makes `spine conform` its done-check |
 | Which two models do the readings? | yes, for that milestone's readings | Decided at each milestone's reading step |
 
 ## Risks
@@ -100,14 +101,15 @@ work its ADR leaves and finds defects.
 | ADR-0058's amend may not fit in one spine; nothing has measured it | med | The verb commit output milestone names what doesn't fit, which stays checked only by the transactions model (`docs/research/transactions/model/RESULTS-amend.md`) |
 | The audits raise many questions | med | The pilot's two readings of its milestone machine disagreed on 32 cases and left others undecided, and these came down to four questions; questions are asked one at a time, grouped by what decides them |
 | Where the ADR isn't built, most divergences are its change, and a defect can hide among them | med | Classify each divergence by its shortest witness before filing |
-| A conform run on a larger machine may take an hour or more; unmeasured | low | Record each run's time; the pilot's scope spine took about two minutes at margin 2 |
+| A margin 3 conform run may take hours per machine, and if margin 2 misses what it finds, so does every later `verify` of that machine; unmeasured | med | M-0367 runs each machine at margin 3 once, after everything that can change its spine or adapter; each `conform.md` records its run's time |
 
 ## Milestones
 
 - `M-0364` — The scope machine (ADR-0056) · depends on: —
 - `M-0365` — Operation identity (ADR-0057) · depends on: —
+- `M-0367` — Both machines' records, again on verifier-kit v0.5.0 · depends on: `M-0364`, `M-0365`
 - `M-0366` — Verb commit output (ADR-0058) · depends on: `M-0364`, `M-0365`, whose ids an amended
-  commit carries
+  commit carries, and `M-0367`, which moves the records to v0.5.0
 
 ## References
 
@@ -118,4 +120,5 @@ work its ADR leaves and finds defects.
 - `docs/research/collaborative-state-research-specification-2026-10-24.md`, §6 "Model before
   implementing: verifier-kit oracles".
 - `docs/research/transactions/model/RESULTS-amend.md`: the existing model of the amend designs.
-- verifier-kit's guide at v0.3.3: <https://github.com/23min/verifier-kit/blob/v0.3.3/docs/guide.md>.
+- verifier-kit v0.5.0: `docs/guide.md`, `docs/reference/records.md` and
+  `docs/reference/tool-contract.md`, at <https://github.com/23min/verifier-kit/tree/v0.5.0/docs>.
