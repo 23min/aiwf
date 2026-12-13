@@ -6,6 +6,7 @@ parent: E-0100
 depends_on:
     - M-0364
     - M-0365
+    - M-0367
 tdd: none
 acs:
     - id: AC-1
