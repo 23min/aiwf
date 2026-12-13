@@ -24,13 +24,131 @@ acs:
 
 ## Goal
 
+The records of the scope machine (M-0364) and the operation machine (M-0365) take the forms
+verifier-kit v0.5.0 defines, and each machine has a conform record that v0.5.0's `verify` holds
+today's `aiwf` to.
+
+## Closes
+
+- (none)
+
+## Context
+
+M-0364 and M-0365 made each machine's records with verifier-kit v0.3.3, in forms E-0100 set
+itself and `spec/check.py` checks. v0.5.0 (`cafe2ef`) defines those records in its
+`docs/reference/records.md`, and adds a kept conform record, `spec/<machine>/conform.expected`,
+which its `verify` compares with a fresh run. M-0365's Deferrals put this move before M-0366.
+
+Measured 2026-12-13 in a Linux devcontainer, against an export of the epic branch at `3618de7ab`,
+with the `aiwf` on `PATH` built from `a195d18d3e31`: `GOTOOLCHAIN=auto "$VK/verify" <export>`,
+with `$VK` a v0.5.0 checkout, exits 1. Both spines are sound and both drawings match; operation at
+margin 1 gives 1 divergence and 14 untried cases, and scope at margin 1 gives 14 divergences; the
+content-checks step fails with `no-checks: no checks/run.cmd`. The same run with the toolkit
+installed in the export took 5m22s and gave the same error lines. Under the devcontainer's
+`GOTOOLCHAIN=go1.25.12`, `verify` stops at its build: `go.mod requires go >= 1.27`.
+
 ## Acceptance criteria
 
 ### AC-1 — Both machines' records take v0.5.0's forms, and spec/check.py checks them
 
+Each machine's records take the forms v0.5.0's `records.md` gives, and `spec/check.py` checks
+those forms in place of the ones E-0100 set itself. **Pass criterion**: `python3 -B spec/check.py
+<machine>` passes for scope and operation, and checks each section of `audit/decisions.md` as
+`## Q<n>. <title>` with its six bold fields, each reading's header and the spine's header in
+their fixed forms, and `conform.md` as `## The run` with its eight fields and its input hashes
+against the files. It no longer checks a classification or the error lines in `conform.md`,
+which `conform.expected` and `verify` now hold. Each check is shown once to fail on a copy that
+breaks its form. **Edge cases**: operation's third reading, `reading-c.yaml`, where `records.md`
+defines only readings A and B; reading headers with text between the date and `Made from`; the
+spine headers' "answers in answers.md", where the form needs a path starting `spec/`. **Code
+references**: `spec/check.py`; `spec/<machine>/audit/decisions.md`, `readings/`, `spine.yaml`
+and `conform.md`.
+
 ### AC-2 — Each machine has a conform record that v0.5.0's verify accepts
+
+**Pass criterion**: `spec/<machine>/conform.expected` holds the error lines of the machine's
+margin 3 run (AC-3), each `diverges` line followed by `# change, <where it is decided>` or
+`# defect, <gap id>`; and `verify`, run as `spec/README.md` gives it, prints
+`ok    <machine>: code matches its record at margin <K>, …` for scope and operation. Its
+content-checks step still fails, since content checks are outside E-0100. **Edge cases**: G-0751
+(active/check) and G-0752 (paused/rebase), each classified only once the owner has ruled whether
+the code is wrong or the spine lacks a state; a missing state changes the spine through its
+chapter, and the runs are made again. A divergence an open gap already describes cites that gap.
+The scope adapter's commit dates, which it leaves to the clock where the operation adapter fixes
+them (G-0791), are settled before the margin 3 run. **Code references**:
+`spec/<machine>/conform.expected`, `conformance/adapter_<machine>.py`, `spec/README.md`.
 
 ### AC-3 — Each machine's margin is chosen from a margin 3 run and kept
 
+**Pass criterion**: each machine's record comes from one `spine conform` run at `--margin 3`;
+`conformance/margin_<machine>` holds the lowest margin at which `verify`'s line for that machine
+passes against the record, with no file when that margin is 1; and `spec/<machine>/conform.md`
+holds only `## The run`, whose fields describe the margin 3 run and whose Command names the margin
+chosen. **Edge cases**: a lower margin that reaches a divergence by another path, shown as one
+`not-recorded` and one `not-reproduced` line for the same case; margin 2 missing a line the
+margin 3 run found, which sets the margin at 3. **Code references**:
+`conformance/margin_<machine>`, `spec/<machine>/conform.md`; the guide's step 8, "Choosing the
+margin".
+
 ### AC-4 — The owner reads each spine's diff against each reading, and its drawing
 
+An observation, met by its record. **Pass criterion**: before the margin 3 runs, the owner has
+read, for each machine, `spine diff` of `spine.yaml` against each reading, and the spine's
+drawing, case by case, and has accepted each case or sent it back as a question; this
+milestone's Validation records the commands, the `git hash-object` of the spine read, the date,
+and each case sent back with its answer. **Edge cases**: a case sent back, whose answer changes
+the chapter and the spine before the margin 3 runs; operation's reading C. **Code references**:
+`spec/<machine>/spine.yaml`, `spec/<machine>/readings/`, `spec/<machine>/drawing.svg`.
+
+## Constraints
+
+- verifier-kit v0.5.0, at `cafe2ef`, runs from a checkout outside the repository, and nothing of
+  it is committed. It builds with Go 1.27 under `GOTOOLCHAIN=auto`; aiwf keeps its own Go version.
+- The `aiwf` compared is built from `main` at a named commit and put first on `PATH`;
+  `conform.md`'s **The code** names that commit.
+- The margin 3 runs come after everything that can change a spine or an adapter, since
+  `conform.md` names their hashes and `check.py` rejects it once either changes. The work runs in
+  this order: the spines' headers; the owner's read of the diffs (AC-4); the rulings on G-0751
+  and G-0752; the scope adapter's commit dates; the margin 3 runs; choosing the margin; the
+  record.
+- No change to `aiwf`: each defect conform finds goes in a change of its own (E-0100, Out of
+  scope).
+
+## Out of scope
+
+- Installing verifier-kit in the repository.
+- Behaviors, content checks, mutants and the gates (guide steps 7 and 9–11), which E-0100 leaves
+  out.
+- The fixes M-0365's Deferrals place after this milestone (G-0779, G-0794, G-0797) or at
+  M-0366's wrap (G-0791, G-0792, G-0795).
+- The account of where v0.5.0's definitions don't fit what this milestone finds, which goes to
+  the owner rather than into the repository.
+
+## Dependencies
+
+- M-0364 and M-0365, whose records this milestone reshapes.
+- verifier-kit v0.5.0 (`cafe2ef`).
+
+## References
+
+- verifier-kit v0.5.0: `docs/guide.md`, `docs/reference/records.md` and
+  `docs/reference/tool-contract.md`, at <https://github.com/23min/verifier-kit/tree/v0.5.0/docs>.
+- G-0751 and G-0752: the gaps scope's divergences at active/check and paused/rebase cite, two
+  cells the margin 1 run above doesn't reach.
+- M-0365, Deferrals: the move to v0.5.0, and when each open gap is fixed.
+
+## Release note
+
+## Decisions made during implementation
+
+- (none)
+
+## Validation
+
+## Deferrals
+
+- (none)
+
+## Reviewer notes
+
+- (none)
