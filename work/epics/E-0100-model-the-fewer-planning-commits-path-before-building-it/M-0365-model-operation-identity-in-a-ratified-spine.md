@@ -150,6 +150,9 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
 - The defects in aiwf found here are gaps discovered in M-0365, which
   `git grep -l 'discovered_in: M-0365' main -- work/gaps` lists. This milestone changes no aiwf
   code, so it fixes none of them; D-0112 sets when each is fixed.
+- D-0112's triage at this wrap: G-0779, G-0794 and G-0797 lie off M-0366's ground, and are
+  fixed after the move to verifier-kit v0.5.0 below, which the owner put first on 2026-12-13;
+  G-0791, G-0792 and G-0795 lie on it, and are fixed when M-0366 wraps.
 - For the epic that builds ADR-0057: a unit test that its readers read a record that carries no
   identity as today, one event per commit and no warning (audit Q18.3).
 - For M-0366:
@@ -161,10 +164,11 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
     shaped as a trailer, read as one of its own;
   - before relying on `spec/check.py`, reading it against M-0366's criteria, and wording its
     AC-1 as M-0365/AC-1 is worded.
-- For E-0100, before M-0366 starts: moving to verifier-kit v0.4.0 (`156a07a`), whose
-  `docs/reference/records.md` defines the records this milestone keeps. Both machines' records
-  are reshaped to it and their conform runs made again with its `spine`, `spec/check.py` is based
-  on it or retired, and the epic's open question on the pinned release records the move.
+- For E-0100, before M-0366 starts, in a milestone of its own: moving to verifier-kit v0.5.0
+  (`cafe2ef`), whose `docs/reference/records.md` defines the records this milestone keeps. Both
+  machines' records are reshaped to it and their conform runs made again with its `spine`,
+  `spec/check.py` is based on it or retired, and the epic's open question on the pinned release
+  records the move.
 - For E-0100's criterion that ADR-0057 and ADR-0058 are revised before acceptance: ADR-0057's
   bullet title on the warning (audit Q3) and the docs its "What changes" leaves out (audit Q1),
   and ADR-0058's Validation (audit Q11).
@@ -184,12 +188,12 @@ Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1
     classification row's last column.
 
   E-0100 owns them, and then the first build epic that makes `spine conform` its done-check;
-  the check rules and shapes retire at the move to verifier-kit v0.4.0 (Deferrals), the rest
+  the check rules and shapes retire at the move to verifier-kit v0.5.0 (Deferrals), the rest
   when that build epic makes `./verify` its done-check.
 - Not pinned by a committed check: the adapter matching aiwf's readers against every record, and
   `check.py` passing a conform run with no divergence. The review showed each with a test double
   and a mutated record; `spec/` has no test harness, and `check.py` is based on verifier-kit's
-  `records.md` or retired at the move to v0.4.0.
+  `records.md` or retired at the move to v0.5.0.
 - Read, not pinned: that each answer saying a doc is wrong says how it is corrected
   (M-0365/AC-1); that each name that doesn't fit has an answer (M-0365/AC-1), which `check.py`
   checks per part of a Names section rather than per name; that the readings' replies are
