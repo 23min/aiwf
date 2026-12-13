@@ -145,6 +145,19 @@ the chapter and the spine before the margin 3 runs; operation's reading C. **Cod
 
 ## Validation
 
+- **M-0367/AC-4, the owner's read of the spine diffs and drawings.** 2026-12-13, verifier-kit
+  v0.5.0 at `cafe2ef`, spines at `f9c75e820` (git hash-object: `spec/scope/spine.yaml`
+  `a59a43ec317fd87a55d40a7e5e10407df22913f5`, `spec/operation/spine.yaml`
+  `5697047898c2946a1b99a974dc458b7eb6f3623b`). Commands, from the repository root:
+  `"$VK/tools/bin/spine" diff spec/<machine>/spine.yaml spec/<machine>/readings/reading-<x>.yaml`
+  for scope's readings A and B and operation's A, B and C (22, 4, 0, 7 and 7 findings), and each
+  machine's `drawing.svg`, which `spine draw` of the spine and `drawing.yaml` prints byte for
+  byte. Expected: each difference a case a reading leaves undecided and an answer decides.
+  Observed: so. The owner accepted every case, read in groups by the answer that decides them —
+  scope's closed/authorize, act, pause, resume, end, close, rebase, reallocate and check (Q1);
+  scope's none/copy and closed/copy (Q2); operation's settled/record, ritual, pick, merge,
+  rebase, recommit and push (Q1) — and both drawings. No case was sent back.
+
 ## Deferrals
 
 - (none)
