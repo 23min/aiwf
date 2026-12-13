@@ -1,7 +1,7 @@
 ---
 id: M-0365
 title: Model operation identity in a ratified spine
-status: in_progress
+status: done
 parent: E-0100
 tdd: none
 acs:
