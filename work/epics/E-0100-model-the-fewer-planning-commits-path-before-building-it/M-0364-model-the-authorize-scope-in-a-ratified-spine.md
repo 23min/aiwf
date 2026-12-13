@@ -230,9 +230,7 @@ then the first build epic that makes `spine conform` its done-check (`spec/READM
   the adapter needs a new conform run at margin 2 or more; `drawing.svg` is drawn again after any
   change to the spine or its layout; verifier-kit stays at v0.3.3. They retire when that build
   epic installs verifier-kit and makes `./verify` its done-check: `./verify` runs `spine check`,
-  the byte-for-byte draw and a live conform (verifier-kit's `docs/reference/tool-contract.md`),
-  and a done-check expects no divergence, which `check.py`'s conform rule, needing at least one
-  error line, refuses.
+  the byte-for-byte draw and a live conform (verifier-kit's `docs/reference/tool-contract.md`).
 - `check.py`'s audit and readings rules, and the record shapes it parses, `readings/prompt.md`
   frozen by its hash among them: nothing named retires them. They bind any later edit to a
   machine's records.

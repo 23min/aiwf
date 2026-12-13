@@ -24,8 +24,9 @@ work its ADR leaves and finds defects.
   readings and answers, and `spine conform` then found G-0769 and G-0770.
 - verifier-kit v0.3.3 adds an audit for an existing system (its guide, step 3): a docs reader, an
   opt-in history reader that reads commits and runs code, and a spec partner who asks about each
-  conflict between them and records the answers. Docs an answer makes wrong are filed, and
-  corrected after the spine is ratified.
+  conflict between them and records the answers. The guide files the docs an answer makes
+  wrong, to be corrected after the spine is ratified; how this epic corrects them is under
+  Scope.
 
 ## Scope
 
@@ -43,15 +44,17 @@ work its ADR leaves and finds defects.
   from it without warnings (step 6); write a Python adapter (step 8); run `spine conform` against today's
   binary at margin 2 or more and classify each divergence as the change its ADR makes or a
   defect.
-- A gap for each defect conform finds that its ADR does not fix, and a gap for each answer that
-  makes docs wrong, listing those docs.
+- A gap for each defect conform finds that its ADR does not fix, and for each answer that makes
+  docs wrong, a statement of how they are corrected: by a gap listing them, by a revision this
+  epic or a later epic makes, or not at all, with the reason.
 
 ## Out of scope
 
 - Building ADR-0056, ADR-0057 or ADR-0058: each gets its own epic, which starts from its
   ratified spine.
-- Correcting the docs an answer makes wrong, and fixing the defects conform finds: each goes in a
-  change of its own, so a spine's review stays about the behavior.
+- Correcting the docs an answer makes wrong, other than the revisions of ADR-0057 and ADR-0058
+  before their acceptance that the success criteria ask for, and fixing the defects conform
+  finds: each goes in a change of its own, so a spine's review stays about the behavior.
 - Machines off the path: AC and TDD phases, branch rules, id allocation, and the pilot's
   milestone machine.
 - The rest of verifier-kit's guide: behaviors, content checks, mutants, the gates and the
@@ -78,7 +81,8 @@ work its ADR leaves and finds defects.
       `audit/decisions.md`.
 - [ ] Each machine has a recorded `spine conform` run against the binary at margin 2 or more,
       with every divergence classified and every defect filed as a gap.
-- [ ] Every answer that makes docs wrong has a gap listing them.
+- [ ] Every answer that makes docs wrong says how they are corrected: by a gap listing them, by
+      a revision this epic or a later epic makes, or not at all, with the reason.
 - [ ] ADR-0057 and ADR-0058 are accepted, each revised first where an answer changes it.
 
 ## Open questions

@@ -17,9 +17,12 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             section has at least one part, a ### heading or a bold line, and each part is named in
             one answer's claims settled as its file, section and part, followed by `,`, `.`, `;`,
             `)`, " and `" or the end of that field ("`docs.md` §4 States,"). Each (state, event)
-            pair a Not covered section lists on a line starting "- " or "<n>. " is named, as
-            "`state, event`", in an answer's claims settled or in the section on cases no source
-            covers, and at least one such pair is listed. An id, part or pair named anywhere in a
+            pair a Not covered section lists on a line starting "- " or "<n>. ", as "`state`,
+            `event`" or, before the line's first colon, as "`state` / `event`, `event`" or
+            "`state` / any event", is named, as "`state, event`", in an answer's claims settled or
+            in the section on cases no source covers, and at least one such pair is listed. The
+            names are those docs.md's opening declares, as "states are `a`, … and `z`" and "events
+            are …", or the spine's where it declares none. An id, part or pair named anywhere in a
             claims settled field counts as settled by that answer.
   readings  The first line of each reading's header, the comment lines it opens with, gives a
             different name, as `by <name>, <YYYY-MM-DD>`. Each header gives the hash of a version
@@ -37,9 +40,10 @@ a verifier-kit path with no checkout stops it with an error; either way it exits
             joined. conform.md records the verifier-kit checkout's version and commit, a value in
             backticks for aiwf, a run time in seconds, a margin of 2 or more, the same in that
             command and in the run's coverage line, and the git hash-object of the spine and
-            adapter as they are in the working tree. The run has at least one error line, the
-            cases of its error lines are exactly the cases of the classification rows, and each
-            row cites a gap.
+            adapter as they are in the working tree. The cases of the run's error lines but
+            untried-case ones, which may be none, are exactly the cases of the classification
+            rows, and each row holds, in the cell before its last pipe, an id shaped as a gap's or
+            an ADR's, G-NNNN or ADR-NNNN.
 
 `spine diff` reports each case as case-disagrees, and each behavior-differs line it prints is the
 shortest witness of a case reported so; `spine check` reports a case as undecided-cell or
@@ -111,8 +115,15 @@ def spine_cases(spine, *args):
     return cases, unknown
 
 
+def declared(path, kind, fallback):
+    head = path.read_text(encoding="utf-8").split("\n## ", 1)[0] if path.exists() else ""
+    m = re.search(rf"\b{kind} are ((?:`\w+`(?:,? and |, )?)+)", head)
+    return re.findall(r"`(\w+)`", m[1]) if m else fallback
+
+
 def check_audit(root, states, events):
     audit = root / "audit"
+    states, events = (declared(audit / "docs.md", k, v) for k, v in (("states", states), ("events", events)))
     dec = sections(audit / "decisions.md")
     answers = {h.split(".", 1)[0]: t for h, t in dec.items() if re.match(r"Q\d+\. ", h)}
     cases_text = next((t for h, t in dec.items() if h.startswith("Cases no source covers")), "")
@@ -148,8 +159,14 @@ def check_audit(root, states, events):
                ", ".join(open_parts))
 
     pair = re.compile(rf"`?\b({'|'.join(states)})`?,\s*`?({'|'.join(events)})\b`?")
-    listed = {m.groups() for p in files for line in numbered(p, "Not covered")[1].splitlines()
-              if re.match(r"(?:- |\d+\. )", line) for m in pair.finditer(line)}
+    slash = re.compile(rf"(?:- |\d+\. )`({'|'.join(states)})` / ([^:]*)")
+    listed = set()
+    for line in (l for p in files for l in numbered(p, "Not covered")[1].splitlines()):
+        if re.match(r"(?:- |\d+\. )", line):
+            listed |= {m.groups() for m in pair.finditer(line)}
+            if m := slash.match(line):
+                named = events if m[2].strip() == "any event" else re.findall(r"`(\w+)`", m[2])
+                listed |= {(m[1], e) for e in named if e in events}
     answered = "\n".join(settled_text.values()) + cases_text
     open_pairs = sorted(f"{s}, {e}" for s, e in listed if f"`{s}, {e}`" not in answered)
     report(listed and not open_pairs, f"audit: each of {len(listed)} not-covered pairs is answered", "; ".join(open_pairs))
@@ -237,14 +254,14 @@ def check_conform(root, machine, vk):
     for path in (root / "spine.yaml", adapter):
         report(f"`{path}` `{git('hash-object', str(path))}`" in text,
                f"conform: conform.md records the hash of {path} as it is in the working tree")
-    run = sorted(l.split()[2].rstrip(":") for l in (block.group(1) if block else "").splitlines()
-                 if l.startswith("error"))
+    errors = [l.split() for l in (block.group(1) if block else "").splitlines() if l.startswith("error")]
+    run = sorted(e[2].rstrip(":") for e in errors if e[1] != "untried-case")
     rows = [l.split("|") for l in text.splitlines() if re.match(r"\| [a-z_]+/[a-z_]+", l)]
-    uncited = [r[1].strip() for r in rows if not re.search(r"G-\d{4}", r[-2])]
+    uncited = [r[1].strip() for r in rows if not re.search(r"(G|ADR)-\d{4}", r[-2])]
     table = sorted(c.strip() for r in rows for c in r[1].split(","))
-    report(run and run == table and not uncited,
-           f"conform: the run's {len(run)} errors and the classification rows name the same cases, each row citing a gap",
-           f"run {run}, table {table}, rows citing no gap {uncited}")
+    report(block is not None and run == table and not uncited,
+           f"conform: the run's {len(run)} errors but untried cases and the classification rows name the same cases, "
+           "each row holding an id shaped as a gap's or an ADR's", f"run {run}, table {table}, rows citing neither {uncited}")
 
 
 def main(machine, vk):
