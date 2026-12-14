@@ -4,7 +4,7 @@ Models of aiwf's state machines, made with [verifier-kit](https://github.com/23m
 
 ## Running verifier-kit
 
-verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27, which `GOTOOLCHAIN=auto` fetches where the container pins an older one. With `$VK` the checkout's absolute path:
+verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27. The container pins every `go` command to CI's Go, 1.25.12, so the commands below set `GOTOOLCHAIN=auto`, which lets the image's newer Go build it. With `$VK` the checkout's absolute path:
 
 ```sh
 git clone -q https://github.com/23min/verifier-kit.git "$VK"
