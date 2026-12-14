@@ -10,18 +10,20 @@ It prints one line per check, with the reason a failing check gives, and exits 1
 and conform.expected against a conform run.
 
   readings   Each reading's header, its first comment lines read as one line, has the form
-             records.md gives, with the letter its file's name has. Reading C, a third reading
-             beside the two records.md names, is held to the same form. The readings are by
-             different models. Each header's chapter.md and readings/prompt.md hashes are of a
-             version of that file in this repository's history, and its spine-format.md hash is
-             of a version of docs/reference/spine-format.md in the verifier-kit checkout's
-             history.
+             records.md gives, with the letter its file's name has and a date that exists.
+             Reading C, a third reading beside the two records.md names, is held to the same
+             form. The readings are by different models. Each header's chapter.md and
+             readings/prompt.md hashes are of a version of that file in the history of this
+             repository's HEAD, and its spine-format.md hash is of a version of
+             docs/reference/spine-format.md in the history of the verifier-kit checkout's HEAD.
   spine      spine.yaml's header has the form records.md gives, and the place it cites for the
-             owner's answers is a spec/ path that exists.
+             owner's answers is a spec/ path that exists, where records.md also allows an issue
+             or a commit.
   decisions  audit/decisions.md's level-2 headings are each `Q<n>. <title>`, each number once.
              Each section has the six fields, the date as YYYY-MM-DD. Each case names a state
-             and an event of the spine, with the outcome the spine's rule gives it, and each
-             state line names a state. Cases and sources are `none` or a nested list, and each
+             and an event of the spine, with the outcome the spine's rule gives it and no
+             variable or output, which these spines don't have, and each state line names a
+             state. Cases and sources are `none` or a nested list, and each
              source made wrong ends in its claim's reference in parentheses, a colon, and what
              happens to it. Each claim id cited is a row of docs.md or history.md, and each row
              of theirs is settled by some answer.
@@ -29,8 +31,9 @@ and conform.expected against a conform run.
              the date as YYYY-MM-DD, with the git hash-object of spine.yaml and of the adapter's
              program, as they are in the working tree, among the inputs.
 
-The spine is read as these spines are written: states and events as flow lists, and each rule a
-flow mapping of from, event and one of to, stay, ignore or reject. Anything else stops the check
+The spine is read as these spines are written: each state on a line of its own as
+`name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
+one of to, stay, ignore or reject. Anything else, variables and outputs among it, stops the check
 with an error.
 """
 import datetime
@@ -40,7 +43,7 @@ import sys
 from pathlib import Path
 
 READING = re.compile(
-    r"^Reading ([ABC]) of the .+ chapter, by ([^,]+), \d{4}-\d{2}-\d{2}\. Made from \(git hash-object\): "
+    r"^Reading ([ABC]) of the .+ chapter, by ([^,]+), (\d{4}-\d{2}-\d{2})\. Made from \(git hash-object\): "
     r"chapter\.md ([0-9a-f]{40}), readings/prompt\.md ([0-9a-f]{40}), "
     r"docs/reference/spine-format\.md ([0-9a-f]{40})\.( |$)")
 SPINE = re.compile(
@@ -48,7 +51,7 @@ SPINE = re.compile(
     r"(#\d+|https?://\S+|[0-9a-f]{7,40}\b|spec/\S+).* Ratified by the reviewed merge of this file\.$")
 FIELDS = ("Date", "Answer", "Cases", "Reason", "Sources this makes wrong", "Claims settled")
 RUN = ("Date", "verifier-kit", "The code", "Environment", "Inputs", "Command", "Expected", "Observed")
-OUTCOME = re.compile(r"(?:to ([a-z_]+)|stay|ignore|reject)(?:, sends \[[^\]]*\])?")
+OUTCOME = re.compile(r"(?:to ([a-z_]+)|stay|ignore|reject)(, sends \[[^\]]*\])?")
 SOURCE = re.compile(r"\(([^()]*)\): (corrected by \S|stays, \S|conform shows it(?:$|,))")
 failures = []
 
@@ -70,18 +73,21 @@ def header(path):
 
 
 def blobs(path, *git):
-    """The hash of every version of a file in a repository's history."""
-    out = subprocess.run(["git", *git, "log", "--all", "--raw", "--no-abbrev", "--format=", "--", path],
+    """The hash of every version of a file in the history of a repository's HEAD."""
+    out = subprocess.run(["git", *git, "log", "HEAD", "--raw", "--no-abbrev", "--format=", "--", path],
                          capture_output=True, text=True, check=True).stdout
     return {h for line in out.splitlines() for h in line.split()[2:4] if not set(h) <= {"0"}}
 
 
 def spine(path):
-    """A spine's states, events and rules, a rule as (kind, target) by (state, event)."""
+    """A spine's states and rules, a rule as (kind, target) by (state, event)."""
     text = path.read_text(encoding="utf-8")
-    states = re.findall(r"(?m)^  ([a-z_]+): \{kind: (?:policy|fact)\}$", text)
-    events = re.search(r"(?m)^events: \[([a-z_, ]*)\]$", text)
-    rules, odd = {}, []
+    block = re.search(r"(?ms)^states:\n(.*?)^\S", text)
+    lines = [line for line in (block[1] if block else "").splitlines() if line.strip()]
+    found = [(line, re.fullmatch(r"  ([a-z_]+): +\{kind: (?:policy|fact)\}", line)) for line in lines]
+    states = [m[1] for _, m in found if m]
+    odd = [line.strip() for line, m in found if not m]
+    rules = {}
     for line in text.split("\nrules:\n", 1)[-1].splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -91,9 +97,9 @@ def spine(path):
             odd.append(line)
             continue
         rules[m[1], m[2]] = ("to", m[4]) if m[4] else (m[5], None)
-    if not states or not events or odd or re.search(r"(?m)^(variables|outputs):", text):
+    if not states or odd or re.search(r"(?m)^(vars|outputs):", text):
         sys.exit(f"{path}: check.py reads only the spine form its header names; it cannot read {odd or 'it'}")
-    return states, events[1].replace(" ", "").split(","), rules
+    return states, rules
 
 
 def bullets(text, indent=""):
@@ -156,13 +162,14 @@ def check_readings(root, vk):
     for p in paths:
         m = READING.match(header(p))
         letter = p.stem.removeprefix("reading-").upper()
-        report(m is not None and m[1] == letter, f"readings: {p.name}'s header has the form, as reading {letter}")
+        report(m is not None and m[1] == letter and is_date(m[3]),
+               f"readings: {p.name}'s header has the form, as reading {letter}")
         if not m:
             continue
         models[p.name] = m[2]
-        report(m[3] in chapters, f"readings: {p.name} cites a version of chapter.md in this repository's history")
-        report(m[4] in prompts, f"readings: {p.name} cites a version of readings/prompt.md in this repository's history")
-        report(m[5] in formats, f"readings: {p.name} cites a version of spine-format.md in verifier-kit's history")
+        report(m[4] in chapters, f"readings: {p.name} cites a version of chapter.md in this repository's history")
+        report(m[5] in prompts, f"readings: {p.name} cites a version of readings/prompt.md in this repository's history")
+        report(m[6] in formats, f"readings: {p.name} cites a version of spine-format.md in verifier-kit's history")
     report(len(paths) >= 2 and len(set(models.values())) == len(models),
            f"readings: the {len(models)} readings whose header has the form are by different models, "
            f"of {len(paths)} readings", ", ".join(models.values()))
@@ -200,6 +207,8 @@ def check_decisions(root, states, rules):
                 want = ("to", outcome[1]) if outcome and outcome[1] else (m[4].split(",")[0], None)
                 if m[3]:
                     problems.append(f"{q}: {c}: the spine has no variables")
+                elif outcome and outcome[2]:
+                    problems.append(f"{q}: {c}: the spine has no outputs")
                 elif (m[1], m[2]) not in rules or not outcome or rules[m[1], m[2]] != want:
                     problems.append(f"{q}: {c}: the spine decides {m[1]}/{m[2]} as {rules.get((m[1], m[2]))}")
             elif not (m := re.fullmatch(r"([a-z_]+): \S.*", c)) or m[1] not in states:
@@ -245,8 +254,8 @@ def check_conform(root, machine):
 
 
 def main(machine, vk):
-    root, vk = Path("spec") / machine, Path(vk).resolve()
-    states, _, rules = spine(root / "spine.yaml")
+    root, vk = Path("spec") / machine, Path(vk)
+    states, rules = spine(root / "spine.yaml")
     check_readings(root, vk)
     check_spine(root)
     check_decisions(root, states, rules)
