@@ -1,15 +1,19 @@
 # Decisions on the scope machine's audit
 
 The maintainer's answers to the questions raised by lining up `docs.md` and `history.md`
-(verifier-kit guide, step 3, prompt B3). Each answer gives its date, its reason, the sources it
-makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n rows of
-`history.md`.
+(verifier-kit guide, step 3, prompt B3), in the form verifier-kit's `docs/reference/records.md`
+gives. Each answer gives its date, the cases it decides, its reason, the sources it makes wrong
+and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n rows of `history.md`. The
+last question settles every claim no other question raises.
 
 ## Q1. `ended` or `closed`, then `rebase`
 
 - **Date:** 2026-11-21.
 - **Answer:** a rebase leaves the scope as it was. `ended, rebase` stays `ended`, and
   `closed, rebase` stays `closed`.
+- **Cases:**
+  - ended/rebase: stay
+  - closed/rebase: stay
 - **Reason:** ADR-0056, accepted 2026-11-01, decides it. Its Decision has every
   `aiwf-scope-ends` hold the scope id ("The two pointers keep their keys and hold the scope
   id"), which a rebase keeps, and its Validation holds while the G-0752 reproduction, re-run on a
@@ -19,10 +23,10 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Applies to:** a scope opened from ADR-0056's release on. A scope opened before it "stays
   breakable until it ends" (ADR-0056, Consequences). Whether the machine carries that difference
   is question 16.
-- **Sources this makes wrong:** none of the docs. Today's binary differs: G-0752 (2026-10-28)
-  and history runs rb2 and rb3 (H77, H78, 2026-11-21) measure an ended or closed scope reading
-  `active` after a rebase, because an end matches its scope by the opening commit's exact SHA
-  (H58). G-0752 records that divergence, so no new item is drafted.
+- **Sources this makes wrong:**
+  - the code, `ReplayScopes`, which matches an end to its scope by the opening commit's exact SHA
+    (H58), so an ended or closed scope reads `active` after a rebase (G-0752, 2026-10-28; runs
+    rb2 and rb3, H77, H78): conform shows it
 - **Claims settled:** C4, C100, C103–C107, C119, C120; H4, H48, H49, H58, H77, H78.
 
 ## Q2. `active` or `paused`, then `rebase`, then `check`
@@ -31,6 +35,11 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Answer:** a rebase that keeps the branch's commits changes nothing about the scope.
   `active, rebase` stays `active`, `paused, rebase` stays `paused`, and a later `check` passes
   whether or not the agent committed before the rebase.
+- **Cases:**
+  - active/rebase: stay
+  - paused/rebase: stay
+  - active/check: stay
+  - paused/check: stay
 - **Reason:** a scope records that the human allowed this agent to work on this milestone, and
   which commits the agent made under that permission. A rebase replays those commits on a newer
   base with their content, messages and authors kept; only their hashes change, so neither fact
@@ -59,12 +68,13 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     `aiwf authorize M-0001 --pause hold` before the rebase: expected the G-0751 error. Observed
     scope `state: paused`, `check` exit 1,
     `error provenance-authorization-missing: commit a0e92cc: aiwf-authorized-by: f296e95 does not resolve to an authorize/opened commit`.
-- **Sources this makes wrong:** the provenance model, §"Scope id" (2026-05-02): "A scope is
-  addressed by the SHA of its `authorize` commit. There is no separate "scope id" namespace."
-  ADR-0056 already makes it wrong; question 12 takes it up. Today's binary differs where the
-  agent committed before the rebase (G-0751, H75, and the paused measurement above); G-0751
-  records that divergence, so no new item is drafted.
-- **Claims settled:** C94–C102; H21, H62, H75, H79; not covered: `paused, rebase`.
+- **Sources this makes wrong:**
+  - the provenance model, §"Scope id" (2026-05-02), "A scope is addressed by the SHA of its
+    `authorize` commit. There is no separate "scope id" namespace." (C11): stays, true of aiwf
+    until ADR-0056 is built, and the epic that builds it corrects it (question 12)
+  - the code, where the agent committed before the rebase (G-0751; H75, and the paused
+    measurement above): conform shows it
+- **Claims settled:** C94–C102; H21, H62, H75, H79; `docs.md` §3, `paused, rebase`.
 
 ## Q3. `copy`, in every state
 
@@ -72,6 +82,12 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Answer:** a second copy of the opening commit changes nothing. `active`, `paused`, `ended`
   and `closed` each stay as they are, and `none`, where there is no opening commit to copy,
   stays `none`; answers.md Q2 says what copy does there.
+- **Cases:**
+  - none/copy: stay
+  - active/copy: stay
+  - paused/copy: stay
+  - ended/copy: stay
+  - closed/copy: stay
 - **Reason:** the reason given for question 2: a scope is the human's permission, and a second
   copy of the commit that recorded it does not grant it again. ADR-0056 decides the same: "**One
   id is one scope.** Every opening commit carrying an id opens the same scope. The first in
@@ -93,17 +109,20 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     `status:` line and was resolved keeping `done` (`git checkout --ours`). Observed the
     milestone `status: done`, the ended scope and a new one `state: active`; the agent's retitle
     exit 0; `check` exit 0, no error.
-- **Sources this makes wrong:** none of the docs. Today's binary differs in every state with a
-  scope. G-0755 (2026-11-01) records the `active` case and a copy that reopens a paused, ended
-  or closed scope.
-- **Claims settled:** C102, C108–C113; H76; not covered: `none, copy`, `paused, copy`,
-  `ended, copy`, `closed, copy`.
+- **Sources this makes wrong:**
+  - the code, in every state with a scope: a copy opens a second scope beside an active one, and
+    reopens a paused, ended or closed one (G-0755, 2026-11-01; H76): conform shows it
+- **Claims settled:** C102, C108–C113; H76; `docs.md` §3 and `history.md` §4, `none, copy`,
+  `paused, copy`, `ended, copy` and `closed, copy`.
 
 ## Q4. A second `authorize` while the scope is `active` or `paused`
 
 - **Date:** 2026-11-21.
 - **Answer:** from `active`, a repeat `authorize` changes nothing: exit 0, no commit. From
   `paused`, it is refused, and the refusal points to `--resume`.
+- **Cases:**
+  - active/authorize: ignore
+  - paused/authorize: reject
 - **Reason:** the machine is one agent's permission on one milestone. While the scope is active
   the permission is already there, so the request is already satisfied, which CLAUDE.md item 7
   makes a NoOp ("a request already satisfied is a NoOp at exit 0 with no commit"). While it is
@@ -118,31 +137,34 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Applies to:** every scope. An `authorize` writes a new opening commit whatever release opened
   the scope it repeats.
 - **Sources this makes wrong:**
-  - Code comment, `internal/cli/cliutil/scopes.go`: "Multiple parallel scopes on the same entity
-    are supported". It changes with the code.
-  - The `Authorize` entry of `noopExemptVerbs`
-    (`internal/policies/verb_result_noop_invariant.go:54`), whose reason is that "a silent NoOp
-    would mask the two-active-scopes defect". It comes out when the code changes.
-  - Not wrong: design-decisions.md ("Multiple parallel scopes are supported") and the provenance
-    model §"Multiple parallel scopes", whose example is one agent on two entities; the
-    start-milestone skill's "one scope per entity"; G-0460 (2026-07-27), whose §"Resolution
-    shape" cites this answer for a milestone and leaves the question open for an epic.
-- **Today's binary differs:** a repeat opens a second scope from either state (G-0460; H8, H50,
-  H66, H68). G-0460 records it, so no new item is drafted.
-- **Claims settled:** C2, C17–C20, C31 (for one milestone); H8, H50, H66, H68; not covered:
+  - the code, which opens a second scope on a repeat from either state, with its comment in
+    `internal/cli/cliutil/scopes.go`, "Multiple parallel scopes on the same entity are
+    supported", and the `Authorize` entry of `noopExemptVerbs`, whose reason is that "a silent
+    NoOp would mask the two-active-scopes defect"
+    (`internal/policies/verb_result_noop_invariant.go:54`; G-0460; H8, H50, H66, H68): conform
+    shows it
+- **Not wrong:** design-decisions.md ("Multiple parallel scopes are supported") and the
+  provenance model §"Multiple parallel scopes", whose example is one agent on two entities; the
+  start-milestone skill's "one scope per entity"; G-0460 (2026-07-27), whose §"Resolution shape"
+  cites this answer for a milestone and leaves the question open for an epic.
+- **Claims settled:** C2, C17–C20, C31 (for one milestone); H8, H50, H66, H68; `docs.md` §3,
   `paused, authorize`.
 
 ## Q5. `paused`, then `close`
 
 - **Date:** 2026-11-21.
 - **Answer:** `paused, close` moves to `closed`.
+- **Cases:**
+  - paused/close: to closed
 - **Reason:** nothing acts on a done milestone again, so a pause left behind could never be
   lifted (provenance model §"Ending covers paused scopes": "once the entity is terminal no verb
   will act on it again, so a paused scope there can never be resumed"). Today's code does this
   from 00012965f (2026-08-29, M-0325/AC-4; CHANGELOG 0.34.0), and run c2 measured it (H72).
-- **Sources this makes wrong:** none live. `docs/archive/pocv3/provenance-model-plan.md` (C86)
-  and M-0323's §"Decisions made during implementation" (C87) describe the behaviour before
-  00012965f; both are archived.
+- **Sources this makes wrong:**
+  - `docs/archive/pocv3/provenance-model-plan.md`, Step 6 (C86): stays, archived; it describes
+    the behaviour before 00012965f
+  - M-0323, §"Decisions made during implementation" (C87): stays, archived; it describes the
+    behaviour before 00012965f
 - **Claims settled:** C71, C81–C87; H3, H14, H47, H55, H72.
 
 ## Q6. `active` or `paused`, then `end`
@@ -150,18 +172,24 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Date:** 2026-11-21.
 - **Answer:** `active, end` and `paused, end` move to `ended`; the milestone's status does not
   change.
+- **Cases:**
+  - active/end: to ended
+  - paused/end: to ended
 - **Reason:** the operator's end, `aiwf authorize <id> --end`, exists from 9dd1a2d7e (2026-08-29,
   M-0325/AC-1; CHANGELOG 0.34.0), and ADR-0047, the provenance model §"Scope states",
   design-decisions.md §"Provenance model (added in I2.5)" and the `aiwf-authorize` skill all
   describe it (H45).
-- **Sources this makes wrong:** none live. Not corrected: G-0282 (open), whose §"Evidence (audit,
-  discovered during M-0183 design)" says "`--pause` only parks a scope; reaching `ended` needs a
-  terminal-promote of the scope-entity or `--force`", a dated audit record whose §Status
-  (2026-07-21) already folds that finding into G-0022, now `wontfix`;
-  `docs/audits/entity-truth-audit.md` (C76, dated 2026-08-19) and
-  `docs/audits/gap-truth-audit.md` (C77, dated 2026-08-23), dated audits from before the end
-  mode; `docs/archive/pocv3/gaps-pre-migration.md` (C79) and E-0028's §Constraints (C80),
-  archived.
+- **Sources this makes wrong:**
+  - G-0282 (open), §"Evidence (audit, discovered during M-0183 design)": "`--pause` only parks a
+    scope; reaching `ended` needs a terminal-promote of the scope-entity or `--force`" (C78):
+    stays, a dated audit record whose §Status (2026-07-21) already folds that finding into
+    G-0022, now `wontfix`
+  - `docs/audits/entity-truth-audit.md` (C76, dated 2026-08-19): stays, a dated audit from
+    before the end mode
+  - `docs/audits/gap-truth-audit.md` (C77, dated 2026-08-23): stays, a dated audit from before
+    the end mode
+  - `docs/archive/pocv3/gaps-pre-migration.md`, G22 item 1 (C79): stays, archived
+  - E-0028, §Constraints (C80): stays, archived
 - **Claims settled:** C67–C80; H45, H52; H15, H20, H39 (history conflict 8, the window before
   the operator's end existed; G-0225 is archived as wontfix).
 
@@ -170,23 +198,26 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Date:** 2026-11-21.
 - **Answer:** the verb refuses (`provenance-no-active-scope`) and writes no commit, so a later
   `check` passes.
+- **Cases:**
+  - ended/act: reject
+  - closed/act: reject
 - **Reason:** an ended scope grants nothing. Today's code refuses at the verb (H12; G-0752 and
   research §8 E8 measured it, C43, C44, C49), and every function that writes
   `aiwf-authorized-by` must run the allow rule, which
   `internal/policies/authorized_by_via_allow.go` enforces. A commit made by hand under an ended
   scope is `check`'s to report, as `provenance-authorization-ended` at error (C115, measured by
   G-0752); the machine's `act` is a verb, not a hand-made commit.
-- **Sources this makes wrong:** filed as G-0782:
+- **Sources this makes wrong:**
   - the wrap-milestone skill, §10 and anti-patterns: "A verb-driven commit produced after that
-    point risks an ended-scope `aiwf-authorized-by:` trailer on push" (C46);
+    point risks an ended-scope `aiwf-authorized-by:` trailer on push" (C46): corrected by G-0782
   - the wrap-epic skill, §7 "Why promote is last among verb-driven commits": "Any commit
-    produced *after* this that goes through a kernel verb … " (C47), and the same claim in its
-    §Constraints and §Anti-patterns;
+    produced *after* this that goes through a kernel verb … ", and the same claim in its
+    §Constraints and §Anti-patterns (C47): corrected by G-0782
   - the provenance model, §"Worked examples", Example 5: "Subsequent agent verbs referencing it
     as `aiwf-authorized-by: 4b13a0f` produce `provenance-authorization-ended`", which reads as
-    the verb committing (C45).
-  Not corrected: G-0119 (C48), addressed and archived, whose post-close commits were the
-  ritual's own.
+    the verb committing (C45): corrected by G-0782
+  - G-0119, §"What's missing" (C48): stays, addressed and archived; its post-close commits were
+    the ritual's own
 - **Outside the machine:** `aiwf import` applies no scope gating (question 17).
 - **Claims settled:** C43–C49; H12, H49.
 
@@ -199,13 +230,19 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   names, on the adapter's starting repository: `aiwf add ac M-0001 --title x --actor ai/claude`,
   exit 1, HEAD unchanged; with `--principal human/t`, exit 1 with
   `provenance-no-active-scope`. H83 records the first refusal under an active scope.
+- **Cases:**
+  - none/act: reject
 - **Reason:** CLAUDE.md item 9: "An LLM the human directs in conversation is the human's tool,
   not a co-actor; `aiwf authorize` opens a scope an agent works within." A commit made in
   conversation has the human as its actor; an `ai/` actor is an agent working on its own, which
   needs a scope. Today's code refuses at the verb (G-0706, measured) and `check` reports such a
   commit at error (H82). A `bot/` actor is refused at the verb too, but `check` reports nothing
   for its commit (H84; G-0778).
-- **Sources this makes wrong:** the passages G-0706 (open, 2026-09-24) lists.
+- **Sources this makes wrong:**
+  - the provenance model, §"Worked examples", Example 2; the `aiwf-authorize` skill, §"Tool vs.
+    agent"; `docs/design/legal-workflows-audit.md`, R-AUDIT-0104 and R-RULE-066; the `aiwf-add`
+    skill, §"What aiwf does" step 5; and the other passages G-0706 lists (C37–C40): corrected by
+    G-0706
 - **Claims settled:** C29, C32–C40; H84 (the verb's refusal).
 
 ## Q9. Repeated and targetless requests: `pause`, `resume`, `end`, `close`
@@ -221,6 +258,19 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   - Outside the machine: `--end --scope` naming a scope already ended, which does nothing at
     exit 0 with no commit.
   - Which code these refusals carry (C53, C54, C56, C57, C62) is question 18's.
+- **Cases:**
+  - paused/pause: ignore
+  - active/resume: ignore
+  - closed/close: ignore
+  - none/pause: reject
+  - ended/pause: reject
+  - closed/pause: reject
+  - none/resume: reject
+  - ended/resume: reject
+  - closed/resume: reject
+  - none/end: reject
+  - ended/end: reject
+  - closed/end: reject
 - **Reason:** CLAUDE.md item 7, "a request already satisfied is a NoOp at exit 0 with no
   commit", and the verb-design guidance §"Same-state convergence — resolve, then converge": a
   request must name something real (R1) and converges when its effect already holds (R2). The
@@ -241,21 +291,22 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   both `closed`, exit 2, no commit, "no non-ended scope on M-0001 to end"; the named `--end` on
   an ended scope, exit 0, no commit, "scope … on M-0001 is already ended; nothing to end"; the
   unknown id, exit 2, "no scope on M-0001 matches --scope "1234567"".
-- **Today's binary differs:** `paused, pause` and `active, resume` are refused (H64). M-0364/AC-4
-  classifies it as a defect in the code, G-0786.
-- **Sources this makes wrong:** none while the code refuses a repeat; these describe that
-  refusal, in words that read as covering a repeat:
+- **Why these sources are wrong:** they describe today's refusal of a repeat, in words that read
+  as covering it; G-0786, the defect M-0364/AC-4 filed for the code, lists each of them.
+- **Sources this makes wrong:**
+  - the code, which refuses `paused, pause` and `active, resume` (H64): conform shows it
   - the provenance model, §"Verb behavior": "If none active, refuses with
     `provenance-no-active-scope-to-pause`" and "If none paused, refuses with
-    `provenance-no-paused-scope-to-resume`" (C53, C62);
-  - `docs/design/legal-workflows-first-principles.md` R-FP-0135 and R-FP-0136 (C54);
+    `provenance-no-paused-scope-to-resume`" (C53, C62): corrected by G-0786
+  - `docs/design/legal-workflows-first-principles.md`, R-FP-0135 and R-FP-0136 (C54): corrected
+    by G-0786
   - the `aiwf-authorize` skill, §"Common refusals": "`--pause` with no active scope on the
     entity: nothing to pause; the verb refuses." and "`--resume` with no paused scope on the
-    entity: nothing to resume." (C55, C63).
-  G-0786, the defect M-0364/AC-4 filed for the code, lists each of these. Not corrected in any
-  case: `docs/archive/pocv3/health-scorecard-2026-06-16.md` (C58), archived.
-- **Claims settled:** C53–C55, C58, C59, C62, C63, C70, C72, C73; H6, H64, H80 (the repeat); not
-  covered: `closed, close`, `ended, pause`, `closed, pause`, `ended, resume`, `closed, end`.
+    entity: nothing to resume." (C55, C63): corrected by G-0786
+  - `docs/archive/pocv3/health-scorecard-2026-06-16.md` (C58): stays, archived
+- **Claims settled:** C53–C55, C58, C59, C62, C63, C70, C72, C73; H6, H64, H80 (the repeat);
+  `docs.md` §3, `ended, pause`, `closed, pause`, `ended, resume` and `closed, end`; `history.md`
+  §4, `closed, close`.
 
 ## Q10. `none` or `ended`, then `close`; what `closed` means
 
@@ -263,6 +314,10 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Answer:** `closed` means the milestone is done or cancelled, and any scope on it is ended.
   `none, close` and `ended, close` both move to `closed`. The step-2 description of `closed`
   reads "the milestone reached done or cancelled; any scope on it is ended".
+- **Cases:**
+  - none/close: to closed
+  - ended/close: to closed
+  - closed: the milestone is done or cancelled, and any scope on it is ended
 - **Reason:** after a close, the milestone takes no new scope whatever state its scope was in:
   `authorize` refuses a terminal entity (`internal/verb/authorize.go`; provenance model §"Verb
   behavior", C8). Keeping `none` or `ended` after a close would let the machine's `authorize`
@@ -275,8 +330,8 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   Observed in both: no `aiwf-scope-ends`; no scope listed, or the one scope `state: ended`;
   the authorize exit 2, "M-0001 is at terminal status "done"; pass --force --reason "..." to
   authorize work on a terminal entity".
-- **Sources this makes wrong:** none; no source covers these two cases.
-- **Claims settled:** C81 (the ended scope gets no end); H55, H80; not covered: `none, close`.
+- **Sources this makes wrong:** none
+- **Claims settled:** C81 (the ended scope gets no end); H55, H80; `docs.md` §3, `none, close`.
 
 ## Q11. `closed`, then `authorize`
 
@@ -284,12 +339,15 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Answer:** `closed, authorize` is refused. `aiwf authorize --force --reason` on a closed
   milestone is a human override outside the machine, listed with its other variables
   (question 16).
+- **Cases:**
+  - closed/authorize: reject
 - **Reason:** the machine models the ordinary verb, which refuses a terminal entity (H9;
   measured for question 10). The forced path opens a new scope on the done milestone, under which
   pause, resume and an agent's verb succeed (H73); the provenance model §"`--force` on authorize"
   and the `aiwf-authorize` skill §"Common refusals" document it as the way to reopen work.
-- **Sources this makes wrong:** none. The provenance model §"Ending covers paused scopes" ("once
-  the entity is terminal no verb will act on it again") and the doc comment in
+- **Sources this makes wrong:** none
+- **Not wrong:** the provenance model §"Ending covers paused scopes" ("once the entity is
+  terminal no verb will act on it again") and the doc comment in
   `internal/cli/cliutil/provenance.go` speak of ordinary verbs; their conclusion, that a paused
   scope on a closed milestone can never be resumed, holds by question 5.
 - **Claims settled:** C8, C14–C16; H9, H49, H73.
@@ -301,6 +359,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   as `aiwf-scope-id`. The docs that name it by the opening commit's SHA are corrected in the
   epic that builds ADR-0056, not after this spine is ratified; until that build they describe
   aiwf correctly. The same timing holds for every doc that questions 1–3 make wrong.
+- **Cases:** none
 - **Reason:** questions 1–3 rest on a name that a rebase or a copy keeps, which is ADR-0056's
   (accepted 2026-11-01). ADR-0056 is the foundation of the fewer-planning-commits path: the
   research's working answer builds amend "on a foundation every write-side option needs: a
@@ -308,9 +367,15 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   writes no amended commit "unless it also writes ADR-0056's scope ids". The machine has no
   outputs, so the name reaches the spine only through what rebase and copy do. A doc corrected
   before the build would describe behaviour aiwf does not have.
-- **Sources this makes wrong, once ADR-0056 is built:** deferred to the epic that builds
-  ADR-0056 (M-0364, §Deferrals): every passage of the docs and skills that names a scope by its
-  opening commit's SHA, or gives `aiwf-authorized-by` or `aiwf-scope-ends` a SHA's shape.
+- **Sources this makes wrong:**
+  - the `aiwf-authorize` skill, §Lifecycle (C9): stays, until ADR-0056 is built
+  - the provenance model, §"Scope id" (C11): stays, until ADR-0056 is built
+  - `docs/design/legal-workflows-first-principles.md` §6d, R-FP-0137 (C12): stays, until
+    ADR-0056 is built
+- **Corrected once ADR-0056 is built:** each source above is true of aiwf until then, and the
+  epic that builds ADR-0056 corrects it (M-0364, §Deferrals), with every passage of the docs and
+  skills that names a scope by its opening commit's SHA, or gives `aiwf-authorized-by` or
+  `aiwf-scope-ends` a SHA's shape.
   ADR-0056 names the provenance model's (§Consequences, "What changes"). This search finds them
   and the others, leaving out the ADRs and the dated records under `docs/research`,
   `docs/archive` and `docs/audits`, which are not corrected. On `main` on 2026-11-22 it found 50
@@ -352,6 +417,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     the copy's merge: the commits it merged back in, the original opening commit among them, keep
     their SHAs, and the rest get new ones. A second copy so lands each commit given a new SHA
     beside the one it was rebased from, and the original opening commit stays once.
+- **Cases:** none
 - **Reason:** under questions 1–3 no rebase or copy changes the scope, so the events are worth
   playing only in the form that tells ADR-0056's behaviour from today's. A rebase that leaves
   the opening commit alone, such as an epic scope opened on `main` (G-0751, C97), breaks nothing
@@ -376,7 +442,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   rebased commits, the close among them, then the originals, and stopped at the original
   `aiwf promote M-0001 draft -> in_progress`, its `status: in_progress` in conflict with
   `status: done`; the one after `pause` ran clean.
-- **Sources this makes wrong:** none.
+- **Sources this makes wrong:** none
 - **Claims settled:** C96–C98 (which rebase); H75–H79 (the steps).
 
 ## Q14. Names: one `ended` or two, several scopes, and `cancel`
@@ -389,6 +455,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     instance of the machine; a scope on the parent epic is question 16.
   - `cancel` stays out of the machine. `close` is the promote to `done`, and the chapter states
     that `aiwf cancel` ends the scope the same way.
+- **Cases:** none
 - **Reason:** a milestone's `done` and `cancelled` are both terminal (`internal/entity/
   transition.go`), and for the scope they are the same: one code path ends the scope for both
   (H13, H55), and `authorize` refuses both because it asks whether the status is terminal. They
@@ -396,9 +463,10 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   refused on a `cancelled` one (M-0318, C92). A `cancel` leading to `closed` would give
   `closed, close` two answers, and a state of its own would add only that milestone rule, which
   belongs to the milestone's lifecycle.
-- **Sources this makes wrong:** none.
+- **Sources this makes wrong:** none
 - **Claims settled:** C1, C3, C92 (for the scope); H13, H55, H63, H86; the names `ended` for both
-  routes, several scopes per milestone, `cancel`, and `done`/`cancelled` in both tables.
+  routes, several scopes per milestone, `cancel`, and `done`/`cancelled` in `docs.md` §4 and
+  `history.md` §5.
 
 ## Q15. Events the sources name that are not among the nine
 
@@ -432,6 +500,12 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     pattern-limited scopes;
   - the verb commit output machine's (M-0366): amend, squash and the host's merge methods;
   - `aiwf import`, which skips the scope check (question 17).
+- **Cases:**
+  - none/reallocate: stay
+  - active/reallocate: stay
+  - paused/reallocate: stay
+  - ended/reallocate: stay
+  - closed/reallocate: stay
 - **Reason:** a reallocate can come after work under a scope: an id collision surfaces when the
   branches meet, which G-0118 records happening at an epic's wrap. It changes the milestone's
   number, not the human's permission, so by question 2's reason it changes nothing about the
@@ -456,9 +530,10 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     agent's title-only ACs).
   - With `aiwf authorize M-0001 --end --reason over` before the reallocate, the agent's `add ac`
     on M-0002 was refused, `provenance-no-active-scope`.
-- **Sources this makes wrong:** none. The defect is filed as G-0776, which locates the code
-  that pause, resume, `--end` and the close's end use to find a scope (G-0118, addressed,
-  covered `aiwf check`'s side).
+- **Sources this makes wrong:**
+  - the code that pause, resume, `--end` and the close's end use to find a scope, which misses
+    it after a reallocate, where G-0118, addressed, covered `aiwf check`'s side (G-0776;
+    `history.md` §5 Events, `aiwf reallocate`): conform shows it
 - **Claims settled:** the event names in `docs.md` §4 Events and `history.md` §5 Events.
 
 ## Q16. Variables the sources depend on
@@ -470,6 +545,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   SHA), asserting that the scope reads `ended` and that `aiwf check` reports no `provenance-`
   finding on the agent commit. A scope open across the switch to that release is outside the
   machine.
+- **Cases:** none
 - **Reason:** what old scopes need from the build is that its readers still accept a SHA
   pointer (ADR-0056, Decision: "Readers accept both shapes"). The machine cannot see that, since
   every scope its adapter opens carries an id, and a scope written in today's format rebased or
@@ -493,7 +569,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   rebase reaches the opening commit (always, question 13; after a copy, question 13 says which
   commits keep their SHAs); squash and the host's merge methods (M-0366, question 15); a scope
   on the parent epic (the adapter opens none; one lets the agent act on the milestone, D-0007).
-- **Sources this makes wrong:** none.
+- **Sources this makes wrong:** none
 - **Claims settled:** C102, C107, C113 (the release boundary); the variables in `docs.md` §4
   Variables and values, and the values in `history.md` §5 States and values.
 
@@ -514,11 +590,17 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   5. `scope.LoadScope` and `scope.IsLegalScopeTransition` have no production caller (H57), and
      `LoadScope` refuses a history that the replay production uses skips silently (H5, H56).
      G-0781.
+- **Cases:** none
 - **Not filed:** `aiwf import` applies no scope gating (H16). Import is deprecated (G-0667,
   open, which records the surfaces that still present it as current).
-- **Sources this makes wrong:** M-0106, for item 3, whose claim G-0779 records. For item 4,
-  D-0007 or the code: G-0780 leaves which one changes to whoever takes it up. Items 1, 2 and 5
-  are defects in the code that no doc describes otherwise.
+- **Sources this makes wrong:**
+  - M-0106, for item 3 (H36): corrected by G-0779
+  - D-0007 or the code, for item 4 (H25, H26): corrected by G-0780, which leaves which one
+    changes to whoever takes it up
+  - the code, `aiwf check`'s provenance rules, for items 1 and 2 (H59, H61): corrected by G-0777
+    and G-0778
+  - the code, `isolation-escape`, for item 3 (H60): corrected by G-0779
+  - the code, `internal/scope` and the replay, for item 5 (H5, H56, H57): corrected by G-0781
 - **Reason:** each is a defect the audit found in code this machine does not reach (hand-made
   commits, other actors, branch rules, another entity kind, dead code), so conform will not
   report it and nothing else tracks it. CLAUDE.md's engineering principle makes `aiwf check`
@@ -551,8 +633,18 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     inside a scope someone already holds" (C22), an accepted ADR, beside D-0007 and the
     start-milestone ritual, which open scopes on milestones (C10, C21); M-0103's AC-2 title,
     which names the `branch-not-found` that D-0018 retired (C24, C26), archived.
-- **Sources this makes wrong:** the docs each bullet of the answer names, listed by G-0783,
-  G-0784 and G-0785; those its last bullet names stay as they are.
+- **Cases:** none
+- **Sources this makes wrong:**
+  - the provenance model, §"Verb behavior" (C53, C62): corrected by G-0783
+  - `docs/design/legal-workflows-first-principles.md`, R-FP-0135 and R-FP-0136 (C54): corrected
+    by G-0783
+  - the start-milestone ritual, §"Anti-patterns" (C27): corrected by G-0784
+  - the provenance model, §"Scope states" and §"Verb behavior", with R-FP-0136, R-AUDIT-0219,
+    R-RULE-072, the `aiwf-authorize` skill and the verb's help text (C61): corrected by G-0785
+  - `docs/design/legal-workflows-audit.md`, R-AUDIT-0123 (C65): corrected by G-0785
+  - ADR-0047, §"Every edge into a terminal epic status is a sovereign act" (C22): stays, an
+    accepted ADR
+  - M-0103's AC-2 title (C24): stays, archived
 - **Reason:** the machine has no outputs, so the codes are not its to decide, and the smallest
   change makes the docs true. Codes on those refusals would be a new feature, with a decision of
   its own.
@@ -567,6 +659,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
 - **Answer:** the machine's `act` is the agent's `aiwf retitle` of the milestone, the verb the
   adapter plays, and the machine leaves every other agent verb on the milestone and its ACs
   out. The milestone is `tdd: none`, and no step changes that (chapter §5).
+- **Cases:** none
 - **Reason:** an `act` wider than the verb conform plays claims what no run checks, and one verb
   inside the wider reading breaks a rule: after the agent sets the milestone's TDD policy to
   `required`, which leaves no error, close is refused from active, paused and ended, where rule 13
@@ -593,7 +686,7 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
   0 errors. With the agent's `aiwf cancel` of both ACs and then of `M-0001` instead, expected by
   question 14 to end the scope as close does: exit 0, status `cancelled`, the scope `ended`,
   `aiwf-scope-ends` on the agent's commit, 0 errors.
-- **Sources this makes wrong:** none.
+- **Sources this makes wrong:** none
 - **Claims settled:** C89, C90 (for the machine).
 
 ## Q20. Other words for the states, and what the steps write
@@ -624,21 +717,79 @@ makes wrong and the claims it settles. Claim ids C-n are rows of `docs.md`, H-n 
     `--branch`, the checkout and the rungs, the future-branch carve-out among them, are question
     16's variables; `ended` for both ends, several scopes per milestone and `done`/`cancelled`
     are question 14's.
+- **Cases:** none
 - **Reason:** each name renames a state or an event the machine has, names a case no step here
   reaches, or is something a step writes, which the chapter leaves out (§7).
-- **Sources this makes wrong:** none.
+- **Sources this makes wrong:** none
 - **Claims settled:** the names in `docs.md` §4 States, `docs.md` §4 Outputs and `history.md` §5
   States and values.
 
-## Cases no source covers, and `check` in every state, answered from the answers above
+## Q21. Cases no source covers, and `check` in every state
 
-Put to the maintainer on 2026-11-21 with no objection.
-
-- `none, rebase` stays `none`: with no scope there is nothing for a rebase to change
-  (question 2's reason). No source covers it, so it makes none wrong.
-- `check` passes in every state. An agent's verb commits only under an active scope (questions
-  7 and 8), and `rebase`, `copy` and `reallocate` change nothing about the scope (questions 2, 3
-  and 15). Measured 2026-11-21 with the binary of question 2: `aiwf check` exit 0 with no scope
+- **Date:** 2026-11-21.
+- **Answer:** answered from the answers above, and put to the maintainer on 2026-11-21 with no
+  objection.
+  - `none, rebase` stays `none`: with no scope there is nothing for a rebase to change
+    (question 2's reason).
+  - `check` passes in every state. An agent's verb commits only under an active scope (questions
+    7 and 8), and `rebase`, `copy` and `reallocate` change nothing about the scope (questions 2, 3
+    and 15).
+- **Cases:**
+  - none/rebase: stay
+  - none/check: stay
+  - active/check: stay
+  - paused/check: stay
+  - ended/check: stay
+  - closed/check: stay
+- **Reason:** the reasons of the questions each bullet of the answer cites.
+- **Measured 2026-11-21** with the binary of question 2: `aiwf check` exit 0 with no scope
   (fixture before any `authorize`) and on a closed milestone (question 10's run with the ended
   scope); `aiwf reallocate M-0001` on that `done` milestone exit 0, so `closed, reallocate`
   stays `closed`.
+- **Sources this makes wrong:** none
+- **Claims settled:** `docs.md` §3 and `history.md` §4, `none, rebase`.
+
+## Q22. Whether the claims no other question settles stand
+
+- **Date:** 2026-12-14.
+- **Answer:** they stand, except C118, which no longer holds.
+  - The claims on single steps the machine has stand, and the spine decides each the same way:
+    C6, C7, C30, C41, C51, C52, C64, C88, C122; H1, H2, H65, H70. C88's "the scope moves to
+    ended" is the machine's `closed` (question 10). C122 has the scope follow the milestone's new
+    id, which today's code does not do (question 15).
+  - The claims on what the machine leaves out stand as descriptions of aiwf: who may run a verb,
+    the branch rules, several scopes and `--scope`, `--force`, the refusal while a rebase is in
+    progress, an unknown status, the replay, archive and un-cancel: C5, C60, C66, C93, C121; H7,
+    H10, H23, H24, H27–H32, H40–H43, H46, H51, H53, H54, H67, H81, H83, H87. C60 describes the
+    defect G-0460 records (question 4). C93 is G-0063's proposal to refuse an epic's close while
+    a scope is active, which was not adopted: ADR-0047 keeps the end that the close writes.
+  - The claims on what `aiwf check` reports for hand-made commits stand as records of what was
+    observed on their dates, none run again on today's code: C42, C50, C91, C114–C117; H17, H19,
+    H22, H33–H35, H37, H38, H44, H69, H71, H82. C42 and H35 cover only the wrong-branch warning:
+    the G-0777 fix (79379be4c) added `provenance-authorization-paused` for an agent commit made
+    under a paused scope, which was not run here.
+  - C118, "`aiwf check` has no rule for pauses", no longer holds: the G-0777 fix added that rule,
+    and G-0755 no longer says it (170e9f45f, 2026-11-27).
+- **Cases:**
+  - none/authorize: to active
+  - ended/authorize: to active
+  - active/act: stay
+  - active/check: stay
+  - active/pause: to paused
+  - paused/resume: to active
+  - paused/act: reject
+  - active/close: to closed
+  - active/reallocate: stay
+  - closed/authorize: reject
+  - closed/act: reject
+  - closed/pause: reject
+  - closed/resume: reject
+  - closed/end: reject
+- **Reason:** the claims of the first bullet agree with the spine. Those of the second and third
+  are about actors, flags, branches, other entities and hand-made commits, for which the machine
+  has no event or variable, so the spine neither agrees nor disagrees with them.
+- **Sources this makes wrong:**
+  - G-0755, §"Why it matters", "`aiwf check` has no rule for pauses" (C118): corrected by G-0777
+- **Claims settled:** C5–C7, C30, C41, C42, C50–C52, C60, C64, C66, C88, C91, C93, C114–C118,
+  C121, C122; H1, H2, H7, H10, H17, H19, H22–H24, H27–H35, H37, H38, H40–H44, H46, H51, H53,
+  H54, H65, H67, H69–H71, H81–H83, H87.

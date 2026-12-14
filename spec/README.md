@@ -1,25 +1,30 @@
 # spec/
 
-Models of aiwf's state machines, made with [verifier-kit](https://github.com/23min/verifier-kit) (E-0100). Each machine has a folder, `spec/<machine>/`, holding its audit, its chapter, the two readings and the answers to their questions, the ratified `spine.yaml` with its drawing, and `conform.md`, the record of the last comparison with the `aiwf` binary. `spine conform` makes that comparison through `conformance/adapter_<machine>.py` at the repository root, which plays each event against `aiwf` and is started by the line in `conformance/adapter_<machine>.cmd`. A machine's state and event names are its own; the glossary in §1 of its chapter says what each is in aiwf's and git's terms.
+Models of aiwf's state machines, made with [verifier-kit](https://github.com/23min/verifier-kit) (E-0100). Each machine has a folder, `spec/<machine>/`, holding its audit, its chapter, its readings and the answers to their questions, the ratified `spine.yaml` with its drawing, and the record of a comparison with the `aiwf` binary: `conform.expected`, the run's error lines, each divergence classified, and `conform.md`, the facts of the run. `spine conform` makes that comparison through `conformance/adapter_<machine>.py` at the repository root, which plays each event against `aiwf` and is started by the line in `conformance/adapter_<machine>.cmd`. A machine's state and event names are its own; the glossary in §1 of its chapter says what each is in aiwf's and git's terms.
 
 ## Running verifier-kit
 
-verifier-kit is not installed in this repository. Its tools run from a separate checkout at the version the models were made with, v0.3.3 (E-0100, §"Open questions"). With `$VK` the absolute path of a folder outside this repository, since the draw line below runs from `spec/<m>`:
+verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27, which `GOTOOLCHAIN=auto` fetches where the container pins an older one. With `$VK` the checkout's absolute path:
 
 ```sh
 git clone -q https://github.com/23min/verifier-kit.git "$VK"
-git -C "$VK" checkout -q v0.3.3
-(cd "$VK/tools" && GOTOOLCHAIN=auto go build -o bin/spine ./cmd/spine)
+git -C "$VK" checkout -q v0.5.0
 ```
 
-Then, from this repository's root, for a machine `<m>`:
+The adapters play `aiwf` as they find it on `PATH`, so build the one to compare into a folder of its own, `$AIWF_BIN` here; each `spec/<m>/conform.md` names the commit its run used. Then, from this repository's root:
 
 ```sh
-"$VK/tools/bin/spine" check spec/<m>/spine.yaml
-(cd spec/<m> && "$VK/tools/bin/spine" draw spine.yaml drawing.yaml > drawing.svg && git diff --exit-code drawing.svg)
-PATH="$VK/tools:<folder holding the aiwf to compare>:$PATH" "$VK/tools/bin/spine" conform \
-  spec/<m>/spine.yaml --margin 2 --adapter-cmd "$(cat conformance/adapter_<m>.cmd)"
+GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" "$PWD"
 python3 spec/check.py <m> "$VK"
 ```
 
-`check` passes with no findings, and `draw` writes the committed drawing again. `conform` plays the spine against the `aiwf` it finds on `PATH`; with the `aiwf` that `spec/<m>/conform.md` names, it reports the divergences that file classifies. The adapter's header says what it needs from `aiwf`, and where it puts its throwaway repositories. `check.py` checks the machine's records against what E-0100's milestones ask of them, as its header lists, and exits 1 when one fails. It reads the records in the shapes these files have, so a change to one of those shapes changes it too. E-0100 owns `check.py`, the adapters and those shapes; when it closes they pass to the first build epic that makes `spine conform` its done-check, which takes up installing verifier-kit again (E-0100, §"Open questions").
+`verify` builds `spine` and itself into the checkout, then, for each machine under `spec/`, checks that the spine is sound, plays it against `aiwf` through `conformance/adapter_<m>.py` at the margin in `conformance/margin_<m>` (1 without the file) and compares the run's error lines with `spec/<m>/conform.expected`, and checks the drawing. Each machine passes on a line `ok    <m>: code matches its record at margin <K>, …`. `verify` still exits 1, on its content checks, as this repository has no `checks/run.cmd`; writing content checks is outside E-0100. A machine at margin 3 takes about two hours. The adapter's header says what it needs from `aiwf`, and where it puts its throwaway repositories.
+
+A record is made from one deep run, from the repository's root:
+
+```sh
+PATH="$VK/tools:$AIWF_BIN:$PATH" GOTOOLCHAIN=auto "$VK/tools/bin/spine" conform spec/<m>/spine.yaml \
+  --adapter-cmd "$(cat conformance/adapter_<m>.cmd)" --margin 3 | grep '^error'
+```
+
+`check.py` checks a machine's other records against the forms of verifier-kit's `docs/reference/records.md`, as its header lists, and exits 1 when one fails. E-0100 owns `check.py` and the adapters; when it closes they pass to the first build epic that makes `./verify` its done-check, which takes up installing verifier-kit (E-0100, §"Open questions").
