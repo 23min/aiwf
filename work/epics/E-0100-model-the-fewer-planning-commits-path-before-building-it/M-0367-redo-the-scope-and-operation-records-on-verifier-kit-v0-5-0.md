@@ -140,9 +140,28 @@ the chapter and the spine before the margin 3 runs; operation's reading C. **Cod
 
 ## Release note
 
+Nothing user-facing changes: aiwf's code and docs are as they were. For maintainers, the scope
+and operation records under `spec/` take the forms verifier-kit v0.5.0's
+`docs/reference/records.md` defines, and each machine gains `spec/<machine>/conform.expected`,
+its conform run's error lines with each divergence classified, which v0.5.0's `verify` compares
+with a fresh run: scope's at margin 3, from `conformance/margin_scope`, and operation's at margin
+1. `spec/check.py` checks the records against those forms in place of the shapes E-0100 set
+itself, and `spec/README.md` gives v0.5.0's commands.
+
 ## Decisions made during implementation
 
-- (none)
+- Scope's audit gains Q21, the cases no source covers, and Q22, the owner's answer on the claims
+  no other question settles: `spec/scope/audit/decisions.md`.
+- Each divergence's classification, the owner's rulings at active/check (G-0751), paused/rebase
+  (G-0752) and closed/act among them: `spec/<machine>/conform.expected`.
+- Scope's record holds every line of its margin 3 run, so its margin is 3: `spec/scope/conform.md`.
+  A record of the lines margin 2 finds would pass at margin 2, in a fraction of the time, and
+  still show each cause, but it would leave out divergences the margin 3 run found.
+- Operation's reading C keeps its letter, though `records.md` defines readings A and B only:
+  `spec/check.py`'s header.
+- `verify` runs under `GOTOOLCHAIN=auto`, as `spec/README.md` gives it. The container's pin to
+  CI's Go stays exact: `internal/policies/devcontainer_go_toolchain.go` refuses a pin ending
+  `+auto`, so that local builds keep CI's Go.
 
 ## Validation
 
@@ -198,10 +217,16 @@ the chapter and the spine before the margin 3 runs; operation's reading C. **Cod
   `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, which
   `conformance/margin_scope` holds. No run gave a line the record lacks. `python3 -B spec/check.py
   <machine> "$VK"` checks that each `conform.md` holds only `## The run`, and passes for both.
+- **The wrap's gates.** 2026-12-14, at `42bcf0bf1`, Go 1.25.12, from the worktree's root:
+  `make check-fast`, which runs `go vet`, the linters and the tests, exits 0, the linters reporting
+  `0 issues.`; `aiwf check --since a9d53417a` reports `ok — no findings`. The milestone changes no
+  Go, module, build or guidance file.
 
 ## Deferrals
 
-- (none)
+- For M-0366, before it starts: its AC-1 and AC-3 cite verifier-kit v0.3.3, and its AC-4 asks for
+  a conform run recorded and classified as v0.3.3 had it. It is revised to v0.5.0's records, as
+  this milestone's are.
 
 ## Reviewer notes
 
