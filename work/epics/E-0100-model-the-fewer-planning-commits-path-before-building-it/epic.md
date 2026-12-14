@@ -63,8 +63,9 @@ work its ADR leaves and finds defects.
 
 ## Constraints
 
-- verifier-kit is pinned at v0.5.0 (`cafe2ef`). It builds with Go 1.27, which `GOTOOLCHAIN=auto`
-  fetches; aiwf keeps its own Go version. M-0364 and M-0365 made their records with v0.3.3, and
+- verifier-kit is pinned at v0.5.0 (`cafe2ef`). It builds with Go 1.27, which the container's
+  image has; `GOTOOLCHAIN=auto` lifts the container's pin to CI's Go for the commands that run
+  it, and aiwf keeps its own Go version. M-0364 and M-0365 made their records with v0.3.3, and
   M-0367 makes them again with v0.5.0.
 - Files live under `spec/<machine>/` and `conformance/` at the repository root, in verifier-kit's
   layout.
@@ -101,7 +102,7 @@ work its ADR leaves and finds defects.
 | ADR-0058's amend may not fit in one spine; nothing has measured it | med | The verb commit output milestone names what doesn't fit, which stays checked only by the transactions model (`docs/research/transactions/model/RESULTS-amend.md`) |
 | The audits raise many questions | med | The pilot's two readings of its milestone machine disagreed on 32 cases and left others undecided, and these came down to four questions; questions are asked one at a time, grouped by what decides them |
 | Where the ADR isn't built, most divergences are its change, and a defect can hide among them | med | Classify each divergence by its shortest witness before filing |
-| A margin 3 conform run may take hours per machine, and if margin 2 misses what it finds, so does every later `verify` of that machine; unmeasured | med | M-0367 runs each machine at margin 3 once, after everything that can change its spine or adapter; each `conform.md` records its run's time |
+| A margin 3 conform run takes hours per machine, and where margin 2 misses what it finds, every later `verify` of that machine runs at margin 3 | med | M-0367 runs each machine at margin 3 once, after everything that can change its spine or adapter, and chooses each margin by experiment; each `conform.md` records its run's time, and M-0367's Validation the margins tried |
 
 ## Milestones
 
