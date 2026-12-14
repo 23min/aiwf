@@ -63,10 +63,9 @@ work its ADR leaves and finds defects.
 
 ## Constraints
 
-- verifier-kit is pinned at v0.5.0 (`cafe2ef`). It builds with Go 1.27, which the container's
-  image has; `GOTOOLCHAIN=auto` lifts the container's pin to CI's Go for the commands that run
-  it, and aiwf keeps its own Go version. M-0364 and M-0365 made their records with v0.3.3, and
-  M-0367 makes them again with v0.5.0.
+- verifier-kit is pinned at v0.5.0 (`cafe2ef`), and aiwf keeps its own Go version;
+  `spec/README.md` says how verifier-kit builds and runs here. M-0364 and M-0365 made their
+  records with v0.3.3, and M-0367 makes them again with v0.5.0.
 - Files live under `spec/<machine>/` and `conformance/` at the repository root, in verifier-kit's
   layout.
 - An adapter uses only Python's standard library, runs through verifier-kit's adapter shim, plays
