@@ -146,7 +146,8 @@ and operation records under `spec/` take the forms verifier-kit v0.5.0's
 its conform run's error lines with each divergence classified, which v0.5.0's `verify` compares
 with a fresh run: scope's at margin 3, from `conformance/margin_scope`, and operation's at margin
 1. `spec/check.py` checks the records against those forms in place of the shapes E-0100 set
-itself, and `spec/README.md` gives v0.5.0's commands.
+itself, `spec/check_test.py` shows each of its checks failing on a record broken for it, and
+`spec/README.md` gives v0.5.0's commands and says what retires the two scripts.
 
 ## Decisions made during implementation
 
@@ -184,13 +185,18 @@ itself, and `spec/README.md` gives v0.5.0's commands.
   from the repository root: `python3 -B spec/check.py scope "$VK"` and
   `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
   `all passed`. Each check is shown to fail on a broken copy by `python3 -B spec/check_test.py
-  "$VK"`, which breaks one record at a time in a throwaway clone and runs `check.py`. Expected:
-  each break fails the one check it names, a valid `ended` state line passes, and a spine with a
-  `when:` rule, `vars:` or a state line `check.py` cannot read stops it. Observed:
-  `34 breaks, 0 not caught as expected`, in 13 s. Run with the `check.py` of `bd492dc69` in its
-  place, it reports six breaks not caught: a reading date that doesn't exist, a chapter hash
-  only on another branch, a case that sends an output, the `ended` state line, `vars:`, and an
-  unreadable state line.
+  "$VK"`, which breaks one record at a time in a throwaway clone, runs `check.py`, and looks for
+  the failure text of the rule the break aims at. Expected: each break draws its rule's failure
+  and no other, a valid `ended` state line passes, and a spine with no states, a `when:` rule,
+  `vars:` or a state line `check.py` cannot read stops it. Observed:
+  `47 breaks, 0 not caught as expected`, in 21 s. Run with the `check.py` of `bd492dc69` in its
+  place, it reports seven breaks not caught: a reading date that doesn't exist, a chapter hash
+  only on another branch, a case that sends an output, the `ended` state line, `vars:`, an
+  unreadable state line, and a bullet with no bold label in `conform.md`, which that `check.py`
+  failed without naming. With each of `check.py`'s guards disabled in turn by a script that is
+  not kept, the test reports a break not caught for every guard but one: the check that an
+  audit has claims at all, which no record citing a claim can reach, since a missing claim table
+  also fails the check that each claim cited is a row.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
