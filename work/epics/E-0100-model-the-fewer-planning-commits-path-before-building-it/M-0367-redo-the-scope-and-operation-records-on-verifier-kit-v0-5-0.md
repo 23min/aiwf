@@ -13,7 +13,7 @@ acs:
       status: met
     - id: AC-2
       title: Each machine has a conform record that v0.5.0's verify accepts
-      status: open
+      status: met
     - id: AC-3
       title: Each machine's margin is chosen from a margin 3 run and kept
       status: open
