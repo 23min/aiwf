@@ -1,0 +1,17 @@
+# The operation spine against today's aiwf, from a run at margin 3; conform.md has the run.
+error   diverges           copied/merge: after record() -> pick() -> merge(): spine expects ok in repeated, code gave ok in repeated; history lists it 2 times, check does not warn, status lists it 2 times
+# change, chapter.md §2.3 and audit/decisions.md Q1 (ADR-0057)
+error   untried-case       repeated/record: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/ritual: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/pick: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/merge: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/rebase: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/recommit: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       repeated/push: not tried: the code diverged on the way to repeated, at copied/merge
+error   untried-case       settled/record: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/ritual: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/pick: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/merge: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/rebase: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/recommit: not tried: the code diverged on the way to settled, at copied/merge
+error   untried-case       settled/push: not tried: the code diverged on the way to settled, at copied/merge
