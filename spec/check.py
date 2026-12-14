@@ -242,7 +242,8 @@ def check_conform(root, machine):
     report([s.split("\n", 1)[0].strip() for s in sections] == ["The run"], "conform: its one section is The run")
     found, odd = fields(sections[0].split("\n", 1)[1] if sections else "")
     labels = [next((r for r in RUN if f == r or f.startswith(r + " ")), f) for f in found]
-    report(labels == list(RUN) and not odd, "conform: The run's bullets are the eight fields", f"{list(found)}")
+    report(labels == list(RUN) and not odd, "conform: The run's bullets are the eight fields",
+           f"{list(found)}" + (", and a bullet with no bold label" if odd else ""))
     report(is_date(found.get("Date", "")), "conform: its date is YYYY-MM-DD")
     inputs = next((v for f, v in found.items() if f.startswith("Inputs")), "")
     cmd = Path(f"conformance/adapter_{machine}.cmd")
