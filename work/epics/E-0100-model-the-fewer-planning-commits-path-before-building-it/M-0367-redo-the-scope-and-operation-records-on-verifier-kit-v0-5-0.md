@@ -156,7 +156,8 @@ itself, and `spec/README.md` gives v0.5.0's commands.
   (G-0752) and closed/act among them: `spec/<machine>/conform.expected`.
 - Scope's record holds every line of its margin 3 run, so its margin is 3: `spec/scope/conform.md`.
   A record of the lines margin 2 finds would pass at margin 2, in a fraction of the time, and
-  still show each cause, but it would leave out divergences the margin 3 run found.
+  still show each cause, but it would leave out divergences the margin 3 run found. Whether
+  margin 4 finds more is unmeasured; the record's command at `--margin 4` would settle it.
 - Operation's reading C keeps its letter, though `records.md` defines readings A and B only:
   `spec/check.py`'s header.
 - `verify` runs under `GOTOOLCHAIN=auto`, as `spec/README.md` gives it. The container's pin to
@@ -174,26 +175,22 @@ itself, and `spec/README.md` gives v0.5.0's commands.
   machine's `drawing.svg`, which `spine draw` of the spine and `drawing.yaml` prints byte for
   byte. Expected: each difference a case a reading leaves undecided and an answer decides.
   Observed: so. The owner accepted every case, read in groups by the answer that decides them —
-  scope's closed/authorize, act, pause, resume, end, close, rebase, reallocate and check (Q1);
-  scope's none/copy and closed/copy (Q2); operation's settled/record, ritual, pick, merge,
-  rebase, recommit and push (Q1) — and both drawings. No case was sent back.
+  scope's closed/authorize, act, pause, resume, end, close, rebase, reallocate and check
+  (`answers.md` Q1); scope's none/copy and closed/copy (`answers.md` Q2); operation's
+  settled/record, ritual, pick, merge, rebase, recommit and push (`answers.md` Q1) — and both
+  drawings. No case was sent back.
 - **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-14,
   Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands,
   from the repository root: `python3 -B spec/check.py scope "$VK"` and
   `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
-  `all passed`. Each check was then shown to fail on a broken copy: in a local clone of this
-  branch holding the working tree's records, a script broke one record at a time, ran
-  `check.py`, and put the record back. Expected: each break fails the one check it aims at.
-  Observed: each did — a reading's letter, its form, and each of its three hashes; two readings
-  by one model; the spine header's form, and an answers path that doesn't exist; a question
-  number used twice; a field left out, a date not `YYYY-MM-DD`, a case the spine decides
-  otherwise, a case with an event or a value the spine doesn't have, a state it doesn't have,
-  cases that are neither `none` nor a list, a source made wrong without its claim or without
-  what happens to it, and a bullet with no bold label; a claim id that is no row, and a claim
-  left unsettled; a second section in `conform.md`, a field left out, a date not `YYYY-MM-DD`,
-  the spine's and the adapter's hashes, and an adapter command naming no file. An edit to
-  `spine.yaml` also fails `conform.md`'s hash check, as it should. A spine rule with a `when:`
-  stopped `check.py` with an error naming the rule, exit 1. The script is not kept.
+  `all passed`. Each check is shown to fail on a broken copy by `python3 -B spec/check_test.py
+  "$VK"`, which breaks one record at a time in a throwaway clone and runs `check.py`. Expected:
+  each break fails the one check it names, a valid `ended` state line passes, and a spine with a
+  `when:` rule, `vars:` or a state line `check.py` cannot read stops it. Observed:
+  `34 breaks, 0 not caught as expected`, in 13 s. Run with the `check.py` of `bd492dc69` in its
+  place, it reports six breaks not caught: a reading date that doesn't exist, a chapter hash
+  only on another branch, a case that sends an output, the `ended` state line, `vars:`, and an
+  unreadable state line.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
