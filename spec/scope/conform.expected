@@ -34,8 +34,8 @@ error   diverges           paused/rebase: after authorize() -> end() -> authoriz
 error   diverges           paused/check: after authorize() -> act() -> pause() -> rebase() -> check(): spine expects ok in paused, code gave rejected in paused
 # change, audit/decisions.md Q2 (ADR-0056); today G-0751
 error   diverges           ended/check: after authorize() -> act() -> rebase() -> end() -> check(): spine expects ok in ended, code gave rejected in ended
-# change, chapter.md §2.6 rule 15 (ADR-0056); today G-0751
+# change, audit/decisions.md Q21 and chapter.md §2.7 rule 19 (ADR-0056); today G-0751
 error   diverges           closed/check: after authorize() -> act() -> rebase() -> close() -> check(): spine expects ok in closed, code gave rejected in closed
-# change, chapter.md §2.6 rule 15 (ADR-0056); today G-0751
+# change, audit/decisions.md Q21 and chapter.md §2.7 rule 19 (ADR-0056); today G-0751
 error   diverges           closed/act: after authorize() -> close() -> reallocate() -> rebase() -> act(): spine expects rejected in closed, code gave ok in done; scopes not ended: active
 # change, chapter.md §2.6 rule 15 and audit/decisions.md Q7 (ADR-0056); today G-0752, hidden by G-0776
