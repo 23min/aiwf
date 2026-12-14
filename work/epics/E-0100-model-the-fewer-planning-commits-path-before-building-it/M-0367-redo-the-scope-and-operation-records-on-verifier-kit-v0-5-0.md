@@ -10,7 +10,7 @@ tdd: none
 acs:
     - id: AC-1
       title: Both machines' records take v0.5.0's forms, and spec/check.py checks them
-      status: open
+      status: met
     - id: AC-2
       title: Each machine has a conform record that v0.5.0's verify accepts
       status: open
