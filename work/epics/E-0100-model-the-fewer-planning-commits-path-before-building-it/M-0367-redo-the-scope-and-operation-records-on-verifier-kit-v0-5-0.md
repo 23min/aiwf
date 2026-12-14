@@ -16,7 +16,7 @@ acs:
       status: met
     - id: AC-3
       title: Each machine's margin is chosen from a margin 3 run and kept
-      status: open
+      status: met
     - id: AC-4
       title: The owner reads each spine's diff against each reading, and its drawing
       status: met
