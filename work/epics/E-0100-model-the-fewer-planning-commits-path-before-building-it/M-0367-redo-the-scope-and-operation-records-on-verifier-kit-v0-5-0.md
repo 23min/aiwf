@@ -53,7 +53,8 @@ installed in the export took 5m22s and gave the same error lines. Under the devc
 
 Each machine's records take the forms v0.5.0's `records.md` gives, and `spec/check.py` checks
 those forms in place of the ones E-0100 set itself. **Pass criterion**: `python3 -B spec/check.py
-<machine>` passes for scope and operation, and checks each section of `audit/decisions.md` as
+<machine> "$VK"`, with `$VK` a v0.5.0 checkout, passes for scope and operation, and checks each
+section of `audit/decisions.md` as
 `## Q<n>. <title>` with its six bold fields, each reading's header and the spine's header in
 their fixed forms, and `conform.md` as `## The run` with its eight fields and its input hashes
 against the files. It no longer checks a classification or the error lines in `conform.md`,
@@ -157,6 +158,46 @@ the chapter and the spine before the margin 3 runs; operation's reading C. **Cod
   scope's closed/authorize, act, pause, resume, end, close, rebase, reallocate and check (Q1);
   scope's none/copy and closed/copy (Q2); operation's settled/record, ritual, pick, merge,
   rebase, recommit and push (Q1) — and both drawings. No case was sent back.
+- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-14,
+  Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands,
+  from the repository root: `python3 -B spec/check.py scope "$VK"` and
+  `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
+  `all passed`. Each check was then shown to fail on a broken copy: in a local clone of this
+  branch holding the working tree's records, a script broke one record at a time, ran
+  `check.py`, and put the record back. Expected: each break fails the one check it aims at.
+  Observed: each did — a reading's letter, its form, and each of its three hashes; two readings
+  by one model; the spine header's form, and an answers path that doesn't exist; a question
+  number used twice; a field left out, a date not `YYYY-MM-DD`, a case the spine decides
+  otherwise, a case with an event or a value the spine doesn't have, a state it doesn't have,
+  cases that are neither `none` nor a list, a source made wrong without its claim or without
+  what happens to it, and a bullet with no bold label; a claim id that is no row, and a claim
+  left unsettled; a second section in `conform.md`, a field left out, a date not `YYYY-MM-DD`,
+  the spine's and the adapter's hashes, and an adapter command naming no file. An edit to
+  `spine.yaml` also fails `conform.md`'s hash check, as it should. A spine rule with a `when:`
+  stopped `check.py` with an error naming the rule, exit 1. The script is not kept.
+- **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
+  holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
+  by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
+  holding that `aiwf`: `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" "$PWD"`, as
+  `spec/README.md` gives it, from the root of an export of the working tree whose `spec/` and
+  `conformance/` are those of `fd673ea5c`. Expected: both spines sound, both drawings matching,
+  each machine's line `ok`, and the content-checks step failing on `no-checks`. Observed: so,
+  `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases` and
+  `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, with
+  `FAIL  content checks` on `no-checks` and exit 1, in 1 h 46 min 25 s.
+- **M-0367/AC-3, each margin chosen from a margin 3 run.** Each machine's record is the error lines
+  of the one `spine conform` run at `--margin 3` its `conform.md` describes. 2026-12-14, in the
+  environment those runs name, `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" <root>` was run
+  on copies of the records holding one machine each, every file `verify` reads byte for byte as at
+  `fd673ea5c`, with `conformance/margin_<machine>` absent or holding 2 or 3. Expected: the lowest
+  margin at which the machine's line passes. Observed: operation passes at margin 1,
+  `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases`, so it
+  has no margin file. Scope fails at margin 1, its record's lines at active/check, paused/rebase,
+  paused/check, ended/check, closed/check and closed/act not reproduced, and at margin 2, the last
+  four of them not reproduced, and passes at margin 3,
+  `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, which
+  `conformance/margin_scope` holds. No run gave a line the record lacks. `python3 -B spec/check.py
+  <machine> "$VK"` checks that each `conform.md` holds only `## The run`, and passes for both.
 
 ## Deferrals
 
