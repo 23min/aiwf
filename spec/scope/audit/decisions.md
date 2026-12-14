@@ -24,9 +24,9 @@ last question settles every claim no other question raises.
   breakable until it ends" (ADR-0056, Consequences). Whether the machine carries that difference
   is question 16.
 - **Sources this makes wrong:**
-  - the code, `ReplayScopes`, which matches an end to its scope by the opening commit's exact SHA
-    (H58), so an ended or closed scope reads `active` after a rebase (G-0752, 2026-10-28; runs
-    rb2 and rb3, H77, H78): conform shows it
+  - the code, `scope.Replay` (`internal/scope/scope.go`), which matches an end to its scope by the
+    opening commit's exact SHA (H58), so an ended or closed scope reads `active` after a rebase
+    (G-0752, 2026-10-28; runs rb2 and rb3, H77, H78): conform shows it
 - **Claims settled:** C4, C100, C103–C107, C119, C120; H4, H48, H49, H58, H77, H78.
 
 ## Q2. `active` or `paused`, then `rebase`, then `check`
@@ -137,12 +137,10 @@ last question settles every claim no other question raises.
 - **Applies to:** every scope. An `authorize` writes a new opening commit whatever release opened
   the scope it repeats.
 - **Sources this makes wrong:**
-  - the code, which opens a second scope on a repeat from either state, with its comment in
-    `internal/cli/cliutil/scopes.go`, "Multiple parallel scopes on the same entity are
-    supported", and the `Authorize` entry of `noopExemptVerbs`, whose reason is that "a silent
-    NoOp would mask the two-active-scopes defect"
-    (`internal/policies/verb_result_noop_invariant.go:54`; G-0460; H8, H50, H66, H68): conform
-    shows it
+  - the code, which opens a second scope on a repeat from either state, and the `Authorize` entry
+    of `noopExemptVerbs`, whose reason is that "a silent NoOp would mask the two-active-scopes
+    defect" (`internal/policies/verb_result_noop_invariant.go:54`; G-0460; H8, H50, H66, H68):
+    conform shows it
 - **Not wrong:** design-decisions.md ("Multiple parallel scopes are supported") and the
   provenance model §"Multiple parallel scopes", whose example is one agent on two entities; the
   start-milestone skill's "one scope per entity"; G-0460 (2026-07-27), whose §"Resolution shape"
@@ -754,20 +752,21 @@ last question settles every claim no other question raises.
 - **Date:** 2026-12-14.
 - **Answer:** they stand, except C118, which no longer holds.
   - The claims on single steps the machine has stand, and the spine decides each the same way:
-    C6, C7, C30, C41, C51, C52, C64, C88, C122; H1, H2, H65, H70. C88's "the scope moves to
-    ended" is the machine's `closed` (question 10). C122 has the scope follow the milestone's new
-    id, which today's code does not do (question 15).
+    C6, C7, C30, C41, C51, C52, C64, C88, C122; H1, H2, H65, H70. C88's move to ended is the
+    machine's `closed` (question 10). C122 has the scope follow the milestone's new id, which
+    today's code does not do (question 15).
   - The claims on what the machine leaves out stand as descriptions of aiwf: who may run a verb,
     the branch rules, several scopes and `--scope`, `--force`, the refusal while a rebase is in
     progress, an unknown status, the replay, archive and un-cancel: C5, C60, C66, C93, C121; H7,
     H10, H23, H24, H27–H32, H40–H43, H46, H51, H53, H54, H67, H81, H83, H87. C60 describes the
     defect G-0460 records (question 4). C93 is G-0063's proposal to refuse an epic's close while
     a scope is active, which was not adopted: ADR-0047 keeps the end that the close writes.
-  - The claims on what `aiwf check` reports for hand-made commits stand as records of what was
-    observed on their dates, none run again on today's code: C42, C50, C91, C114–C117; H17, H19,
-    H22, H33–H35, H37, H38, H44, H69, H71, H82. C42 and H35 cover only the wrong-branch warning:
-    the G-0777 fix (79379be4c) added `provenance-authorization-paused` for an agent commit made
-    under a paused scope, which was not run here.
+  - The claims on what `aiwf check` reports for hand-made commits stand as what it reports for them:
+    the docs' and skills' rules as written, and the runs as observed on their dates, none run again
+    on today's code: C42, C50, C91, C114–C117; H17, H19, H22, H33–H35, H37, H38, H44, H69, H71, H82.
+    C42 and H35 cover only the wrong-branch warning: the G-0777 fix (79379be4c) added
+    `provenance-authorization-paused` for an agent commit made under a paused scope, which was not
+    run here.
   - C118, "`aiwf check` has no rule for pauses", no longer holds: the G-0777 fix added that rule,
     and G-0755 no longer says it (170e9f45f, 2026-11-27).
 - **Cases:**
