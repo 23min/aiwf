@@ -186,17 +186,21 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
   `all passed`. Each check is shown to fail on a broken copy by `python3 -B spec/check_test.py
   "$VK"`, which breaks one record at a time in a throwaway clone, runs `check.py`, and looks for
-  the failure text of the rule the break aims at. Expected: each break draws its rule's failure
-  and no other, a valid `ended` state line passes, and a spine with no states, a `when:` rule,
-  `vars:` or a state line `check.py` cannot read stops it. Observed:
-  `47 breaks, 0 not caught as expected`, in 21 s. Run with the `check.py` of `bd492dc69` in its
-  place, it reports seven breaks not caught: a reading date that doesn't exist, a chapter hash
-  only on another branch, a case that sends an output, the `ended` state line, `vars:`, an
-  unreadable state line, and a bullet with no bold label in `conform.md`, which that `check.py`
-  failed without naming. With each of `check.py`'s guards disabled in turn by a script that is
-  not kept, the test reports a break not caught for every guard but one: the check that an
-  audit has claims at all, which no record citing a claim can reach, since a missing claim table
-  also fails the check that each claim cited is a row.
+  the failure text of the rule the break aims at. Expected: each break fails one check, with its
+  rule's text and for one answer only, beside the hash in `conform.md` that an edit to a spine
+  also changes; a valid `ended` state line passes; and a spine with no states, a rule with a
+  condition, `vars:`, or a state line `check.py` cannot read, `{kind: final}` among them, stops
+  it. Observed: `54 breaks, 0 not caught as expected`, in 24 s. Run with the `check.py` of
+  `bd492dc69` in its place, it reports ten breaks not caught: a reading date that doesn't exist,
+  a chapter hash only on another branch, a field given twice in an answer and in `conform.md`'s
+  run, a case that sends an output, the `ended` state line, `vars:`, a state of a kind it doesn't
+  read, an unreadable state line, and a bullet with no bold label in `conform.md`, which that
+  `check.py` failed without naming. Two scripts that are not kept disable `check.py`'s guards one
+  at a time; for each guard, a record fails or `check_test.py` reports a break not caught, but for
+  three. The check that an audit has claims, and the check that `decisions.md` has sections, each
+  fail only beside another check: with no claim table, a claim cited is no row; with no section,
+  no claim is settled. And any outcome word but `stay`, `ignore` or `reject` already fails the
+  comparison with the spine's rule.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
