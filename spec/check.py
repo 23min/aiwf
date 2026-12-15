@@ -117,15 +117,17 @@ def bullets(text, indent=""):
 
 def fields(text):
     """A section's bullets that start with a bold label, by label without the colon or comma after
-    it, inside the bold or out, and its other lines."""
-    found, odd = {}, []
+    it, inside the bold or out; its other lines; and the labels given more than once."""
+    found, odd, twice = {}, [], []
     for b in bullets(text):
         m = re.match(r"\*\*([^*]+?)[:,]?\*\*[:,]?(.*)", b or "", re.S)
-        if m:
+        if m and m[1] in found:
+            twice.append(m[1])
+        elif m:
             found[m[1]] = m[2]
         else:
             odd.append(b)
-    return found, odd
+    return found, odd, twice
 
 
 def nested(value):
@@ -193,9 +195,10 @@ def check_decisions(root, states, rules):
     problems, settled, cited = [], set(), set()
     for s, n in zip(sections, numbers):
         q = f"Q{n}"
-        found, odd = fields(s.split("\n", 1)[1])
+        found, odd, twice = fields(s.split("\n", 1)[1])
         problems += [f"{q} has no {f}" for f in FIELDS if f not in found]
         problems += [f"{q} has a bullet with no bold label" for _ in odd]
+        problems += [f"{q} gives {f} twice" for f in twice]
         if "Date" in found and not is_date(found["Date"]):
             problems.append(f"{q}'s date is not YYYY-MM-DD")
         cases = nested(found.get("Cases", "none"))
@@ -240,10 +243,11 @@ def check_conform(root, machine):
     text = (root / "conform.md").read_text(encoding="utf-8")
     sections = re.split(r"(?m)^## ", text)[1:]
     report([s.split("\n", 1)[0].strip() for s in sections] == ["The run"], "conform: its one section is The run")
-    found, odd = fields(sections[0].split("\n", 1)[1] if sections else "")
+    found, odd, twice = fields(sections[0].split("\n", 1)[1] if sections else "")
     labels = [next((r for r in RUN if f == r or f.startswith(r + " ")), f) for f in found]
-    report(labels == list(RUN) and not odd, "conform: The run's bullets are the eight fields",
-           f"{list(found)}" + (", and a bullet with no bold label" if odd else ""))
+    report(labels == list(RUN) and not odd and not twice, "conform: The run's bullets are the eight fields",
+           f"{list(found)}" + (", and a bullet with no bold label" if odd else "")
+           + "".join(f", and {f} given twice" for f in twice))
     report(is_date(found.get("Date", "")), "conform: its date is YYYY-MM-DD")
     inputs = next((v for f, v in found.items() if f.startswith("Inputs")), "")
     cmd = Path(f"conformance/adapter_{machine}.cmd")

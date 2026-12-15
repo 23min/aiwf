@@ -57,6 +57,12 @@ def answers_named_by_a_file(text, clone):
     return text.replace("answers in spec/scope/answers.md:", "answers in a9d53417a:")
 
 
+def swap_last_two_fields(text, clone):
+    """conform.md with its Expected and Observed bullets in each other's place."""
+    i, j = text.index("\n- **Expected"), text.index("\n- **Observed")
+    return text[:i] + text[j:].rstrip("\n") + text[i:j] + "\n"
+
+
 def same_model(text, clone):
     model = re.search(r"by ([^,]+), \d{4}", (clone / A).read_text())[1]
     return re.sub(r"by ([^,]+), (\d{4})", lambda m: f"by {model}, {m[2]}", text, count=1)
@@ -83,6 +89,9 @@ BREAKS = [
      "reading-a.yaml cites a version of spine-format.md"),
     ("same model", "operation", B, same_model, "are by different models, of 3 readings"),
     ("one reading", "scope", SB, None, "are by different models, of 1 readings"),
+    ("a fourth reading, D", "operation", "spec/operation/readings/reading-d.yaml",
+     lambda text, clone: (clone / A).read_text(encoding="utf-8").replace("# Reading A of", "# Reading D of", 1),
+     "reading-d.yaml's header has the form, as reading D"),
     ("spine header form", "scope", SS,
      ("Ratified by the reviewed merge of this file.", "Ratified."), "spine.yaml's header has the form"),
     ("answers path", "scope", SS,
@@ -92,6 +101,8 @@ BREAKS = [
     ("question number twice", "scope", SD, ("## Q4. A second", "## Q3. A second"), "each number once"),
     ("heading not Q<n>.", "scope", SD, in_q(5, "## Q5. ", "## 5. "), "each number once: 5. "),
     ("missing field", "scope", SD, in_q(5, "- **Reason:**", "- **Why:**"), "Q5 has no Reason"),
+    ("field given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Cases:** none\n- **Cases:**\n"),
+     "Q1 gives Cases twice"),
     ("bullet with no bold label", "scope", SD, in_q(5, "\n- **Cases:**", "\n- a note\n- **Cases:**"),
      "Q5 has a bullet with no bold label"),
     ("date not a date", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 21 November 2026."),
@@ -113,6 +124,8 @@ BREAKS = [
     ("state line for a state the spine aligns with more spaces", "scope", SD,
      ("  - closed: the milestone is done", "  - ended: the milestone is done"), None),
     ("cases with no list", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:**\n"),
+     "Q13's cases are neither none nor a nested list"),
+    ("none with a list after it", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n  - closed/act: reject\n"),
      "Q13's cases are neither none nor a nested list"),
     ("cases with text before the list", "scope", SD, in_q(1, "- **Cases:**\n", "- **Cases:** as follows\n"),
      "Q1's cases are neither none nor a nested list"),
@@ -143,11 +156,16 @@ BREAKS = [
      ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
     ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),
     ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), STOP),
+    ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), STOP),
     ("state line it can't read", "operation", OS,
      ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), STOP),
     ("second section", "operation", OC, lambda text, clone: text + "\n## Classification\n\nA table.\n",
      "its one section is The run"),
     ("field missing", "operation", OC, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
+    ("fields out of order", "operation", OC, swap_last_two_fields, "'Observed', 'Expected'"),
+    ("label that only starts like a field's", "operation", OC, ("- **Command,**", "- **Commands,**"), "'Commands'"),
+    ("field given twice in the run", "operation", OC, ("- **Observed:**", "- **Date:** 2026-12-13.\n- **Observed:**"),
+     "and Date given twice"),
     ("bullet with no bold label in the run", "operation", OC, ("- **Observed:**", "- a note\n- **Observed:**"),
      "and a bullet with no bold label"),
     ("conform date form", "operation", OC, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
@@ -191,12 +209,12 @@ def main(vk):
         clone, other_blob = make_clone(tmp)
         for name, machine, f, edit, want in BREAKS:
             path = clone / f
-            orig = path.read_text(encoding="utf-8")
+            orig = path.read_text(encoding="utf-8") if path.exists() else None
             if edit is None:
                 path.unlink()
             else:
                 if callable(edit):
-                    text = edit(orig, clone)
+                    text = edit(orig or "", clone)
                 else:
                     old, new = edit
                     assert orig.count(old) == 1, f"{name}: the text to replace occurs {orig.count(old)} times in {f}"
@@ -206,7 +224,10 @@ def main(vk):
                 run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
                                      capture_output=True, text=True)
             finally:
-                path.write_text(orig, encoding="utf-8")
+                if orig is None:
+                    path.unlink()
+                else:
+                    path.write_text(orig, encoding="utf-8")
             fails = [line for line in run.stdout.splitlines() if line.startswith("FAIL")]
             fails = [line for line in fails if not (f.endswith("spine.yaml") and f"inputs give {f}" in line)]
             if want is STOP:
@@ -216,7 +237,7 @@ def main(vk):
                 ok = run.returncode == 0 and not fails
                 got = " | ".join(fails) or "all passed"
             else:
-                ok = len(fails) == 1 and want in fails[0]
+                ok = len(fails) == 1 and want in fails[0] and "; Q" not in fails[0]
                 got = " | ".join(fails) or "no check failed"
             bad += not ok
             print(("ok   " if ok else "FAIL ") + f"{name}: {got[:300]}")
