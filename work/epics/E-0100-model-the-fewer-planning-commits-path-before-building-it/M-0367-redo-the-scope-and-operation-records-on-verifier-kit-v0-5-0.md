@@ -161,6 +161,11 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   margin 4 finds more is unmeasured; the record's command at `--margin 4` would settle it.
 - Operation's reading C keeps its letter, though `records.md` defines readings A and B only:
   `spec/check.py`'s header.
+- `conform.md`'s eight fields come in `records.md`'s order, which `records.md` does not require,
+  so that each machine's record reads the same: `spec/check.py`'s header.
+- `check.py` and `check_test.py` retire when the first build epic that makes `spine conform` its
+  done-check closes, unless that epic keeps them and names their next owner and what retires
+  them; verifier-kit checks none of these records: `spec/README.md`.
 - `verify` runs under `GOTOOLCHAIN=auto`, as `spec/README.md` gives it. The container's pin to
   CI's Go stays exact: `internal/policies/devcontainer_go_toolchain.go` refuses a pin ending
   `+auto`, so that local builds keep CI's Go.
@@ -180,7 +185,7 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   (`answers.md` Q1); scope's none/copy and closed/copy (`answers.md` Q2); operation's
   settled/record, ritual, pick, merge, rebase, recommit and push (`answers.md` Q1) — and both
   drawings. No case was sent back.
-- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-14,
+- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-16,
   Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands,
   from the repository root: `python3 -B spec/check.py scope "$VK"` and
   `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
@@ -188,19 +193,13 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   "$VK"`, which breaks one record at a time in a throwaway clone, runs `check.py`, and looks for
   the failure text of the rule the break aims at. Expected: each break fails one check, with its
   rule's text and for one answer only, beside the hash in `conform.md` that an edit to a spine
-  also changes; a valid `ended` state line passes; and a spine with no states, a rule with a
-  condition, `vars:`, or a state line `check.py` cannot read, `{kind: final}` among them, stops
-  it. Observed: `54 breaks, 0 not caught as expected`, in 24 s. Run with the `check.py` of
-  `bd492dc69` in its place, it reports ten breaks not caught: a reading date that doesn't exist,
-  a chapter hash only on another branch, a field given twice in an answer and in `conform.md`'s
-  run, a case that sends an output, the `ended` state line, `vars:`, a state of a kind it doesn't
-  read, an unreadable state line, and a bullet with no bold label in `conform.md`, which that
-  `check.py` failed without naming. Two scripts that are not kept disable `check.py`'s guards one
-  at a time; for each guard, a record fails or `check_test.py` reports a break not caught, but for
-  three. The check that an audit has claims, and the check that `decisions.md` has sections, each
-  fail only beside another check: with no claim table, a claim cited is no row; with no section,
-  no claim is settled. And any outcome word but `stay`, `ignore` or `reject` already fails the
-  comparison with the spine's rule.
+  also changes, and `check.py` ends its report, exiting 1 with nothing on stderr; a reading that
+  cites a chapter version only a merge made, or only a branch merged as ours holds, passes, as
+  does an answer giving twice a field outside the six; and a missing spine, a spine with no
+  states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
+  `{kind: final}` among them, stops it. Observed: `68 breaks, 0 not caught as expected`, in 59 s.
+  Run with the `check.py` of `bd492dc69` in its place, it reports
+  `68 breaks, 22 not caught as expected`.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
@@ -210,7 +209,17 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   each machine's line `ok`, and the content-checks step failing on `no-checks`. Observed: so,
   `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases` and
   `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, with
-  `FAIL  content checks` on `no-checks` and exit 1, in 1 h 46 min 25 s.
+  `FAIL  content checks` on `no-checks` and exit 1, in 1 h 46 min 25 s. Since `fd673ea5c`,
+  `git diff --stat fd673ea5c -- spec conformance` shows no file `verify` reads changed but the
+  two `conform.expected`, and those only in the text after `# change, ` on three lines, which
+  `verify` reads for that prefix and a rest that is not empty (verifier-kit
+  `tools/internal/verify/plan.go`, `classifies`). The scope adapter's commit dates are settled
+  in the version `conform.md`'s inputs give, `7134133e9ed50dbe52c7f5066aba054943faff92`:
+  2026-12-15, with the `aiwf` of `main` at `80062c7ca` on `PATH`, two processes a minute apart
+  played authorize, act, rebase, pause, copy, resume, act, end, authorize, copy, reallocate, act,
+  check, close, rebase and check through the adapter's `new`, `apply` and `observe`, printing
+  after each step its result, the state and every ref's hash. Expected: the same output.
+  Observed: byte for byte the same.
 - **M-0367/AC-3, each margin chosen from a margin 3 run.** Each machine's record is the error lines
   of the one `spine conform` run at `--margin 3` its `conform.md` describes. 2026-12-14, in the
   environment those runs name, `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" <root>` was run
@@ -237,4 +246,56 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
 
 ## Reviewer notes
 
-- (none)
+- What the change obliges later changes to do. Nothing runs any of it: `git grep -n -E
+  "check\.py|check_test|spine conform|verifier-kit|conform\.expected" -- Makefile .github
+  .githooks` finds nothing. E-0100 owns each, and then the first build epic that makes
+  `spine conform` its done-check (`spec/README.md`).
+  - A byte change to `spec/<machine>/spine.yaml` or `conformance/adapter_<machine>.py` fails
+    `check.py`'s inputs check until a new margin 3 run makes the machine's `conform.expected`
+    and `conform.md` again and its margin is chosen again; `drawing.svg` is drawn again after a
+    change to the spine or its layout. Retires for a machine when conform passes and both files
+    are removed (`records.md`, "A conform run kept before building").
+  - Each `verify` plays scope at margin 3 (`conformance/margin_scope`), which takes hours.
+    Retires with scope's record.
+  - A change to `check.py`, or to record text a break of `check_test.py` edits, runs
+    `check_test.py`, and a new check gets a break there (`spec/README.md`). Retires when that
+    build epic closes, unless it keeps the two scripts.
+  - Fixing a gap a classification cites deletes its lines from `conform.expected`, which
+    `grep -n <gap id> spec/*/conform.expected` finds, as no gap points back at the record; it
+    then runs `verify` again and classifies each line reported as not recorded, since a run
+    stops each sequence at its first divergence, so removing one can expose cases it never
+    reached. Retires with the record.
+  - E-0100 reaches `main` by a merge that keeps its history, as the readings cite chapter
+    versions only that history holds.
+- aiwf's own rules, stricter than `records.md`, in `spec/check.py`'s header: a third reading,
+  C; the owner's answers only in a file under `spec/<machine>/`, where `records.md` also allows
+  an issue or a commit; and `conform.md`'s eight fields in `records.md`'s order.
+- Not pinned: the check that an audit has claim rows and the check that `decisions.md` has
+  sections each fail only beside another check, as with no claim table a claim cited is no
+  row and with no section no claim is settled, so no break shows either alone; and `ignore` and
+  `reject` among the outcome words, as without them a case that sends an output from either
+  still fails, by the comparison with the spine's rule rather than as an output.
+- Declined:
+  - The spine header pattern's issue, link and commit alternatives: the pattern is verifier-kit's
+    own conventions test's, so it can be compared with its source, and the next check narrows
+    the answers to a file under `spec/<machine>/`.
+  - Shortening `check.py` with a `git()` helper or a loop over the three hash checks: it saves
+    lines and changes no behaviour.
+  - Dropping the margin sentences from both `conform.md`: each is the reason for its record's
+    margin, and stays with the record once this milestone is archived.
+  - Dropping the introductions of both audit files and `check.py`'s list of its checks, which
+    `spec/README.md` points readers at.
+  - Accepting `none.` with a period: `records.md` writes the field as `none`.
+  - Breaks anchored on record text: a reworded record stops `check_test.py` with the break's
+    name, and `spec/README.md` says to give the break the new text.
+  - The file `check_test.py` writes as `a9d53417a` in its clone and leaves: nothing reads the
+    clone's root.
+  - Naming the scope adapter's commit dates and `verify`'s hours at margin 3 in the release
+    note: it is written for aiwf's consumers, to whom `spec/` and `conformance/` are not
+    shipped, and `spec/README.md` and the records carry both.
+  - Rewriting M-0364's and M-0365's pointers to the classifications in `conform.md`: each names
+    where the record was when that milestone wrapped, which git's history holds. Their
+    measurements name the `aiwf` they ran on.
+  - Q17 and Q18 of scope's audit naming code since removed, `scope.LoadScope` and
+    `mostRecentScopeInState`: each is an answer dated 2026-11-21 about the code then, and its
+    sources cite the gaps whose fixes removed it, G-0781 and G-0785.
