@@ -23,7 +23,7 @@ compares. The chapter carries each answer at the rule it settles.
   out (`internal/entity/transition.go`); no aiwf verb but the human override
   `aiwf promote --force` moves it ("force=true relaxes the FSM transition rule so any-to-any
   moves are permitted", `internal/verb/promote.go`) without `aiwf check` reporting it. Measured
-  2026-11-22 with the `aiwf` `conform.md` names, on the adapter's starting repository closed:
+  2026-11-22 with the `aiwf` of `main` at `0c00b37c4`, on the adapter's starting repository closed:
   `aiwf import` of a manifest giving M-0001 `status: in_progress`, with `--on-collision update`,
   exited 0 and moved it, and `aiwf check --since main` reported
   `fsm-history-consistent/illegal-transition`. Changing either rule needs a new decision. The

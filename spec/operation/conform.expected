@@ -1,6 +1,6 @@
 # The operation spine against today's aiwf, from a run at margin 3; conform.md has the run.
 error   diverges           copied/merge: after record() -> pick() -> merge(): spine expects ok in repeated, code gave ok in repeated; history lists it 2 times, check does not warn, status lists it 2 times
-# change, chapter.md §2.3 and audit/decisions.md Q1 (ADR-0057)
+# change, chapter.md §2.7 rules 18 and 20, audit/decisions.md Q1 and Q18.18 (ADR-0057)
 error   untried-case       repeated/record: not tried: the code diverged on the way to repeated, at copied/merge
 error   untried-case       repeated/ritual: not tried: the code diverged on the way to repeated, at copied/merge
 error   untried-case       repeated/pick: not tried: the code diverged on the way to repeated, at copied/merge

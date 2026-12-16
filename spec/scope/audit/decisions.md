@@ -224,9 +224,9 @@ last question settles every claim no other question raises.
 - **Date:** 2026-11-21.
 - **Answer:** an agent's verb with no scope is refused and writes no commit, whether or not it
   names a principal: with `--principal` as `provenance-no-active-scope`, without it as
-  "principal required for non-human actor". Measured 2026-11-22 with the `aiwf` `conform.md`
-  names, on the adapter's starting repository: `aiwf add ac M-0001 --title x --actor ai/claude`,
-  exit 1, HEAD unchanged; with `--principal human/t`, exit 1 with
+  "principal required for non-human actor". Measured 2026-11-22 with the `aiwf` of `main` at
+  `0c00b37c4`, on the adapter's starting repository: `aiwf add ac M-0001 --title x --actor
+  ai/claude`, exit 1, HEAD unchanged; with `--principal human/t`, exit 1 with
   `provenance-no-active-scope`. H83 records the first refusal under an active scope.
 - **Cases:**
   - none/act: reject
@@ -425,7 +425,7 @@ last question settles every claim no other question raises.
   rb2, rb3 and pr. A plain `git rebase` after a copy drops the merge and replays the rebased
   commits and then the originals, so after a close the original promote to `in_progress` meets
   the `done` the rebased close wrote, and the rebase stops.
-- **Measured 2026-11-26**, with the `aiwf` `conform.md` names and git 2.51.1, through the
+- **Measured 2026-11-26**, with the `aiwf` of `main` at `0c00b37c4` and git 2.51.1, through the
   adapter's own steps from its starting repository: `authorize`, `act`, `rebase`; `authorize`,
   `copy`; `authorize`, `copy`, `rebase`; `authorize`, `copy`, `copy`; `authorize`, `close`,
   `copy`, `rebase`; then the last and `authorize`, `pause`, `copy`, `rebase` with
@@ -483,7 +483,7 @@ last question settles every claim no other question raises.
   - acts on the milestone without changing its status: `aiwf promote --audit-only`, which
     records a status the file already has (asked for `done` on an `in_progress` milestone, it
     refuses: "audit-only records what's already true"), and `aiwf archive`, which moves a
-    terminal entity's file. Measured 2026-11-24 with the `aiwf` `conform.md` names, on the
+    terminal entity's file. Measured 2026-11-24 with the `aiwf` of `main` at `0c00b37c4`, on the
     adapter's starting repository: with a scope active, the ACs met and the file's status set to
     `done` by a hand edit committed with `git commit`,
     `aiwf promote M-0001 done --audit-only --reason record` exited 0, its commit carried
@@ -668,14 +668,14 @@ last question settles every claim no other question raises.
   being refused where the agent has no active scope. A verb that leaves an error, such as
   `aiwf add ac` with no body (`acs-empty-body`), fails `check` for a reason that is not the
   scope's.
-- **Measured 2026-11-24**, with the `aiwf` `conform.md` names, through the adapter's own steps
+- **Measured 2026-11-24**, with the `aiwf` of `main` at `0c00b37c4`, through the adapter's own steps
   from its starting repository: `authorize`, then the agent's
   `aiwf milestone tdd M-0001 --policy required --actor ai/claude --principal human/t`, then no
   step, `pause` or `end`, then `close`. Expected, were the policy change an `act`: close moves
   to closed (rule 13). Observed: the agent's verb exit 0; `aiwf check` exit 0 in active, paused
   and ended; close rejected in each, the state unchanged, and `aiwf promote M-0001/AC-1 met`
   refused with `acs-tdd-audit`: "status: met under tdd: required but tdd_phase is (absent)".
-- **Measured 2026-11-22**, with the `aiwf` `conform.md` names, on the adapter's starting
+- **Measured 2026-11-22**, with the `aiwf` of `main` at `0c00b37c4`, on the adapter's starting
   repository: `aiwf authorize M-0001 --to ai/claude --reason go`, then the agent's
   `aiwf promote M-0001/AC-1 met`, `AC-2 met` and `aiwf promote M-0001 done`, each with
   `--actor ai/claude --principal human/t`. Expected, by C90: the close allowed and the scope

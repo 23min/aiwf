@@ -159,8 +159,8 @@ changes nothing and makes no commit.
 ## 4. Scenarios
 
 Each starts in none. A note names the answer that decides a step, or a gap that records what aiwf
-does there before ADR-0056 is built; `conform.md` classifies each divergence its margin-2 run
-found.
+does there before ADR-0056 is built; `conform.expected` classifies each divergence its conform
+run found.
 
 | ID | Steps | The state after each step |
 |---|---|---|
