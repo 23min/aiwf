@@ -123,8 +123,7 @@ records against what E-0100's milestones ask of them. `spec/README.md` says how 
 
 Run 2026-11-26 on this milestone's branch in the Linux devcontainer: git 2.51.1, Python 3.12.3,
 verifier-kit v0.3.3 at `0952e0f` from a fresh clone built as `spec/README.md` says (`$VK`, its
-`spine` built by go1.27.1), and the `aiwf` that `spec/scope/conform.md` names, built by
-go1.25.12.
+`spine` built by go1.27.1), and the `aiwf` of `main` at `0c00b37c4`, built by go1.25.12.
 
 - `aiwf check`: exit 0, 0 errors, 1 warning, `provenance-untrailered-scope-undefined` (the
   branch has no upstream). `aiwf check --since cc0d64cff`, which runs the provenance audit that
@@ -212,7 +211,7 @@ go1.25.12.
   to it beside amend; the spec names amend and a merge, but neither squash nor the host's merge
   methods. git's own squash that folds a later commit into the opening commit loses the scope
   too, since git reads trailers only from the combined message's last paragraph. Measured
-  2026-11-26 with git 2.51.1 and the `aiwf` `spec/scope/conform.md` names: authorize, act, then
+  2026-11-26 with git 2.51.1 and the `aiwf` of `main` at `0c00b37c4`: authorize, act, then
   `git rebase -i HEAD~2` with the act set to squash and git's default message; the scope read
   none, and the agent's next act was refused.
 - For the epic that builds ADR-0056: the docs ADR-0056 makes wrong (audit Q12) and the unit test
