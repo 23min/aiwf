@@ -4,7 +4,7 @@ Models of aiwf's state machines, made with [verifier-kit](https://github.com/23m
 
 ## Running verifier-kit
 
-verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27. The container pins every `go` command to CI's Go, so the commands below set `GOTOOLCHAIN=auto`, which lets the image's newer Go build it. With `$VK` the checkout's absolute path:
+verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27. The container pins every `go` command to CI's Go, so the `verify` command below sets `GOTOOLCHAIN=auto`, which lets the image's newer Go build verifier-kit. With `$VK` the checkout's absolute path:
 
 ```sh
 git clone -q https://github.com/23min/verifier-kit.git "$VK"
@@ -23,11 +23,11 @@ python3 spec/check.py <m> "$VK"
 A record is made from one deep run, from the repository's root:
 
 ```sh
-PATH="$VK/tools:$AIWF_BIN:$PATH" GOTOOLCHAIN=auto "$VK/tools/bin/spine" conform spec/<m>/spine.yaml \
+PATH="$VK/tools:$AIWF_BIN:$PATH" "$VK/tools/bin/spine" conform spec/<m>/spine.yaml \
   --adapter-cmd "$(cat conformance/adapter_<m>.cmd)" --margin 3 > run.out; echo "exit $?" >> run.out
 grep '^error' run.out
 ```
 
 `run.out` keeps the coverage line and the exit code `conform.md` records; its `error` lines are the record.
 
-`check.py` checks a machine's other records, which verifier-kit does not check (`records.md`: "No tool checks these records (#137)"), against the forms of its `docs/reference/records.md`, as its header lists, and exits 1 when one fails. After a change to `check.py`, `python3 spec/check_test.py "$VK"` breaks the records one at a time on a throwaway clone and exits 1 unless each break fails the check it names; a new check gets a break there. E-0100 owns `check.py`, `check_test.py` and the adapters, and then the first build epic that makes `spine conform` its done-check (M-0365 and M-0367, Reviewer notes); that epic takes up installing verifier-kit (E-0100, §"Open questions"). `check.py` and `check_test.py` retire when that epic closes, unless it keeps them and names their next owner and what retires them.
+`check.py` checks a machine's other records, which verifier-kit does not check (`records.md`: "No tool checks these records (#137)"), against the forms of its `docs/reference/records.md`, as its header lists, and exits 1 when one fails. After a change to `check.py` or to a record's text, `python3 spec/check_test.py "$VK"` breaks the records one at a time on a throwaway clone and exits 1 unless each break fails the check it names; a new check gets a break there, and a break whose text a record no longer holds stops the test with an `AssertionError`, to be given the record's new text. E-0100 owns `check.py`, `check_test.py` and the adapters, and then the first build epic that makes `spine conform` its done-check (M-0365 and M-0367, Reviewer notes); that epic takes up installing verifier-kit (E-0100, §"Open questions"). `check.py` and `check_test.py` retire when that epic closes, unless it keeps them and names their next owner and what retires them.
