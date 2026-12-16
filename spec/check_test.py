@@ -1,5 +1,6 @@
 """Breaks each machine's records one at a time on a throwaway copy of this repository, runs
-spec/check.py on it, and checks that the one check the break aims at fails and no other does.
+spec/check.py on it, and checks that the one check the break aims at fails and no other does,
+and that check.py ends its report rather than stopping with an error.
 
 Run from the repository root, with the verifier-kit checkout spec/README.md names:
 
@@ -28,7 +29,10 @@ SS = "spec/scope/spine.yaml"
 OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
 OC = "spec/operation/conform.md"
-OTHER_CHAPTER = "<other chapter>"  # replaced by the hash of a chapter.md committed only on another branch
+# Replaced by the hash of an operation chapter.md that make_clone commits: only on another branch; only
+# before the last commit of a branch HEAD merged keeping its own files, as `git merge -s ours` does; and
+# only in a merge's result.
+OTHER_CHAPTER, OURS_CHAPTER, MERGED_CHAPTER = "<other chapter>", "<chapter merged as ours>", "<merged chapter>"
 
 
 def sub(pattern, repl):
@@ -81,6 +85,10 @@ BREAKS = [
      "reading-a.yaml cites a version of chapter.md"),
     ("chapter hash only on another branch", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", OTHER_CHAPTER),
      "reading-a.yaml cites a version of chapter.md"),
+    ("chapter hash only on a branch merged as ours", "operation", A,
+     sub(r"(?<=chapter\.md )[0-9a-f]{40}", OURS_CHAPTER), None),
+    ("chapter hash only in a merge's result", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", MERGED_CHAPTER),
+     None),
     ("chapter hash of no file", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "0" * 40),
      "reading-a.yaml cites a version of chapter.md"),
     ("prompt hash", "operation", A, sub(r"(?<=readings/prompt\.md )[0-9a-f]{40}", "b" * 40),
@@ -89,22 +97,34 @@ BREAKS = [
      "reading-a.yaml cites a version of spine-format.md"),
     ("same model", "operation", B, same_model, "are by different models, of 3 readings"),
     ("one reading", "scope", SB, None, "are by different models, of 1 readings"),
+    ("reading A missing beside reading C", "operation", A, None, "of 2 readings: no reading-a.yaml"),
     ("a fourth reading, D", "operation", "spec/operation/readings/reading-d.yaml",
      lambda text, clone: (clone / A).read_text(encoding="utf-8").replace("# Reading A of", "# Reading D of", 1),
      "reading-d.yaml's header has the form, as reading D"),
     ("spine header form", "scope", SS,
      ("Ratified by the reviewed merge of this file.", "Ratified."), "spine.yaml's header has the form"),
     ("answers path", "scope", SS,
-     ("answers in spec/scope/answers.md:", "answers in spec/scope/answer.md:"), "are a spec/ file"),
+     ("answers in spec/scope/answers.md:", "answers in spec/scope/answer.md:"), "are a file under spec/scope/"),
+    ("answers of another machine", "scope", SS,
+     ("answers in spec/scope/answers.md:", "answers in spec/operation/answers.md:"), "are a file under spec/scope/"),
     ("answers that are no spec/ file", "scope", SS, answers_named_by_a_file,
-     "the answers it cites, a9d53417a, are a spec/ file"),
+     "the answers it cites, a9d53417a, are a file under spec/scope/"),
     ("question number twice", "scope", SD, ("## Q4. A second", "## Q3. A second"), "each number once"),
     ("heading not Q<n>.", "scope", SD, in_q(5, "## Q5. ", "## 5. "), "each number once: 5. "),
     ("missing field", "scope", SD, in_q(5, "- **Reason:**", "- **Why:**"), "Q5 has no Reason"),
+    ("no cases", "scope", SD, in_q(5, "- **Cases:**", "- **Effects:**"), "Q5 has no Cases"),
+    ("no sources", "scope", SD, in_q(5, "- **Sources this makes wrong:**", "- **Sources:**"),
+     "Q5 has no Sources this makes wrong"),
     ("field given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Cases:** none\n- **Cases:**\n"),
      "Q1 gives Cases twice"),
+    ("field of its own given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Note:** a.\n- **Note:** b.\n- **Cases:**\n"),
+     None),
     ("bullet with no bold label", "scope", SD, in_q(5, "\n- **Cases:**", "\n- a note\n- **Cases:**"),
-     "Q5 has a bullet with no bold label"),
+     "Q5 has a line with no bold label"),
+    ("line that is no bullet, with an indented line under it", "scope", SD,
+     in_q(5, "\n- **Cases:**", "\na note\n  more of it\n- **Cases:**"), "Q5 has a line with no bold label"),
+    ("indented line before the first field", "scope", SD, in_q(5, "\n- **Date:**", "\n  a note\n- **Date:**"),
+     "Q5 has a line with no bold label"),
     ("date not a date", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 21 November 2026."),
      "Q5's date is not YYYY-MM-DD"),
     ("date not written YYYY-MM-DD", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 2026-W47-6."),
@@ -121,8 +141,6 @@ BREAKS = [
      "the spine has no outputs"),
     ("unknown state line", "scope", SD,
      ("  - closed: the milestone is done", "  - finished: the milestone is done"), "finished: the milestone is done"),
-    ("state line for a state the spine aligns with more spaces", "scope", SD,
-     ("  - closed: the milestone is done", "  - ended: the milestone is done"), None),
     ("cases with no list", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:**\n"),
      "Q13's cases are neither none nor a nested list"),
     ("none with a list after it", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n  - closed/act: reject\n"),
@@ -155,10 +173,18 @@ BREAKS = [
     ("rule with a condition", "scope", SS,
      ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
     ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),
+    ("no spine", "operation", OS, None, STOP),
     ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), STOP),
     ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), STOP),
     ("state line it can't read", "operation", OS,
      ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), STOP),
+    ("no conform.md", "operation", OC, None, "conform.md is there"),
+    ("no section", "operation", OC, ("## The run", "The run"), "its one section is The run"),
+    ("no decisions.md", "scope", SD, None, "audit/decisions.md is there"),
+    ("no claim table of history", "operation", "spec/operation/audit/history.md", None,
+     "each claim id cited is a row of docs.md or history.md: H"),
+    ("no adapter command", "operation", "conformance/adapter_operation.cmd", None,
+     "adapter_operation.cmd names an adapter program"),
     ("second section", "operation", OC, lambda text, clone: text + "\n## Classification\n\nA table.\n",
      "its one section is The run"),
     ("field missing", "operation", OC, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
@@ -167,7 +193,7 @@ BREAKS = [
     ("field given twice in the run", "operation", OC, ("- **Observed:**", "- **Date:** 2026-12-13.\n- **Observed:**"),
      "and Date given twice"),
     ("bullet with no bold label in the run", "operation", OC, ("- **Observed:**", "- a note\n- **Observed:**"),
-     "and a bullet with no bold label"),
+     "and a line with no bold label"),
     ("conform date form", "operation", OC, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
      "its date is YYYY-MM-DD"),
     ("spine hash", "operation", OC, sub(r"(`spec/operation/spine\.yaml`\s+`)[0-9a-f]{40}", r"\g<1>" + "d" * 40),
@@ -184,29 +210,44 @@ def git(*args, cwd):
 
 
 def make_clone(tmp):
-    """A clone of this repository's history, with the working tree's spec/ and conformance/, and a
-    branch other than HEAD's whose commit holds a chapter.md no commit of HEAD's history holds."""
+    """A clone of this repository's history, with the working tree's spec/ and conformance/, and the
+    operation chapter.md versions the placeholders name, by placeholder: one on a branch other than
+    HEAD's, and two HEAD's history gains by two merges, one keeping HEAD's files and one making its
+    own. The branch the first merges holds its version two commits before its last, which deletes the
+    file, so that a hash of no file is among the hashes git reports."""
     clone = Path(tmp) / "repo"
     git("clone", "-q", "--shared", "--no-checkout", str(Path.cwd()), str(clone), cwd=tmp)
     for f in git("ls-files", "-co", "--exclude-standard", "spec", "conformance", cwd=".").splitlines():
         (clone / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(f, clone / f)
-    blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=clone, input="another chapter\n",
-                          capture_output=True, text=True, check=True).stdout.strip()
     env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
-    run = lambda *a: subprocess.run(["git", *a], cwd=clone, env=env, capture_output=True, text=True,
-                                    check=True).stdout.strip()
-    run("read-tree", "HEAD")
-    run("update-index", "--add", "--cacheinfo", f"100644,{blob},spec/operation/chapter.md")
-    commit = run("commit-tree", run("write-tree"), "-p", "HEAD", "-m", "another chapter")
-    git("update-ref", "refs/heads/check-test-other", commit, cwd=clone)
-    return clone, blob
+    run = lambda *a, text=None: subprocess.run(["git", *a], cwd=clone, env=env, input=text, capture_output=True,
+                                               text=True, check=True).stdout.strip()
+    blob = lambda text: run("hash-object", "-w", "--stdin", text=text)
+
+    def commit(parents, chapter=None):
+        """A commit of the first parent's files, with chapter as the operation chapter.md if given, or
+        without that file if chapter is False."""
+        run("read-tree", parents[0])
+        if chapter is False:
+            run("update-index", "--force-remove", "spec/operation/chapter.md")
+        elif chapter:
+            run("update-index", "--add", "--cacheinfo", f"100644,{chapter},spec/operation/chapter.md")
+        return run("commit-tree", run("write-tree"), *[a for p in parents for a in ("-p", p)], "-m", "check_test")
+
+    head = run("rev-parse", "HEAD")
+    other, ours, merged = blob("another chapter\n"), blob("a chapter merged as ours\n"), blob("a merged chapter\n")
+    run("update-ref", "refs/heads/check-test-other", commit([head], other))
+    side = commit([commit([commit([head], ours)], blob("a later chapter on that branch\n"))], False)
+    kept = commit([head, side])
+    run("update-ref", "HEAD", commit([kept, commit([head], blob("a chapter on a merged branch\n"))], merged))
+    return clone, {OTHER_CHAPTER: other, OURS_CHAPTER: ours, MERGED_CHAPTER: merged}
 
 
 def main(vk):
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
-        clone, other_blob = make_clone(tmp)
+        clone, chapters = make_clone(tmp)
         for name, machine, f, edit, want in BREAKS:
             path = clone / f
             orig = path.read_text(encoding="utf-8") if path.exists() else None
@@ -219,7 +260,9 @@ def main(vk):
                     old, new = edit
                     assert orig.count(old) == 1, f"{name}: the text to replace occurs {orig.count(old)} times in {f}"
                     text = orig.replace(old, new)
-                path.write_text(text.replace(OTHER_CHAPTER, other_blob), encoding="utf-8")
+                for placeholder, h in chapters.items():
+                    text = text.replace(placeholder, h)
+                path.write_text(text, encoding="utf-8")
             try:
                 run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
                                      capture_output=True, text=True)
@@ -230,15 +273,18 @@ def main(vk):
                     path.write_text(orig, encoding="utf-8")
             fails = [line for line in run.stdout.splitlines() if line.startswith("FAIL")]
             fails = [line for line in fails if not (f.endswith("spine.yaml") and f"inputs give {f}" in line)]
+            error = run.stderr.strip()
             if want is STOP:
-                ok = run.returncode == 1 and "cannot read" in run.stderr
-                got = run.stderr.strip() or " | ".join(fails) or "no check failed"
+                ok = run.returncode == 1 and "cannot read" in error
+                got = error or " | ".join(fails) or "no check failed"
             elif want is None:
-                ok = run.returncode == 0 and not fails
-                got = " | ".join(fails) or "all passed"
+                ok = run.returncode == 0 and not fails and not error
+                got = " | ".join(fails) or error or "all passed"
             else:
-                ok = len(fails) == 1 and want in fails[0] and "; Q" not in fails[0]
-                got = " | ".join(fails) or "no check failed"
+                ended = run.returncode == 1 and not error and run.stdout.rstrip().endswith(" failed")
+                ok = ended and len(fails) == 1 and want in fails[0] and "; Q" not in fails[0]
+                got = " | ".join(fails) + (f", then stopped: {error.splitlines()[-1]}" if error else "")
+                got = got or "no check failed"
             bad += not ok
             print(("ok   " if ok else "FAIL ") + f"{name}: {got[:300]}")
     print(f"{len(BREAKS)} breaks, {bad} not caught as expected")
