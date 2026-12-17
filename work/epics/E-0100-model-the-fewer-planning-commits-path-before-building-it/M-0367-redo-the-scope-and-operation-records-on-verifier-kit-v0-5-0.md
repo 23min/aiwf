@@ -151,8 +151,8 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
 
 ## Decisions made during implementation
 
-- Scope's audit gains Q21, the cases no source covers, and Q22, the owner's answer on the claims
-  no other question settles: `spec/scope/audit/decisions.md`.
+- Scope's audit gains Q22, the owner's answer on the claims no other question settles:
+  `spec/scope/audit/decisions.md`.
 - Each divergence's classification, the owner's rulings at active/check (G-0751), paused/rebase
   (G-0752) and closed/act among them: `spec/<machine>/conform.expected`.
 - Scope's record holds every line of its margin 3 run, so its margin is 3: `spec/scope/conform.md`.
@@ -185,21 +185,21 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   (`answers.md` Q1); scope's none/copy and closed/copy (`answers.md` Q2); operation's
   settled/record, ritual, pick, merge, rebase, recommit and push (`answers.md` Q1) — and both
   drawings. No case was sent back.
-- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-16,
-  Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands,
-  from the repository root: `python3 -B spec/check.py scope "$VK"` and
-  `python3 -B spec/check.py operation "$VK"`. Expected: every check passes. Observed: each ends
-  `all passed`. Each check is shown to fail on a broken copy by `python3 -B spec/check_test.py
-  "$VK"`, which breaks one record at a time in a throwaway clone, runs `check.py`, and looks for
-  the failure text of the rule the break aims at. Expected: each break fails one check, with its
-  rule's text and for one answer only, beside the hash in `conform.md` that an edit to a spine
-  also changes, and `check.py` ends its report, exiting 1 with nothing on stderr; a reading that
-  cites a chapter version only a merge made, or only a branch merged as ours holds, passes, as
-  does an answer giving twice a field outside the six; and a missing spine, a spine with no
-  states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
-  `{kind: final}` among them, stops it. Observed: `68 breaks, 0 not caught as expected`, in 59 s.
-  Run with the `check.py` of `bd492dc69` in its place, it reports
-  `68 breaks, 22 not caught as expected`.
+- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-17, Python
+  3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands, from the
+  repository root: `python3 -B spec/check.py scope "$VK"` and `python3 -B spec/check.py operation
+  "$VK"`. Expected: every check passes. Observed: each ends `all passed`. Each check is shown to
+  fail on a broken copy by `python3 -B spec/check_test.py "$VK"`, which breaks one record at a
+  time in a throwaway clone, runs `check.py` there with git's `log.diffMerges` set to `combined`,
+  and looks for the failure text of the rule the break aims at. Expected: each break fails one
+  check, with its rule's text and for one answer only, beside the hash in `conform.md` that an
+  edit to a spine also changes, and `check.py` ends its report, exiting 1 with nothing on stderr,
+  a reading that is not UTF-8 text and an answers path too long for a file's name among them; a
+  reading that cites a chapter version only a merge made, or only a branch merged as ours holds,
+  passes, as do an answer giving twice a field outside the six, a comment line after the spine's
+  header, and a word of the adapter command too long for a file's name; and a missing spine, a
+  spine with no states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
+  `{kind: final}` among them, stops it. Observed: `73 breaks, 0 not caught as expected`, in 65 s.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
@@ -247,9 +247,10 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
 ## Reviewer notes
 
 - What the change obliges later changes to do. Nothing runs any of it: `git grep -n -E
-  "check\.py|check_test|spine conform|verifier-kit|conform\.expected" -- Makefile .github
-  .githooks` finds nothing. E-0100 owns each, and then the first build epic that makes
-  `spine conform` its done-check (`spec/README.md`).
+  "check\.py|check_test|spine conform|verifier-kit|conform\.expected" -- Makefile .github`
+  finds nothing, nor does `grep -l -E` with that pattern over the hooks git runs, in
+  `$(git rev-parse --git-common-dir)/hooks`. E-0100 owns each, and then the first build epic
+  that makes `spine conform` its done-check (`spec/README.md`).
   - A byte change to `spec/<machine>/spine.yaml` or `conformance/adapter_<machine>.py` fails
     `check.py`'s inputs check until a new margin 3 run makes the machine's `conform.expected`
     and `conform.md` again and its margin is chosen again; `drawing.svg` is drawn again after a
@@ -265,16 +266,22 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
     then runs `verify` again and classifies each line reported as not recorded, since a run
     stops each sequence at its first divergence, so removing one can expose cases it never
     reached. Retires with the record.
-  - E-0100 reaches `main` by a merge that keeps its history, as the readings cite chapter
-    versions only that history holds.
+  - E-0100 reaches `main` by a merge that keeps its history, and `check.py` runs in a clone
+    that holds it, as the readings cite chapter versions only that history holds: in a
+    `git clone --depth 1`, each reading's chapter check fails. The merge retires when E-0100 is
+    on `main`, the clone with `check.py`.
 - aiwf's own rules, stricter than `records.md`, in `spec/check.py`'s header: a third reading,
   C; the owner's answers only in a file under `spec/<machine>/`, where `records.md` also allows
   an issue or a commit; and `conform.md`'s eight fields in `records.md`'s order.
-- Not pinned: the check that an audit has claim rows and the check that `decisions.md` has
-  sections each fail only beside another check, as with no claim table a claim cited is no
-  row and with no section no claim is settled, so no break shows either alone; and `ignore` and
-  `reject` among the outcome words, as without them a case that sends an output from either
-  still fails, by the comparison with the spine's rule rather than as an output.
+- Not pinned:
+  - The check that an audit has claim rows and the check that `decisions.md` has sections: each
+    fails only beside another check, as with no claim table a claim cited is no row and with no
+    section no claim is settled, so no break shows either alone.
+  - `ignore` and `reject` among the outcome words: without them a case that sends an output from
+    either still fails, by the comparison with the spine's rule rather than as an output.
+  - Date, Answer and Claims settled among the six field names: that each answer has the six is
+    one rule, which the break dropping Reason pins, and a break per name would test the list's
+    entries. Cases and Sources have breaks of their own because a missing one reads as `none`.
 - Declined:
   - The spine header pattern's issue, link and commit alternatives: the pattern is verifier-kit's
     own conventions test's, so it can be compared with its source, and the next check narrows
@@ -286,8 +293,9 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   - Dropping the introductions of both audit files and `check.py`'s list of its checks, which
     `spec/README.md` points readers at.
   - Accepting `none.` with a period: `records.md` writes the field as `none`.
-  - Breaks anchored on record text: a reworded record stops `check_test.py` with the break's
-    name, and `spec/README.md` says to give the break the new text.
+  - Breaks anchored on record text: a reworded record stops `check_test.py` with an
+    `AssertionError` at the break after the last one it printed, and `spec/README.md` says to give
+    the break the record's new text.
   - The file `check_test.py` writes as `a9d53417a` in its clone and leaves: nothing reads the
     clone's root.
   - Naming the scope adapter's commit dates and `verify`'s hours at margin 3 in the release
