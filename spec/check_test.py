@@ -31,6 +31,8 @@ SB = "spec/scope/readings/reading-b.yaml"
 SS = "spec/scope/spine.yaml"
 OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
+OD = "spec/operation/audit/decisions.md"
+ODOCS = "spec/operation/audit/docs.md"
 OC = "spec/operation/conform.md"
 # Replaced by the hash of an operation chapter.md that make_clone commits: only on another branch; only
 # before the last commit of a branch HEAD merged keeping its own files, as `git merge -s ours` does; and
@@ -188,6 +190,14 @@ BREAKS = [
     ("claim left unsettled", "scope", SD,
      ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89 (for the machine)."),
      "claims is settled by an answer: C90"),
+    ("pair not covered that no answer names", "scope", SD, in_q(9, "§4, `closed, close`.", "§4."),
+     "pairs the audit lists as not covered is named in an answer's claims settled: closed, close"),
+    ("pair not covered, listed as `state` / events", "operation", OD, in_q(7, "`none, amend`, ", ""),
+     "pairs the audit lists as not covered is named in an answer's claims settled: none, amend"),
+    ("pair not covered, listed as `state` / any event", "operation", OD, in_q(3, ", `settled, amend`", ""),
+     "pairs the audit lists as not covered is named in an answer's claims settled: settled, amend"),
+    ("no pair listed as not covered", "operation", ODOCS, ("## 3. Not covered\n", "## 3. Not reached\n"),
+     "each of 0 pairs the audit lists as not covered"),
     ("rule with a condition", "scope", SS,
      ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
     ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),

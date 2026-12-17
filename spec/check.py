@@ -28,7 +28,14 @@ and conform.expected against a conform run.
              have, and each state line names a state. Cases and sources are `none` or a nested
              list, and each source made wrong ends in its claim's reference in parentheses, a
              colon, and what happens to it. Each claim id cited is a row of docs.md or
-             history.md, and each row of theirs is settled by some answer.
+             history.md, and each row of theirs is settled by some answer. Each (state, event)
+             pair the Not covered section of docs.md or history.md lists on a line starting
+             "- ", as "`state`, `event`", with or without the backticks, or before the line's
+             first colon as "`state` / `event`, `event`" or "`state` / any event", is named as
+             "`state, event`" in some answer's claims settled, and at least one pair is listed.
+             The names are those docs.md declares, as "states are `a`, … and `z`" and "events
+             are …", or else the spine's. records.md has no Not covered section: this is E-0100's
+             rule that every case an audit leaves uncovered has an answer.
   conform    conform.md's one level-2 section is `The run`, which is bullets that each start
              with a bold label, with lines indented under them, and are the eight fields, each
              once, in records.md's order, which records.md does not require, the date as
@@ -224,7 +231,7 @@ def check_decisions(root, states, rules):
     report(sections and None not in numbers and len(set(numbers)) == len(numbers),
            f"decisions: each of {len(sections)} level-2 headings is Q<n>. <title>, each number once",
            ", ".join(s.split("\n", 1)[0] for s, n in zip(sections, numbers) if n is None))
-    problems, settled, cited = [], set(), set()
+    problems, settled, cited, claimed = [], set(), set(), ""
     for s, n in zip(sections, numbers):
         q = f"Q{n}"
         found, odd, twice = fields(s.partition("\n")[2])
@@ -258,6 +265,7 @@ def check_decisions(root, states, rules):
             else:
                 cited |= ids(m[1])
         settled |= ids(found.get("Claims settled", ""))
+        claimed += found.get("Claims settled", "")
     report(not problems, "decisions: each answer has the six fields, in their forms, and its cases are the spine's",
            "; ".join(problems))
     rows = set()
@@ -268,6 +276,23 @@ def check_decisions(root, states, rules):
            ", ".join(sorted((settled | cited) - rows, key=order)))
     report(rows and not rows - settled, f"decisions: each of {len(rows)} claims is settled by an answer",
            ", ".join(sorted(rows - settled, key=order)))
+    docs = read(root / "audit" / "docs.md")[0] or ""
+    named = {k: re.findall(r"`(\w+)`", m[1]) if (m := re.search(rf"{k} are ((?:`\w+`(?:, | and )?)+)", docs)) else v
+             for k, v in (("states", states), ("events", sorted({e for _, e in rules})))}
+    pair = re.compile(rf"`?({'|'.join(named['states'])})`?, `?({'|'.join(named['events'])})`?")
+    slash = re.compile(rf"- `({'|'.join(named['states'])})` / ([^:]*)")
+    listed = set()
+    for name in ("docs.md", "history.md"):
+        section = re.search(r"(?ms)^## \d+\. Not covered\n(.*?)^## ", read(root / "audit" / name)[0] or "")
+        for line in (section[1] if section else "").splitlines():
+            if line.startswith("- "):
+                listed |= {m.groups() for m in pair.finditer(line)}
+                if m := slash.match(line):
+                    events = named["events"] if m[2].strip() == "any event" else re.findall(r"`(\w+)`", m[2])
+                    listed |= {(m[1], e) for e in events if e in named["events"]}
+    unnamed = sorted(f"{s}, {e}" for s, e in listed if f"`{s}, {e}`" not in claimed)
+    report(listed and not unnamed, f"decisions: each of {len(listed)} pairs the audit lists as not covered is "
+           "named in an answer's claims settled", "; ".join(unnamed))
 
 
 def check_conform(root, machine):
