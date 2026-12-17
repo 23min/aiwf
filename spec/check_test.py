@@ -219,8 +219,8 @@ def make_clone(tmp):
     """A clone of this repository's history, with the working tree's spec/ and conformance/, and the
     operation chapter.md versions the placeholders name, by placeholder: one on a branch other than
     HEAD's, and two HEAD's history gains by two merges, one keeping HEAD's files and one making its
-    own. The branch the first merges holds its version two commits before its last, which deletes the
-    file, so that a hash of no file is among the hashes git reports."""
+    own. The branch the first merges holds its version in the commit before its last, which deletes
+    the file, so that a hash of no file is among the hashes git reports."""
     clone = Path(tmp) / "repo"
     git("clone", "-q", "--shared", "--no-checkout", str(Path.cwd()), str(clone), cwd=tmp)
     for f in git("ls-files", "-co", "--exclude-standard", "spec", "conformance", cwd=".").splitlines():
@@ -244,7 +244,7 @@ def make_clone(tmp):
     head = run("rev-parse", "HEAD")
     other, ours, merged = blob("another chapter\n"), blob("a chapter merged as ours\n"), blob("a merged chapter\n")
     run("update-ref", "refs/heads/check-test-other", commit([head], other))
-    side = commit([commit([commit([head], ours)], blob("a later chapter on that branch\n"))], False)
+    side = commit([commit([head], ours)], False)
     kept = commit([head, side])
     run("update-ref", "HEAD", commit([kept, commit([head], blob("a chapter on a merged branch\n"))], merged))
     return clone, {OTHER_CHAPTER: other, OURS_CHAPTER: ours, MERGED_CHAPTER: merged}

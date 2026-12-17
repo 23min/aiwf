@@ -89,7 +89,7 @@ def spine(path):
     """A spine's states and rules, a rule as (kind, target) by (state, event)."""
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     block = re.search(r"(?ms)^states:\n(.*?)^\S", text)
-    lines = [line for line in (block[1] if block else "").splitlines() if line.strip()]
+    lines = (block[1] if block else "").splitlines()
     found = [(line, re.fullmatch(r"  ([a-z_]+): +\{kind: (?:policy|fact)\}", line)) for line in lines]
     states = [m[1] for _, m in found if m]
     odd = [line.strip() for line, m in found if not m]
@@ -103,7 +103,7 @@ def spine(path):
             odd.append(line)
             continue
         rules[m[1], m[2]] = ("to", m[4]) if m[4] else (m[5], None)
-    if not states or odd or re.search(r"(?m)^(vars|outputs):", text):
+    if not states or odd or re.search(r"(?m)^vars:", text):
         sys.exit(f"{path}: check.py reads only the spine form its header names; it cannot read {odd or 'it'}")
     return states, rules
 
@@ -123,11 +123,11 @@ def bullets(text, indent=""):
 
 
 def fields(text):
-    """A section's bullets that start with a bold label, by label without the colon or comma after
-    it, inside the bold or out; its other lines; and the labels given more than once."""
+    """A section's bullets that start with a bold label, by label without the colon or comma that
+    ends it inside the bold; its other lines; and the labels given more than once."""
     found, odd, twice = {}, [], []
     for b in bullets(text):
-        m = re.match(r"\*\*([^*]+?)[:,]?\*\*[:,]?(.*)", b or "", re.S)
+        m = re.match(r"\*\*([^*]+?)[:,]?\*\*(.*)", b or "", re.S)
         if m and m[1] in found:
             twice.append(m[1])
         elif m:
@@ -150,7 +150,7 @@ def nested(value):
 
 def ids(text):
     out = set()
-    for m in re.finditer(r"\b([CH])(\d+)(?:\s*[–-]\s*\1?(\d+))?\b", text):
+    for m in re.finditer(r"\b([CH])(\d+)(?:\s*–\s*\1(\d+))?\b", text):
         out.update(f"{m[1]}{n}" for n in range(int(m[2]), int(m[3] or m[2]) + 1))
     return out
 
@@ -190,7 +190,7 @@ def check_spine(root):
     m = SPINE.match(header(root / "spine.yaml"))
     report(m is not None, "spine: spine.yaml's header has the form")
     if m:
-        where = m[1].rstrip(":,.;)")
+        where = m[1].rstrip(":")
         report(where.startswith(f"{root}/") and Path(where).is_file(),
                f"spine: the answers it cites, {where}, are a file under {root}/")
 
@@ -228,7 +228,7 @@ def check_decisions(root, states, rules):
                     problems.append(f"{q}: {c}: the spine has no outputs")
                 elif rules.get((m[1], m[2])) != want:
                     problems.append(f"{q}: {c}: the spine decides {m[1]}/{m[2]} as {rules.get((m[1], m[2]))}")
-            elif not (m := re.fullmatch(r"([a-z_]+): \S.*", c)) or m[1] not in states:
+            elif not (m := re.fullmatch(r"([a-z_]+): .*", c)) or m[1] not in states:
                 problems.append(f"{q}: {c}: names no case or state of the spine")
         sources = nested(found.get("Sources this makes wrong", "none"))
         if sources is None:
