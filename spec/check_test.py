@@ -9,11 +9,11 @@ Run from the repository root, with the verifier-kit checkout spec/README.md name
 It clones this repository's history into a temporary folder and copies the working tree's spec/ and
 conformance/ into it, so it tests check.py and the records as they are now. It prints one line per
 break and exits 1 when a break is caught by no check, by another, or by more than one. An edit to a
-spine.yaml also changes its hash, which conform.md's inputs check reports beside the check named. A
-break whose expected result is None must leave every check passing; one whose expected result is
-STOP must stop check.py with its error for a spine it cannot read. check.py runs with git's
-log.diffMerges set to combined, a user's setting that changes what git log reports for a merge, so
-that its search of the history is shown not to depend on that setting.
+spine.yaml also changes its hash, which conform.md's inputs check reports, so that report is set
+aside for such a break. A break whose expected result is None must leave every check passing; one
+whose expected result is STOP must stop check.py with its error for a spine it cannot read. check.py
+runs with git's log.diffMerges set to combined, a user's setting that changes what git log reports
+for a merge, so that its search of the history is shown not to depend on that setting.
 """
 import os
 import re
@@ -105,6 +105,10 @@ BREAKS = [
      "reading-d.yaml's header has the form, as reading D"),
     ("spine header form", "scope", SS,
      ("Ratified by the reviewed merge of this file.", "Ratified."), "spine.yaml's header has the form"),
+    ("spine header with a line after its last sentence", "scope", SS,
+     ("Ratified by the reviewed merge of this file.\n", "Ratified by the reviewed merge of this file.\n# Amended since.\n"),
+     "spine.yaml's header has the form"),
+    ("comment line after the spine header", "scope", SS, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
     ("answers path", "scope", SS,
      ("answers in spec/scope/answers.md:", "answers in spec/scope/answer.md:"), "are a file under spec/scope/"),
     ("answers of another machine", "scope", SS,
@@ -276,13 +280,14 @@ def main(vk):
                 else:
                     path.write_text(orig, encoding="utf-8")
             fails = [line for line in run.stdout.splitlines() if line.startswith("FAIL")]
-            fails = [line for line in fails if not (f.endswith("spine.yaml") and f"inputs give {f}" in line)]
+            hashed = f.endswith("spine.yaml")
+            fails = [line for line in fails if not (hashed and f"inputs give {f}" in line)]
             error = run.stderr.strip()
             if want is STOP:
                 ok = run.returncode == 1 and "cannot read" in error
                 got = error or " | ".join(fails) or "no check failed"
             elif want is None:
-                ok = run.returncode == 0 and not fails and not error
+                ok = run.returncode == int(hashed) and not fails and not error
                 got = " | ".join(fails) or error or "all passed"
             else:
                 ended = run.returncode == 1 and not error and run.stdout.rstrip().endswith(" failed")
