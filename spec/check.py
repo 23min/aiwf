@@ -35,8 +35,11 @@ and conform.expected against a conform run.
              YYYY-MM-DD, with the git hash-object of spine.yaml and of the adapter's program, as
              they are in the working tree, among the inputs.
 
-A record that is missing or is not a file of UTF-8 text fails the check that reads it, with the
-reason, and a path a record names that cannot be a file's name is no file.
+A reading that is not a file of UTF-8 text, or a decisions.md or conform.md that is missing or is
+not one, fails the check that reads it, with the reason; a docs.md, history.md or adapter command
+that is missing or is not one fails the check that uses what it holds; and a spine.yaml that is
+missing or is not one stops check.py, as below. A path a record names that cannot be a file's name
+is no file.
 
 The spine is read as these spines are written: each state on a line of its own as
 `name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
