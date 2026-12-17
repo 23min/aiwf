@@ -6,12 +6,14 @@ Run from the repository root, with the verifier-kit checkout spec/README.md name
 
     python3 spec/check_test.py "$VK"
 
-It clones this repository's history into a temporary folder and copies the working tree's spec/
-and conformance/ into it, so it tests check.py and the records as they are now. It prints one
-line per break and exits 1 when a break is caught by no check, by another, or by more than one.
-An edit to a spine.yaml also changes its hash, which conform.md's inputs check reports beside the
-check named. A break whose expected result is None must leave every check passing; one whose
-expected result is STOP must stop check.py with its error for a spine it cannot read.
+It clones this repository's history into a temporary folder and copies the working tree's spec/ and
+conformance/ into it, so it tests check.py and the records as they are now. It prints one line per
+break and exits 1 when a break is caught by no check, by another, or by more than one. An edit to a
+spine.yaml also changes its hash, which conform.md's inputs check reports beside the check named. A
+break whose expected result is None must leave every check passing; one whose expected result is
+STOP must stop check.py with its error for a spine it cannot read. check.py runs with git's
+log.diffMerges set to combined, a user's setting that changes what git log reports for a merge, so
+that its search of the history is shown not to depend on that setting.
 """
 import os
 import re
@@ -245,6 +247,8 @@ def make_clone(tmp):
 
 
 def main(vk):
+    env = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "log.diffMerges",
+           "GIT_CONFIG_VALUE_0": "combined"}
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         clone, chapters = make_clone(tmp)
@@ -265,7 +269,7 @@ def main(vk):
                 path.write_text(text, encoding="utf-8")
             try:
                 run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
-                                     capture_output=True, text=True)
+                                     env=env, capture_output=True, text=True)
             finally:
                 if orig is None:
                     path.unlink()

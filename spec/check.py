@@ -76,8 +76,9 @@ def header(path):
 
 def blobs(path, *git):
     """The hash of every version of a file in the history of a repository's HEAD, a version a merge
-    made and one on a branch a merge left out among them."""
-    out = subprocess.run(["git", *git, "log", "HEAD", "-m", "--raw", "--no-abbrev", "--format=",
+    made and one on a branch a merge left out among them, each merge compared with each parent
+    whatever git's log.diffMerges sets."""
+    out = subprocess.run(["git", *git, "log", "HEAD", "--diff-merges=separate", "--raw", "--no-abbrev", "--format=",
                           "--", path], capture_output=True, text=True, check=True).stdout
     return {h for line in out.splitlines() for h in line.split()[3:4] if not set(h) <= {"0"}}
 
