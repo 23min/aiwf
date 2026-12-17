@@ -13,7 +13,8 @@ spine.yaml also changes its hash, which conform.md's inputs check reports, so th
 aside for such a break. A break whose expected result is None must leave every check passing; one
 whose expected result is STOP must stop check.py with its error for a spine it cannot read. check.py
 runs with git's log.diffMerges set to combined, a user's setting that changes what git log reports
-for a merge, so that its search of the history is shown not to depend on that setting.
+for a merge, so that its search of the history is shown not to depend on that setting. A break's
+text is written with surrogateescape, so that \udcff in it is the byte 0xff, which is not UTF-8.
 """
 import os
 import re
@@ -99,6 +100,8 @@ BREAKS = [
      "reading-a.yaml cites a version of spine-format.md"),
     ("same model", "operation", B, same_model, "are by different models, of 3 readings"),
     ("one reading", "scope", SB, None, "are by different models, of 1 readings"),
+    ("reading not UTF-8", "operation", A, ("# Reading A of", "\udcff# Reading A of"),
+     "reading-a.yaml's header has the form, as reading A: 'utf-8' codec can't decode byte 0xff"),
     ("reading A missing beside reading C", "operation", A, None, "of 2 readings: no reading-a.yaml"),
     ("a fourth reading, D", "operation", "spec/operation/readings/reading-d.yaml",
      lambda text, clone: (clone / A).read_text(encoding="utf-8").replace("# Reading A of", "# Reading D of", 1),
@@ -111,6 +114,8 @@ BREAKS = [
     ("comment line after the spine header", "scope", SS, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
     ("answers path", "scope", SS,
      ("answers in spec/scope/answers.md:", "answers in spec/scope/answer.md:"), "are a file under spec/scope/"),
+    ("answers path too long for a file's name", "scope", SS,
+     ("answers in spec/scope/answers.md:", f"answers in spec/scope/{'a' * 300}.md:"), "are a file under spec/scope/"),
     ("answers of another machine", "scope", SS,
      ("answers in spec/scope/answers.md:", "answers in spec/operation/answers.md:"), "are a file under spec/scope/"),
     ("answers that are no spec/ file", "scope", SS, answers_named_by_a_file,
@@ -191,6 +196,8 @@ BREAKS = [
      "each claim id cited is a row of docs.md or history.md: H"),
     ("no adapter command", "operation", "conformance/adapter_operation.cmd", None,
      "adapter_operation.cmd names an adapter program"),
+    ("adapter command with a word too long for a file's name", "operation", "conformance/adapter_operation.cmd",
+     ("conformance/adapter_operation.py", f"conformance/adapter_operation.py {'a' * 300}"), None),
     ("second section", "operation", OC, lambda text, clone: text + "\n## Classification\n\nA table.\n",
      "its one section is The run"),
     ("field missing", "operation", OC, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
@@ -270,7 +277,7 @@ def main(vk):
                     text = orig.replace(old, new)
                 for placeholder, h in chapters.items():
                     text = text.replace(placeholder, h)
-                path.write_text(text, encoding="utf-8")
+                path.write_text(text, encoding="utf-8", errors="surrogateescape")
             try:
                 run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
                                      env=env, capture_output=True, text=True)

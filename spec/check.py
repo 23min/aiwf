@@ -35,12 +35,16 @@ and conform.expected against a conform run.
              YYYY-MM-DD, with the git hash-object of spine.yaml and of the adapter's program, as
              they are in the working tree, among the inputs.
 
+A record that is missing or is not a file of UTF-8 text fails the check that reads it, with the
+reason, and a path a record names that cannot be a file's name is no file.
+
 The spine is read as these spines are written: each state on a line of its own as
 `name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
 one of to, stay, ignore or reject. Anything else, variables and outputs among it, stops the check
 with an error.
 """
 import datetime
+import os
 import re
 import subprocess
 import sys
@@ -66,10 +70,18 @@ def report(ok, what, detail=""):
         failures.append(what)
 
 
-def header(path):
+def read(path):
+    """A file's text, or None and why when it is not a file of UTF-8 text."""
+    try:
+        return path.read_text(encoding="utf-8"), ""
+    except (OSError, UnicodeDecodeError) as e:
+        return None, str(e)
+
+
+def header(text):
     """A file's first comment lines, read as one line of text."""
     words = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
+    for line in text.split("\n"):
         if not line.startswith("#"):
             break
         words += line[1:].split()
@@ -87,7 +99,7 @@ def blobs(path, *git):
 
 def spine(path):
     """A spine's states and rules, a rule as (kind, target) by (state, event)."""
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    text = read(path)[0] or ""
     block = re.search(r"(?ms)^states:\n(.*?)^\S", text)
     lines = (block[1] if block else "").splitlines()
     found = [(line, re.fullmatch(r"  ([a-z_]+): +\{kind: (?:policy|fact)\}", line)) for line in lines]
@@ -169,10 +181,11 @@ def check_readings(root, vk):
     formats = blobs("docs/reference/spine-format.md", "-C", str(vk))
     models = {}
     for p in paths:
-        m = READING.match(header(p))
+        text, why = read(p)
+        m = READING.match(header(text or ""))
         letter = p.stem.removeprefix("reading-").upper()
         report(m is not None and m[1] == letter and is_date(m[3]),
-               f"readings: {p.name}'s header has the form, as reading {letter}")
+               f"readings: {p.name}'s header has the form, as reading {letter}", why)
         if not m:
             continue
         models[p.name] = m[2]
@@ -187,20 +200,19 @@ def check_readings(root, vk):
 
 
 def check_spine(root):
-    m = SPINE.match(header(root / "spine.yaml"))
+    m = SPINE.match(header(read(root / "spine.yaml")[0] or ""))
     report(m is not None, "spine: spine.yaml's header has the form")
     if m:
         where = m[1].rstrip(":")
-        report(where.startswith(f"{root}/") and Path(where).is_file(),
+        report(where.startswith(f"{root}/") and os.path.isfile(where),
                f"spine: the answers it cites, {where}, are a file under {root}/")
 
 
 def check_decisions(root, states, rules):
-    path = root / "audit" / "decisions.md"
-    report(path.is_file(), "decisions: audit/decisions.md is there")
-    if not path.is_file():
+    text, why = read(root / "audit" / "decisions.md")
+    report(text is not None, "decisions: audit/decisions.md is there, as UTF-8 text", why)
+    if text is None:
         return
-    text = path.read_text(encoding="utf-8")
     sections = re.split(r"(?m)^## ", text)[1:]
     numbers = [m[1] if (m := re.match(r"Q(\d+)\. \S", s)) else None for s in sections]
     report(sections and None not in numbers and len(set(numbers)) == len(numbers),
@@ -244,8 +256,7 @@ def check_decisions(root, states, rules):
            "; ".join(problems))
     rows = set()
     for name, kind in (("docs.md", "C"), ("history.md", "H")):
-        path = root / "audit" / name
-        rows |= set(re.findall(rf"(?m)^\| ({kind}\d+) \|", path.read_text(encoding="utf-8"))) if path.exists() else set()
+        rows |= set(re.findall(rf"(?m)^\| ({kind}\d+) \|", read(root / "audit" / name)[0] or ""))
     order = lambda i: (i[0], int(i[1:]))
     report(not (settled | cited) - rows, "decisions: each claim id cited is a row of docs.md or history.md",
            ", ".join(sorted((settled | cited) - rows, key=order)))
@@ -254,11 +265,10 @@ def check_decisions(root, states, rules):
 
 
 def check_conform(root, machine):
-    path = root / "conform.md"
-    report(path.is_file(), "conform: conform.md is there")
-    if not path.is_file():
+    text, why = read(root / "conform.md")
+    report(text is not None, "conform: conform.md is there, as UTF-8 text", why)
+    if text is None:
         return
-    text = path.read_text(encoding="utf-8")
     sections = re.split(r"(?m)^## ", text)[1:]
     report([s.split("\n", 1)[0].strip() for s in sections] == ["The run"], "conform: its one section is The run")
     if not sections:
@@ -271,7 +281,7 @@ def check_conform(root, machine):
     report(is_date(found.get("Date", "")), "conform: its date is YYYY-MM-DD")
     inputs = next((v for f, v in found.items() if f.startswith("Inputs")), "")
     cmd = Path(f"conformance/adapter_{machine}.cmd")
-    program = [t for t in (cmd.read_text().split() if cmd.exists() else []) if Path(t).is_file()]
+    program = [t for t in (read(cmd)[0] or "").split() if os.path.isfile(t)]
     for path in [root / "spine.yaml", *map(Path, program)]:
         h = subprocess.run(["git", "hash-object", str(path)], capture_output=True, text=True, check=True).stdout.strip()
         report(f"`{path}` `{h}`" in " ".join(inputs.split()), f"conform: its inputs give {path} as it is in the working tree")
