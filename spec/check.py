@@ -21,17 +21,19 @@ and conform.expected against a conform run.
              owner's answers is a file under spec/<machine>/ that exists, where records.md also
              allows an issue or a commit.
   decisions  audit/decisions.md's level-2 headings are each `Q<n>. <title>`, each number once.
-             Each section has the six fields, each once, the date as YYYY-MM-DD. Each case
-             names a state and an event of the spine, with the outcome the spine's rule gives
-             it and no variable or output, which these spines don't have, and each state line
-             names a state. Cases and sources are `none` or a nested list, and each source
-             made wrong ends in its claim's reference in parentheses, a colon, and what
-             happens to it. Each claim id cited is a row of docs.md or history.md, and each row
-             of theirs is settled by some answer.
-  conform    conform.md's one level-2 section is `The run`, whose bullets are the eight fields,
-             in records.md's order, which records.md does not require, the date as YYYY-MM-DD,
-             with the git hash-object of spine.yaml and of the adapter's program, as they are in
-             the working tree, among the inputs.
+             Each section, below its heading, is bullets that each start with a bold label,
+             with lines indented under them, and has the six fields, each once, the date as
+             YYYY-MM-DD. Each case names a state and an event of the spine, with the outcome
+             the spine's rule gives it and no variable or output, which these spines don't
+             have, and each state line names a state. Cases and sources are `none` or a nested
+             list, and each source made wrong ends in its claim's reference in parentheses, a
+             colon, and what happens to it. Each claim id cited is a row of docs.md or
+             history.md, and each row of theirs is settled by some answer.
+  conform    conform.md's one level-2 section is `The run`, which is bullets that each start
+             with a bold label, with lines indented under them, and are the eight fields, each
+             once, in records.md's order, which records.md does not require, the date as
+             YYYY-MM-DD, with the git hash-object of spine.yaml and of the adapter's program, as
+             they are in the working tree, among the inputs.
 
 The spine is read as these spines are written: each state on a line of its own as
 `name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
