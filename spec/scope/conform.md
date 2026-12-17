@@ -18,8 +18,8 @@
   margins 1 and 2 reports lines of this record it does not reproduce.
 - **Expected,** written before the run: every divergence of the margin 2 runs, the 14 that
   margin 1 gives and the ones at active/check (G-0751) and paused/rebase (G-0752), each the
-  change ADR-0056 makes or a defect M-0364 filed; whatever further divergence only a third step
-  past each state reaches, unknown; and no untried case, since margin 1 already tries every
+  change ADR-0056 makes or a defect a gap records; whatever further divergence only a third
+  step past each state reaches, unknown; and no untried case, since margin 1 already tries every
   case.
 - **Observed:** exit 1,
   `info    coverage           6280 sequences, margin 3: 50 of 50 state/event/variable cases exercised`.
