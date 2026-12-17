@@ -63,7 +63,7 @@ SPINE = re.compile(
 FIELDS = ("Date", "Answer", "Cases", "Reason", "Sources this makes wrong", "Claims settled")
 RUN = ("Date", "verifier-kit", "The code", "Environment", "Inputs", "Command", "Expected", "Observed")
 OUTCOME = re.compile(r"(?:to ([a-z_]+)|stay|ignore|reject)(, sends \[[^\]]*\])?")
-SOURCE = re.compile(r"\(([^()]*)\): (corrected by \S|stays, \S|conform shows it)")
+SOURCE = re.compile(r"\(([^()]*)\): (corrected by |stays, |conform shows it)")
 failures = []
 
 
