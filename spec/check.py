@@ -164,9 +164,12 @@ def nested(value):
 
 
 def ids(text):
+    """The claim ids a text names, a range such as C1–C3 as each id in it, and one of more than a
+    thousand ids, longer than any claim table, as its two ends."""
     out = set()
     for m in re.finditer(r"\b([CH])(\d+)(?:\s*–\s*\1(\d+))?\b", text):
-        out.update(f"{m[1]}{n}" for n in range(int(m[2]), int(m[3] or m[2]) + 1))
+        a, b = int(m[2]), int(m[3] or m[2])
+        out.update(f"{m[1]}{n}" for n in (range(a, b + 1) if b - a < 1000 else (a, b)))
     return out
 
 
