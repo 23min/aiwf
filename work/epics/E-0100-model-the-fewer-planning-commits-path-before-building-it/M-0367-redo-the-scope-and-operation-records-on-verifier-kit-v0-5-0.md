@@ -146,8 +146,12 @@ and operation records under `spec/` take the forms verifier-kit v0.5.0's
 its conform run's error lines with each divergence classified, which v0.5.0's `verify` compares
 with a fresh run: scope's at margin 3, from `conformance/margin_scope`, and operation's at margin
 1. `spec/check.py` checks the records against those forms in place of the shapes E-0100 set
-itself, `spec/check_test.py` shows each of its checks failing on a record broken for it, and
-`spec/README.md` gives v0.5.0's commands and says what retires the two scripts.
+itself, keeping E-0100's rule that each pair an audit lists as not covered is named by an answer.
+It no longer runs `spine`: `verify` checks that each spine is sound and that its drawing is
+current, and no tool checks any longer that a spine departs from readings A and B only where they
+disagree or leave a case open, or that each such case has an answer. `spec/check_test.py` shows
+each of its checks failing on a record broken for it, and `spec/README.md` gives v0.5.0's
+commands and says what retires the two scripts.
 
 ## Decisions made during implementation
 
@@ -159,6 +163,15 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   A record of the lines margin 2 finds would pass at margin 2, in a fraction of the time, and
   still show each cause, but it would leave out divergences the margin 3 run found. Whether
   margin 4 finds more is unmeasured; the record's command at `--margin 4` would settle it.
+- `check.py` no longer checks that a spine departs from readings A and B only where they disagree
+  or leave a case open, or that each such case has an answer the chapter cites, as M-0367/AC-1
+  has it check `records.md`'s forms in place of E-0100's. The owner's read for M-0367/AC-4 was of
+  these spines, and the readings have changed since only in header comments, which `spine` does
+  not read. Measured 2026-12-17, Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 at `cafe2ef`: the
+  `spec/check.py` of `a9d53417a`, run on these records in a throwaway clone, reports `ok` for
+  both checks on both machines. A reading or spine changed later is not checked for them.
+  `check.py` keeps E-0100's rule that each pair an audit lists as not covered is named by an
+  answer, which E-0100's success criteria ask for: `spec/check.py`'s header.
 - Operation's reading C keeps its letter, though `records.md` defines readings A and B only:
   `spec/check.py`'s header.
 - `conform.md`'s eight fields come in `records.md`'s order, which `records.md` does not require,
@@ -199,7 +212,7 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   passes, as do an answer giving twice a field outside the six, a comment line after the spine's
   header, and a word of the adapter command too long for a file's name; and a missing spine, a
   spine with no states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
-  `{kind: final}` among them, stops it. Observed: `73 breaks, 0 not caught as expected`, in 65 s.
+  `{kind: final}` among them, stops it. Observed: `80 breaks, 0 not caught as expected`, in 77 s.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
@@ -258,9 +271,9 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
     are removed (`records.md`, "A conform run kept before building").
   - Each `verify` plays scope at margin 3 (`conformance/margin_scope`), which takes hours.
     Retires with scope's record.
-  - A change to `check.py`, or to record text a break of `check_test.py` edits, runs
-    `check_test.py`, and a new check gets a break there (`spec/README.md`). Retires when that
-    build epic closes, unless it keeps the two scripts.
+  - A change to `check.py` or to a record's text runs `check_test.py`, and a new check gets a
+    break there (`spec/README.md`). Retires when that build epic closes, unless it keeps the two
+    scripts.
   - Fixing a gap a classification cites deletes its lines from `conform.expected`, which
     `grep -n <gap id> spec/*/conform.expected` finds, as no gap points back at the record; it
     then runs `verify` again and classifies each line reported as not recorded, since a run
@@ -272,11 +285,13 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
     on `main`, the clone with `check.py`.
 - aiwf's own rules, stricter than `records.md`, in `spec/check.py`'s header: a third reading,
   C; the owner's answers only in a file under `spec/<machine>/`, where `records.md` also allows
-  an issue or a commit; and `conform.md`'s eight fields in `records.md`'s order.
+  an issue or a commit; `conform.md`'s eight fields in `records.md`'s order; and each pair an
+  audit lists as not covered named by an answer, which `records.md` has no form for.
 - Not pinned:
-  - The check that an audit has claim rows and the check that `decisions.md` has sections: each
-    fails only beside another check, as with no claim table a claim cited is no row and with no
-    section no claim is settled, so no break shows either alone.
+  - Two conditions within checks: that an audit has claim rows, in the check that each claim is
+    settled, and that `decisions.md` has sections, in the check of its headings. Each fails only
+    beside another check, as with no claim table a claim cited is no row and with no section no
+    claim is settled, so no break shows either alone.
   - `ignore` and `reject` among the outcome words: without them a case that sends an output from
     either still fails, by the comparison with the spine's rule rather than as an output.
   - Date, Answer and Claims settled among the six field names: that each answer has the six is
@@ -293,17 +308,26 @@ itself, `spec/check_test.py` shows each of its checks failing on a record broken
   - Dropping the introductions of both audit files and `check.py`'s list of its checks, which
     `spec/README.md` points readers at.
   - Accepting `none.` with a period: `records.md` writes the field as `none`.
-  - Breaks anchored on record text: a reworded record stops `check_test.py` with an
-    `AssertionError` at the break after the last one it printed, and `spec/README.md` says to give
-    the break the record's new text.
+  - Breaks anchored on record text: a reworded record stops `check_test.py` with an error at the
+    break after the last one it printed, and `spec/README.md` says to give the break the record's
+    new text.
   - The file `check_test.py` writes as `a9d53417a` in its clone and leaves: nothing reads the
     clone's root.
   - Naming the scope adapter's commit dates and `verify`'s hours at margin 3 in the release
-    note: it is written for aiwf's consumers, to whom `spec/` and `conformance/` are not
-    shipped, and `spec/README.md` and the records carry both.
+    note: it says what changed in the tree, not how to run it, and `spec/README.md` and the
+    records carry both.
   - Rewriting M-0364's and M-0365's pointers to the classifications in `conform.md`: each names
     where the record was when that milestone wrapped, which git's history holds. Their
     measurements name the `aiwf` they ran on.
   - Q17 and Q18 of scope's audit naming code since removed, `scope.LoadScope` and
     `mostRecentScopeInState`: each is an answer dated 2026-11-21 about the code then, and its
     sources cite the gaps whose fixes removed it, G-0781 and G-0785.
+  - `check.py` ending its report, rather than stopping with a traceback, on three inputs that
+    still exit 1: a claim id longer than Python turns into a number, past 4300 digits; an
+    adapter command naming a file that cannot be read, which `git hash-object` refuses; and a
+    reading whose file name is not UTF-8, which `report` cannot print under a locale such as
+    `en_US.UTF-8`, though under `C.UTF-8` it fails the readings' checks. Each needs an id no
+    record could mean or a fault in the machine rather than in a record.
+  - Reading a not-covered pair that an answer's claims settled splits across two lines: the
+    check reports the pair as not named, and wrapping the answer so the pair sits on one line
+    clears it. It fails rather than passing a pair no answer names.
