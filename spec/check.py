@@ -293,7 +293,7 @@ def check_decisions(root, states, rules):
             if line.startswith("- "):
                 listed |= {m.groups() for m in pair.finditer(line)}
                 if m := slash.match(line):
-                    events = named["events"] if m[2].strip() == "any event" else re.findall(r"`(\w+)`", m[2])
+                    events = named["events"] if m[2] == "any event" else re.findall(r"`(\w+)`", m[2])
                     listed |= {(m[1], e) for e in events if e in named["events"]}
     unnamed = sorted(f"{s}, {e}" for s, e in listed if f"`{s}, {e}`" not in claimed)
     report(listed and not unnamed, f"decisions: each of {len(listed)} pairs the audit lists as not covered is "
