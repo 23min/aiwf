@@ -40,13 +40,18 @@ and conform.expected against a conform run.
              with a bold label, with lines indented under them, and are the eight fields, each
              once, in records.md's order, which records.md does not require, the date as
              YYYY-MM-DD, with the git hash-object of spine.yaml and of the adapter's program, as
-             they are in the working tree, among the inputs.
+             they are in the working tree, among the inputs. Its command gives `--margin <n>`, n 2
+             or more, and Observed has `margin <n>`, as conform's coverage line gives it; and each
+             line of conform.expected that starts `# defect, ` names a gap, `G-` and its number,
+             where records.md allows any tracker item. records.md asks neither: these are E-0100's
+             rules that each machine has a recorded run at margin 2 or more and that each defect
+             is filed as a gap.
 
-A reading that is not a file of UTF-8 text, or a decisions.md or conform.md that is missing or is
-not one, fails the check that reads it, with the reason; a docs.md, history.md or adapter command
-that is missing or is not one fails the check that uses what it holds; and a spine.yaml that is
-missing or is not one stops check.py, as below. A path a record names that cannot be a file's name
-is no file.
+A reading that is not a file of UTF-8 text, or a decisions.md, conform.md or conform.expected that
+is missing or is not one, fails the check that reads it, with the reason; a docs.md, history.md or
+adapter command that is missing or is not one fails the check that uses what it holds; and a
+spine.yaml that is missing or is not one stops check.py, as below. A path a record names that
+cannot be a file's name is no file.
 
 The spine is read as these spines are written: each state on a line of its own as
 `name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
@@ -306,17 +311,30 @@ def check_conform(root, machine):
         return
     found, odd, twice = fields(sections[0].partition("\n")[2])
     labels = [next((r for r in RUN if f == r or f.startswith(r + " ")), f) for f in found]
+    value = lambda label: next((v for f, v in found.items() if f.startswith(label)), "")
     report(labels == list(RUN) and not odd and not twice, "conform: The run's bullets are the eight fields",
            f"{list(found)}" + (", and a line with no bold label" if odd else "")
            + "".join(f", and {f} given twice" for f in twice))
     report(is_date(found.get("Date", "")), "conform: its date is YYYY-MM-DD")
-    inputs = next((v for f, v in found.items() if f.startswith("Inputs")), "")
+    given = re.search(r"--margin (\d+)", value("Command"))
+    report(given is not None and int(given[1]) >= 2 and f"margin {given[1]}" in value("Observed"),
+           "conform: its command gives a --margin of 2 or more, and Observed shows that margin",
+           f"the command gives {given[0] if given else 'no --margin'}")
+    inputs = value("Inputs")
     cmd = Path(f"conformance/adapter_{machine}.cmd")
     program = [t for t in (read(cmd)[0] or "").split() if os.path.isfile(t)]
     for path in [root / "spine.yaml", *map(Path, program)]:
         h = subprocess.run(["git", "hash-object", str(path)], capture_output=True, text=True, check=True).stdout.strip()
         report(f"`{path}` `{h}`" in " ".join(inputs.split()), f"conform: its inputs give {path} as it is in the working tree")
     report(bool(program), f"conform: {cmd} names an adapter program in this repository")
+
+
+def check_expected(root):
+    text, why = read(root / "conform.expected")
+    defects = [line for line in (text or "").splitlines() if line.startswith("# defect, ")]
+    bare = [d for d in defects if not re.search(r"G-\d", d)]
+    report(text is not None and not bare, f"conform: conform.expected is there, as UTF-8 text, and each of its "
+           f"{len(defects)} lines starting `# defect, ` names a gap", why or "; ".join(bare))
 
 
 def main(machine, vk):
@@ -326,6 +344,7 @@ def main(machine, vk):
     check_spine(root)
     check_decisions(root, states, rules)
     check_conform(root, machine)
+    check_expected(root)
     print(f"{len(failures)} failed" if failures else "all passed")
     return 1 if failures else 0
 

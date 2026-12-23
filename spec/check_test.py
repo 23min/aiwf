@@ -31,6 +31,7 @@ SB = "spec/scope/readings/reading-b.yaml"
 SS = "spec/scope/spine.yaml"
 OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
+SE = "spec/scope/conform.expected"
 OD = "spec/operation/audit/decisions.md"
 ODOCS = "spec/operation/audit/docs.md"
 OC = "spec/operation/conform.md"
@@ -70,6 +71,15 @@ def swap_last_two_fields(text, clone):
     """conform.md with its Expected and Observed bullets in each other's place."""
     i, j = text.index("\n- **Expected"), text.index("\n- **Observed")
     return text[:i] + text[j:].rstrip("\n") + text[i:j] + "\n"
+
+
+def margins(given, shown):
+    """An edit to operation's conform.md: the margin its command gives, or no --margin for None, and
+    the one its coverage line shows."""
+    def edit(text, clone):
+        assert text.count(" --margin 3`") == 1 and text.count("margin 3: ") == 1
+        return text.replace(" --margin 3`", f" --margin {given}`" if given else "`").replace("margin 3: ", f"margin {shown}: ")
+    return edit
 
 
 def same_model(text, clone):
@@ -226,12 +236,21 @@ BREAKS = [
      "and a line with no bold label"),
     ("conform date form", "operation", OC, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
      "its date is YYYY-MM-DD"),
+    ("run at margin 1", "operation", OC, margins(1, 1), "its command gives a --margin of 2 or more"),
+    ("run at margin 2", "operation", OC, margins(2, 2), None),
+    ("command with no --margin", "operation", OC, margins(None, 1),
+     "its command gives a --margin of 2 or more, and Observed shows that margin: the command gives no --margin"),
+    ("margin the coverage line doesn't show", "operation", OC, margins(2, 3),
+     "its command gives a --margin of 2 or more, and Observed shows that margin: the command gives --margin 2"),
     ("spine hash", "operation", OC, sub(r"(`spec/operation/spine\.yaml`\s+`)[0-9a-f]{40}", r"\g<1>" + "d" * 40),
      "inputs give spec/operation/spine.yaml"),
     ("adapter hash", "operation", OC, sub(r"(`conformance/adapter_operation\.py`\s+`)[0-9a-f]{40}", r"\g<1>" + "e" * 40),
      "inputs give conformance/adapter_operation.py"),
     ("adapter command", "operation", "conformance/adapter_operation.cmd",
      ("conformance/adapter_operation.py", "conformance/adapter_missing.py"), "names an adapter program"),
+    ("defect that names no gap", "scope", SE, lambda text, clone: text.replace("# defect, G-0460", "# defect, G-NNNN", 1),
+     "lines starting `# defect, ` names a gap: # defect, G-NNNN"),
+    ("no conform.expected", "scope", SE, None, "conform.expected is there, as UTF-8 text, and each of its 0 lines starting `# defect, ` names a gap: [Errno 2]"),
 ]
 
 
