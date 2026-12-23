@@ -288,7 +288,7 @@ def check_decisions(root, states, rules):
     slash = re.compile(rf"- `({'|'.join(named['states'])})` / ([^:]*)")
     listed = set()
     for name in ("docs.md", "history.md"):
-        section = re.search(r"(?ms)^## \d+\. Not covered\n(.*?)^## ", read(root / "audit" / name)[0] or "")
+        section = re.search(r"(?ms)^## \d+\. Not covered\n(.*?)(?=^## |\Z)", read(root / "audit" / name)[0] or "")
         for line in (section[1] if section else "").splitlines():
             if line.startswith("- "):
                 listed |= {m.groups() for m in pair.finditer(line)}

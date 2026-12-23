@@ -31,6 +31,7 @@ SB = "spec/scope/readings/reading-b.yaml"
 SS = "spec/scope/spine.yaml"
 OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
+SH = "spec/scope/audit/history.md"
 SE = "spec/scope/conform.expected"
 OD = "spec/operation/audit/decisions.md"
 ODOCS = "spec/operation/audit/docs.md"
@@ -80,6 +81,11 @@ def margins(given, shown):
         assert text.count(" --margin 3`") == 1 and text.count("margin 3: ") == 1
         return text.replace(" --margin 3`", f" --margin {given}`" if given else "`").replace("margin 3: ", f"margin {shown}: ")
     return edit
+
+
+def not_covered_last(text, clone):
+    """history.md ending with its Not covered section, which lists a pair no answer names."""
+    return text[:text.index("\n## 5. Names that don't fit")] + "- active, act\n"
 
 
 def same_model(text, clone):
@@ -206,6 +212,8 @@ BREAKS = [
      "pairs the audit lists as not covered is named in an answer's claims settled: none, amend"),
     ("pair not covered, listed as `state` / any event", "operation", OD, in_q(3, ", `settled, amend`", ""),
      "pairs the audit lists as not covered is named in an answer's claims settled: settled, amend"),
+    ("Not covered section that ends its file", "scope", SH, not_covered_last,
+     "pairs the audit lists as not covered is named in an answer's claims settled: active, act"),
     ("no pair listed as not covered", "operation", ODOCS, ("## 3. Not covered\n", "## 3. Not reached\n"),
      "each of 0 pairs the audit lists as not covered"),
     ("rule with a condition", "scope", SS,
