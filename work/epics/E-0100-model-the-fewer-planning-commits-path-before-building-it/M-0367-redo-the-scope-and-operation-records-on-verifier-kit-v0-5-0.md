@@ -146,12 +146,19 @@ and operation records under `spec/` take the forms verifier-kit v0.5.0's
 its conform run's error lines with each divergence classified, which v0.5.0's `verify` compares
 with a fresh run: scope's at margin 3, from `conformance/margin_scope`, and operation's at margin
 1. `spec/check.py` checks the records against those forms in place of the shapes E-0100 set
-itself, keeping E-0100's rule that each pair an audit lists as not covered is named by an answer.
-It no longer runs `spine`: `verify` checks that each spine is sound and that its drawing is
-current, and no tool checks any longer that a spine departs from readings A and B only where they
-disagree or leave a case open, or that each such case has an answer. `spec/check_test.py` shows
-each of its checks failing on a record broken for it, and `spec/README.md` gives v0.5.0's
-commands and says what retires the two scripts.
+itself, keeping E-0100's rules that each pair an audit lists as not covered is named by an
+answer, that each machine's recorded run is at margin 2 or more, and that each divergence
+classified as a defect names a gap. It no longer runs `spine`: `verify` checks that each spine is
+sound and that its drawing is current. No tool checks any longer that a spine departs from
+readings A and B only where they disagree or leave a case open, or that each such case has an
+answer; that `spine draw` gives no warning; that each name an audit lists as not fitting is named
+by an answer; that the audit files have their Conflicts, Not covered and Names sections; that a
+divergence classified as a change names an ADR or a gap; that the adapter command is the one
+`conform.md` records; or that `conform.md` names the verifier-kit checkout's release and commit
+and gives a run time. A reading may cite any version of `readings/prompt.md` in this repository's
+history, and of `spine-format.md` in verifier-kit's, where it had to cite the current one.
+`spec/check_test.py` shows each of its checks failing on a record broken for it, and
+`spec/README.md` gives v0.5.0's commands and says what retires the two scripts.
 
 ## Decisions made during implementation
 
@@ -172,6 +179,25 @@ commands and says what retires the two scripts.
   both checks on both machines. A reading or spine changed later is not checked for them.
   `check.py` keeps E-0100's rule that each pair an audit lists as not covered is named by an
   answer, which E-0100's success criteria ask for: `spec/check.py`'s header.
+- `check.py` keeps E-0100's success criterion that each machine has a recorded run at margin 2 or
+  more, with each defect filed as a gap: the command in `conform.md` gives `--margin` of 2 or more,
+  `Observed` shows that margin, and each `# defect, ` line in `conform.expected` names a gap, where
+  `records.md` allows any tracker item. It drops the checks E-0100 asks for in its Scope only, that
+  `spine draw` gives no warning and that a divergence classified as a change names an ADR or a gap,
+  and those E-0100 does not ask for: that each name an audit lists as not fitting is named by an
+  answer, that the audit files have their Conflicts, Not covered and Names sections, that the
+  adapter command is the one `conform.md` records, that `conform.md` gives a run time, which
+  `records.md` leaves optional, and that it names the verifier-kit checkout's release and commit. A
+  reading's `readings/prompt.md` hash may be of any version in this repository's history, as
+  `records.md` has it, and its `spine-format.md` hash of any version in verifier-kit's, as the
+  reader may have been given an earlier release's file than the checkout's; each had to be of the
+  current file. Measured 2026-12-18, Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 at `cafe2ef`,
+  each holds of these records: the `spec/check.py` of `a9d53417a` reports `ok` for the warnings, the
+  names, the sections and the hashes of the current `prompt.md` and `spine-format.md` on both
+  machines, and operation's reading C cites those versions too; each
+  `conformance/adapter_<machine>.cmd` is the `--adapter-cmd` its `conform.md` records; both
+  `conform.md` name `v0.5.0` at the checkout's commit and give a run time; and each `# change, `
+  line in either `conform.expected` names an ADR. A record changed later is not checked for them.
 - Operation's reading C keeps its letter, though `records.md` defines readings A and B only:
   `spec/check.py`'s header.
 - `conform.md`'s eight fields come in `records.md`'s order, which `records.md` does not require,
@@ -198,21 +224,21 @@ commands and says what retires the two scripts.
   (`answers.md` Q1); scope's none/copy and closed/copy (`answers.md` Q2); operation's
   settled/record, ritual, pick, merge, rebase, recommit and push (`answers.md` Q1) — and both
   drawings. No case was sent back.
-- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-17, Python
+- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-18, Python
   3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands, from the
   repository root: `python3 -B spec/check.py scope "$VK"` and `python3 -B spec/check.py operation
   "$VK"`. Expected: every check passes. Observed: each ends `all passed`. Each check is shown to
-  fail on a broken copy by `python3 -B spec/check_test.py "$VK"`, which breaks one record at a
-  time in a throwaway clone, runs `check.py` there with git's `log.diffMerges` set to `combined`,
-  and looks for the failure text of the rule the break aims at. Expected: each break fails one
-  check, with its rule's text and for one answer only, beside the hash in `conform.md` that an
-  edit to a spine also changes, and `check.py` ends its report, exiting 1 with nothing on stderr,
-  a reading that is not UTF-8 text and an answers path too long for a file's name among them; a
-  reading that cites a chapter version only a merge made, or only a branch merged as ours holds,
-  passes, as do an answer giving twice a field outside the six, a comment line after the spine's
-  header, and a word of the adapter command too long for a file's name; and a missing spine, a
+  fail on a broken copy by `python3 -B spec/check_test.py "$VK"`, which breaks one record at a time
+  in a throwaway clone, runs `check.py` there with git's `log.diffMerges` set to `combined`, and
+  looks for the failure text of the rule the break aims at. Expected: each break fails one check,
+  with its rule's text and for one answer only, beside the hash in `conform.md` that an edit to a
+  spine also changes, and `check.py` ends its report, exiting 1 with nothing on stderr, a reading
+  that is not UTF-8 text and an answers path too long for a file's name among them; a reading that
+  cites a chapter version only a merge made, or only a branch merged as ours holds, passes, as do an
+  answer giving twice a field outside the six, a comment line after the spine's header, a word of
+  the adapter command too long for a file's name, and a run at margin 2; and a missing spine, a
   spine with no states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
-  `{kind: final}` among them, stops it. Observed: `80 breaks, 0 not caught as expected`, in 77 s.
+  `{kind: final}` among them, stops it. Observed: `91 breaks, 0 not caught as expected`, in 87 s.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
@@ -266,9 +292,19 @@ commands and says what retires the two scripts.
   that makes `spine conform` its done-check (`spec/README.md`).
   - A byte change to `spec/<machine>/spine.yaml` or `conformance/adapter_<machine>.py` fails
     `check.py`'s inputs check until a new margin 3 run makes the machine's `conform.expected`
-    and `conform.md` again and its margin is chosen again; `drawing.svg` is drawn again after a
-    change to the spine or its layout. Retires for a machine when conform passes and both files
-    are removed (`records.md`, "A conform run kept before building").
+    and `conform.md` again and its margin is chosen again. The new run's command gives
+    `--margin` of 2 or more, and each `# defect, ` line names a gap. Retires for a machine when
+    conform passes and both files are removed (`records.md`, "A conform run kept before
+    building").
+  - `drawing.svg` is drawn again after a change to the spine or to `drawing.yaml`, which
+    `verify` checks whether or not the machine has a conform record. Lasts as long as the
+    machine keeps `drawing.yaml`, without which `verify` skips the drawing.
+  - A change to a spine's rule fails `check.py` until each answer whose Cases name that cell
+    gives the new outcome, as `check.py` compares each case with the spine's rule. A spine
+    `check.py` cannot read, with variables, outputs or a state of another kind, stops it, until
+    its reader is extended (`spec/check.py`'s header). An answer names each pair the audit lists
+    as not covered as `` `state, event` `` on one line of its Claims settled. Each retires with
+    the two scripts.
   - Each `verify` plays scope at margin 3 (`conformance/margin_scope`), which takes hours.
     Retires with scope's record.
   - A change to `check.py` or to a record's text runs `check_test.py`, and a new check gets a
@@ -285,8 +321,12 @@ commands and says what retires the two scripts.
     on `main`, the clone with `check.py`.
 - aiwf's own rules, stricter than `records.md`, in `spec/check.py`'s header: a third reading,
   C; the owner's answers only in a file under `spec/<machine>/`, where `records.md` also allows
-  an issue or a commit; `conform.md`'s eight fields in `records.md`'s order; and each pair an
-  audit lists as not covered named by an answer, which `records.md` has no form for.
+  an issue or a commit; in a section of `decisions.md`, only bullets that start with a bold
+  label, and in `conform.md`, whose one section is its run, the eight fields only, in
+  `records.md`'s order, where `records.md` leaves what is not a field as free text; each pair an
+  audit lists as not covered named by an answer, which `records.md` has no form for; a recorded
+  run at margin 2 or more; and each defect naming a gap, where `records.md` allows any tracker
+  item.
 - Not pinned:
   - Two conditions within checks: that an audit has claim rows, in the check that each claim is
     settled, and that `decisions.md` has sections, in the check of its headings. Each fails only
