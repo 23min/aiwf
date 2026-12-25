@@ -146,9 +146,10 @@ and operation records under `spec/` take the forms verifier-kit v0.5.0's
 its conform run's error lines with each divergence classified, which v0.5.0's `verify` compares
 with a fresh run: scope's at margin 3, from `conformance/margin_scope`, and operation's at margin
 1. `spec/check.py` checks the records against those forms in place of the shapes E-0100 set
-itself, keeping E-0100's rules that each pair an audit lists as not covered is named by an
-answer, that each machine's recorded run is at margin 2 or more, and that each divergence
-classified as a defect names a gap. It no longer runs `spine`: `verify` checks that each spine is
+itself, keeping E-0100's rules that every case an audit leaves uncovered has an answer, which it
+checks as some answer deciding each case the spine decides, that each machine's recorded run is
+at margin 2 or more, and that each divergence classified as a defect names a gap. An audit's Not
+covered section is no longer read. It no longer runs `spine`: `verify` checks that each spine is
 sound and that its drawing is current. No tool checks any longer that a spine departs from
 readings A and B only where they disagree or leave a case open, or that each such case has an
 answer; that `spine draw` gives no warning; that each name an audit lists as not fitting is named
@@ -177,8 +178,17 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
   not read. Measured 2026-12-17, Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 at `cafe2ef`: the
   `spec/check.py` of `a9d53417a`, run on these records in a throwaway clone, reports `ok` for
   both checks on both machines. A reading or spine changed later is not checked for them.
-  `check.py` keeps E-0100's rule that each pair an audit lists as not covered is named by an
-  answer, which E-0100's success criteria ask for: `spec/check.py`'s header.
+- `check.py` checks E-0100's success criterion that every uncovered case an audit raised has an
+  answer as some answer's Cases deciding each case the spine decides. It reads the spine and the
+  Cases, whose forms `records.md` fixes for a program, and not the audits' Not covered sections,
+  which verifier-kit's prompts leave as free text: a pattern that picks pairs out of prose reads one
+  wherever a state's name, a comma and an event's name stand together, whether or not the bullet
+  lists that pair. The rule is stricter than verifier-kit, whose guide lets the spine take a case
+  from reading A that no answer decides, and both machines meet it. An uncovered case outside the
+  spine's states and events, such as operation's `copied` with reads on `main`, is checked by no
+  tool. A fixed form for the Not covered bullets would keep the audit's own list, but each audit
+  would be rewritten into it by hand, as verifier-kit's prompts do not write one: `spec/check.py`'s
+  header.
 - `check.py` keeps E-0100's success criterion that each machine has a recorded run at margin 2 or
   more, with each defect filed as a gap: the command in `conform.md` gives `--margin` of 2 or more,
   `Observed` shows that margin, and each `# defect, ` line in `conform.expected` names a gap, where
@@ -224,7 +234,7 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
   (`answers.md` Q1); scope's none/copy and closed/copy (`answers.md` Q2); operation's
   settled/record, ritual, pick, merge, rebase, recommit and push (`answers.md` Q1) — and both
   drawings. No case was sent back.
-- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-18, Python
+- **M-0367/AC-1, the records in v0.5.0's forms and `spec/check.py` over them.** 2026-12-24, Python
   3.12.3, git 2.51.1, verifier-kit v0.5.0 checked out at `cafe2ef` as `$VK`. Commands, from the
   repository root: `python3 -B spec/check.py scope "$VK"` and `python3 -B spec/check.py operation
   "$VK"`. Expected: every check passes. Observed: each ends `all passed`. Each check is shown to
@@ -238,7 +248,7 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
   answer giving twice a field outside the six, a comment line after the spine's header, a word of
   the adapter command too long for a file's name, and a run at margin 2; and a missing spine, a
   spine with no states, a rule with a condition, `vars:`, or a state line `check.py` cannot read,
-  `{kind: final}` among them, stops it. Observed: `91 breaks, 0 not caught as expected`, in 87 s.
+  `{kind: final}` among them, stops it. Observed: `85 breaks, 0 not caught as expected`, in 89 s.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
   by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
@@ -300,11 +310,11 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
     `verify` checks whether or not the machine has a conform record. Lasts as long as the
     machine keeps `drawing.yaml`, without which `verify` skips the drawing.
   - A change to a spine's rule fails `check.py` until each answer whose Cases name that cell
-    gives the new outcome, as `check.py` compares each case with the spine's rule. A spine
-    `check.py` cannot read, with variables, outputs or a state of another kind, stops it, until
-    its reader is extended (`spec/check.py`'s header). An answer names each pair the audit lists
-    as not covered as `` `state, event` `` on one line of its Claims settled. Each retires with
-    the two scripts.
+    gives the new outcome, and a new state or event fails it until some answer's Cases decide
+    each of its cells, as `check.py` compares each case with the spine's rule and looks for each
+    rule among the cases. A spine `check.py` cannot read, with variables, outputs or a state of
+    another kind, stops it, until its reader is extended (`spec/check.py`'s header). Each
+    retires with the two scripts.
   - Each `verify` plays scope at margin 3 (`conformance/margin_scope`), which takes hours.
     Retires with scope's record.
   - A change to `check.py` or to a record's text runs `check_test.py`, and a new check gets a
@@ -323,10 +333,10 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
   C; the owner's answers only in a file under `spec/<machine>/`, where `records.md` also allows
   an issue or a commit; in a section of `decisions.md`, only bullets that start with a bold
   label, and in `conform.md`, whose one section is its run, the eight fields only, in
-  `records.md`'s order, where `records.md` leaves what is not a field as free text; each pair an
-  audit lists as not covered named by an answer, which `records.md` has no form for; a recorded
-  run at margin 2 or more; and each defect naming a gap, where `records.md` allows any tracker
-  item.
+  `records.md`'s order, where `records.md` leaves what is not a field as free text; each case the
+  spine decides decided by some answer, where verifier-kit's guide lets the spine take a case
+  from reading A; a recorded run at margin 2 or more; and each defect naming a gap, where
+  `records.md` allows any tracker item.
 - Not pinned:
   - Two conditions within checks: that an audit has claim rows, in the check that each claim is
     settled, and that `decisions.md` has sections, in the check of its headings. Each fails only
@@ -368,6 +378,3 @@ history, and of `spine-format.md` in verifier-kit's, where it had to cite the cu
     reading whose file name is not UTF-8, which `report` cannot print under a locale such as
     `en_US.UTF-8`, though under `C.UTF-8` it fails the readings' checks. Each needs an id no
     record could mean or a fault in the machine rather than in a record.
-  - Reading a not-covered pair that an answer's claims settled splits across two lines: the
-    check reports the pair as not named, and wrapping the answer so the pair sits on one line
-    clears it. It fails rather than passing a pair no answer names.
