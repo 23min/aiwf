@@ -31,10 +31,7 @@ SB = "spec/scope/readings/reading-b.yaml"
 SS = "spec/scope/spine.yaml"
 OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
-SH = "spec/scope/audit/history.md"
 SE = "spec/scope/conform.expected"
-OD = "spec/operation/audit/decisions.md"
-ODOCS = "spec/operation/audit/docs.md"
 OC = "spec/operation/conform.md"
 # Replaced by the hash of an operation chapter.md that make_clone commits: only on another branch; only
 # before the last commit of a branch HEAD merged keeping its own files, as `git merge -s ours` does; and
@@ -81,11 +78,6 @@ def margins(given, shown):
         assert text.count(" --margin 3`") == 1 and text.count("margin 3: ") == 1
         return text.replace(" --margin 3`", f" --margin {given}`" if given else "`").replace("margin 3: ", f"margin {shown}: ")
     return edit
-
-
-def not_covered_last(text, clone):
-    """history.md ending with its Not covered section, which lists a pair no answer names."""
-    return text[:text.index("\n## 5. Names that don't fit")] + "- active, act\n"
 
 
 def same_model(text, clone):
@@ -143,11 +135,11 @@ BREAKS = [
     ("heading with no title", "scope", SD, in_q(5, "## Q5. `paused`, then `close`\n", "## Q5.\n"),
      "each number once: Q5."),
     ("missing field", "scope", SD, in_q(5, "- **Reason:**", "- **Why:**"), "Q5 has no Reason"),
-    ("no cases", "scope", SD, in_q(5, "- **Cases:**", "- **Effects:**"), "Q5 has no Cases"),
+    ("no cases", "scope", SD, in_q(13, "- **Cases:**", "- **Effects:**"), "Q13 has no Cases"),
     ("no sources", "scope", SD, in_q(5, "- **Sources this makes wrong:**", "- **Sources:**"),
      "Q5 has no Sources this makes wrong"),
-    ("field given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Cases:** none\n- **Cases:**\n"),
-     "Q1 gives Cases twice"),
+    ("field given twice", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n- **Cases:** none\n"),
+     "Q13 gives Cases twice"),
     ("field of its own given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Note:** a.\n- **Note:** b.\n- **Cases:**\n"),
      None),
     ("bullet with no bold label", "scope", SD, in_q(5, "\n- **Cases:**", "\n- a note\n- **Cases:**"),
@@ -164,8 +156,8 @@ BREAKS = [
      "Q5's date is not YYYY-MM-DD"),
     ("case the spine decides otherwise", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: to active\n"),
      "Q1: ended/rebase: to active: the spine decides"),
-    ("case with an unknown event", "scope", SD, in_q(5, "  - paused/close: to closed\n", "  - paused/shut: to closed\n"),
-     "Q5: paused/shut: to closed: the spine decides paused/shut as None"),
+    ("case with an unknown event", "scope", SD, in_q(11, "  - closed/authorize: reject\n", "  - closed/shut: reject\n"),
+     "Q11: closed/shut: reject: the spine decides closed/shut as None"),
     ("case with text after its outcome", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: stay, mostly\n"),
      "Q1: ended/rebase: stay, mostly: the spine decides"),
     ("case with a value", "scope", SD, ("  - none/act: reject\n", "  - none/act role=agent: reject\n"),
@@ -178,11 +170,11 @@ BREAKS = [
      "Q13's cases are neither none nor a nested list"),
     ("none with a list after it", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n  - closed/act: reject\n"),
      "Q13's cases are neither none nor a nested list"),
-    ("cases with text before the list", "scope", SD, in_q(1, "- **Cases:**\n", "- **Cases:** as follows\n"),
-     "Q1's cases are neither none nor a nested list"),
+    ("cases with text before the list", "scope", SD, in_q(11, "- **Cases:**\n", "- **Cases:** as follows\n"),
+     "Q11's cases are neither none nor a nested list"),
     ("cases with a line that is no item", "scope", SD,
-     in_q(21, "  - none/rebase: stay\n", "  - none/rebase: stay\n  and so on\n"),
-     "Q21's cases are neither none nor a nested list"),
+     in_q(11, "  - closed/authorize: reject\n", "  - closed/authorize: reject\n  and so on\n"),
+     "Q11's cases are neither none nor a nested list"),
     ("sources neither none nor a list", "scope", SD,
      in_q(21, "- **Sources this makes wrong:** none", "- **Sources this makes wrong:** nothing"),
      "Q21's sources are neither none nor a nested list"),
@@ -210,20 +202,8 @@ BREAKS = [
     ("claim left unsettled", "scope", SD,
      ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89 (for the machine)."),
      "claims is settled by an answer: C90"),
-    ("pair not covered that no answer names", "scope", SD, in_q(9, "§4, `closed, close`.", "§4."),
-     "pairs the audit lists as not covered is named in an answer's claims settled: closed, close"),
-    ("pair not covered, listed as `state` / events", "operation", OD, in_q(7, "`none, amend`, ", ""),
-     "pairs the audit lists as not covered is named in an answer's claims settled: none, amend"),
-    ("pair not covered, listed as `state` / any event", "operation", OD, in_q(3, ", `settled, amend`", ""),
-     "pairs the audit lists as not covered is named in an answer's claims settled: settled, amend"),
-    ("pair not covered, listed in backticks", "scope", SD, in_q(4, "; `docs.md` §3,\n  `paused, authorize`.", "."),
-     "pairs the audit lists as not covered is named in an answer's claims settled: paused, authorize"),
-    ("pair not covered, named without backticks", "scope", SD, in_q(9, "§4, `closed, close`.", "§4, closed, close."),
-     "pairs the audit lists as not covered is named in an answer's claims settled: closed, close"),
-    ("Not covered section that ends its file", "scope", SH, not_covered_last,
-     "pairs the audit lists as not covered is named in an answer's claims settled: active, act"),
-    ("no pair listed as not covered", "operation", ODOCS, ("## 3. Not covered\n", "## 3. Not reached\n"),
-     "each of 0 pairs the audit lists as not covered"),
+    ("case of the spine no answer decides", "scope", SD, in_q(10, "  - none/close: to closed\n", ""),
+     "some answer decides each of the spine's 50 cases: none/close"),
     ("rule with a condition", "scope", SS,
      ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
     ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),
