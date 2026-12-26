@@ -374,11 +374,11 @@ last question settles every claim no other question raises.
   epic that builds ADR-0056 corrects it (M-0364, §Deferrals), with every passage of the docs and
   skills that names a scope by its opening commit's SHA, or gives `aiwf-authorized-by` or
   `aiwf-scope-ends` a SHA's shape.
-  ADR-0056 names the provenance model's (§Consequences, "What changes"). This search finds them
-  and the others, leaving out the ADRs and the dated records under `docs/research`,
+  ADR-0056 names the provenance model's sections (§Consequences, "What changes"). This search finds
+  them and the others, leaving out the ADRs and the dated records under `docs/research`,
   `docs/archive` and `docs/audits`, which are not corrected. On `main` on 2026-11-22 it found 50
-  lines in nine files, and every one was such a passage; a search cannot be shown complete, so
-  the build epic runs it again and reads what it finds:
+  lines in nine files, and every one was such a passage; a search cannot be shown complete, so the
+  build epic runs it again and reads what it finds:
 
   ```sh
   LC_ALL=C git grep -n -i -E \
