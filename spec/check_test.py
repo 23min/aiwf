@@ -253,6 +253,9 @@ def make_clone(tmp):
 
 
 def main(vk):
+    # A git hook, alias or `rebase -x` sets GIT_DIR, with which every git call here would act on the real repository.
+    for name in git("rev-parse", "--local-env-vars", cwd=".").split():
+        os.environ.pop(name, None)
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         clone, chapters = make_clone(tmp)
