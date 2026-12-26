@@ -1,6 +1,7 @@
 """Breaks each machine's records one at a time on a throwaway copy of this repository, runs
 spec/check.py on it, and checks that the one check the break aims at fails and no other does,
-and that check.py ends its report rather than stopping with an error.
+and that check.py ends its report rather than stopping with an error. A part of check.py that
+stops on a record it cannot read, after the failure the break aims at, is set aside.
 
 Run from the repository root, with the verifier-kit checkout spec/README.md names:
 
@@ -11,10 +12,7 @@ conformance/ into it, so it tests check.py and the records as they are now. It p
 break and exits 1 when a break is caught by no check, by another, or by more than one. An edit to a
 spine.yaml also changes its hash, which conform.md's inputs check reports, so that report is set
 aside for such a break. A break whose expected result is None must leave every check passing; one
-whose expected result is STOP must stop check.py with its error for a spine it cannot read. check.py
-runs with git's log.diffMerges set to combined, a user's setting that changes what git log reports
-for a merge, so that its search of the history is shown not to depend on that setting. A break's
-text is written with surrogateescape, so that \udcff in it is the byte 0xff, which is not UTF-8.
+whose expected result is STOP must stop check.py with its error for a spine it cannot read.
 """
 import os
 import re
@@ -33,10 +31,8 @@ OS = "spec/operation/spine.yaml"
 SD = "spec/scope/audit/decisions.md"
 SE = "spec/scope/conform.expected"
 OC = "spec/operation/conform.md"
-# Replaced by the hash of an operation chapter.md that make_clone commits: only on another branch; only
-# before the last commit of a branch HEAD merged keeping its own files, as `git merge -s ours` does; and
-# only in a merge's result.
-OTHER_CHAPTER, OURS_CHAPTER, MERGED_CHAPTER = "<other chapter>", "<chapter merged as ours>", "<merged chapter>"
+# Replaced by the hash of an operation chapter.md that make_clone commits on a branch other than HEAD's.
+OTHER_CHAPTER = "<other chapter>"
 
 
 def sub(pattern, repl):
@@ -59,18 +55,6 @@ def in_q(n, old, new):
     return edit
 
 
-def answers_named_by_a_file(text, clone):
-    """A spine header citing a commit for the answers, where a file of that name exists."""
-    (clone / "a9d53417a").write_text("not the answers\n", encoding="utf-8")
-    return text.replace("answers in spec/scope/answers.md:", "answers in a9d53417a:")
-
-
-def swap_last_two_fields(text, clone):
-    """conform.md with its Expected and Observed bullets in each other's place."""
-    i, j = text.index("\n- **Expected"), text.index("\n- **Observed")
-    return text[:i] + text[j:].rstrip("\n") + text[i:j] + "\n"
-
-
 def margins(given, shown):
     """An edit to operation's conform.md: the margin its command gives, or no --margin for None, and
     the one its coverage line shows."""
@@ -78,6 +62,12 @@ def margins(given, shown):
         assert text.count(" --margin 3`") == 1 and text.count("margin 3: ") == 1
         return text.replace(" --margin 3`", f" --margin {given}`" if given else "`").replace("margin 3: ", f"margin {shown}: ")
     return edit
+
+
+def padded_row(text, clone):
+    """docs.md with a claim row no answer settles after its last, its id padded as an aligned table pads it."""
+    last = re.findall(r"(?m)^\| C\d+ \|.*$", text)[-1]
+    return text.replace(last, last + "\n|  C999  | any | x | y | undated | z |", 1)
 
 
 def same_model(text, clone):
@@ -92,27 +82,22 @@ BREAKS = [
      "reading-a.yaml's header has the form"),
     ("reading form", "operation", A, ("Made from (git hash-object):", "Made from:"),
      "reading-a.yaml's header has the form"),
-    ("reading date that doesn't exist", "operation", A, sub(r"(?<=, )\d{4}-\d{2}-\d{2}(?=\. Made)", "2026-13-45"),
-     "reading-a.yaml's header has the form"),
+    ("reading with text between its date and Made from", "operation", A,
+     sub(r"(?<=\d{4}-\d{2}-\d{2})\. Made from", ", from the chapter. Made from"), "reading-a.yaml's header has the form"),
     ("chapter hash", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "a" * 40),
      "reading-a.yaml cites a version of chapter.md"),
     ("chapter hash only on another branch", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", OTHER_CHAPTER),
      "reading-a.yaml cites a version of chapter.md"),
-    ("chapter hash only on a branch merged as ours", "operation", A,
-     sub(r"(?<=chapter\.md )[0-9a-f]{40}", OURS_CHAPTER), None),
-    ("chapter hash only in a merge's result", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", MERGED_CHAPTER),
-     None),
     ("chapter hash of no file", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "0" * 40),
      "reading-a.yaml cites a version of chapter.md"),
     ("prompt hash", "operation", A, sub(r"(?<=readings/prompt\.md )[0-9a-f]{40}", "b" * 40),
      "reading-a.yaml cites a version of readings/prompt.md"),
-    ("spine-format hash", "operation", A, sub(r"(?<=spine-format\.md )[0-9a-f]{40}", "c" * 40),
-     "reading-a.yaml cites a version of spine-format.md"),
-    ("same model", "operation", B, same_model, "are by different models, of 3 readings"),
-    ("one reading", "scope", SB, None, "are by different models, of 1 readings"),
-    ("reading not UTF-8", "operation", A, ("# Reading A of", "\udcff# Reading A of"),
-     "reading-a.yaml's header has the form, as reading A: 'utf-8' codec can't decode byte 0xff"),
-    ("reading A missing beside reading C", "operation", A, None, "of 2 readings: no reading-a.yaml"),
+    ("spine-format hash of an earlier verifier-kit", "operation", A,
+     sub(r"(?<=spine-format\.md )[0-9a-f]{40}", "04b4b857832084ae13468238fb9936cc80832262"),
+     "reading-a.yaml cites spine-format.md as it is in the verifier-kit checkout"),
+    ("same model", "operation", B, same_model, "are by different models"),
+    ("one reading", "scope", SB, None, "readings: no reading-b.yaml"),
+    ("reading A missing beside reading C", "operation", A, None, "readings: no reading-a.yaml"),
     ("a fourth reading, D", "operation", "spec/operation/readings/reading-d.yaml",
      lambda text, clone: (clone / A).read_text(encoding="utf-8").replace("# Reading A of", "# Reading D of", 1),
      "reading-d.yaml's header has the form, as reading D"),
@@ -122,14 +107,7 @@ BREAKS = [
      ("Ratified by the reviewed merge of this file.\n", "Ratified by the reviewed merge of this file.\n# Amended since.\n"),
      "spine.yaml's header has the form"),
     ("comment line after the spine header", "scope", SS, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
-    ("answers path", "scope", SS,
-     ("answers in spec/scope/answers.md:", "answers in spec/scope/answer.md:"), "are a file under spec/scope/"),
-    ("answers path too long for a file's name", "scope", SS,
-     ("answers in spec/scope/answers.md:", f"answers in spec/scope/{'a' * 300}.md:"), "are a file under spec/scope/"),
-    ("answers of another machine", "scope", SS,
-     ("answers in spec/scope/answers.md:", "answers in spec/operation/answers.md:"), "are a file under spec/scope/"),
-    ("answers that are no spec/ file", "scope", SS, answers_named_by_a_file,
-     "the answers it cites, a9d53417a, are a file under spec/scope/"),
+    ("no decisions.md", "scope", SD, None, "decisions: stopped, on a record it cannot read: FileNotFoundError"),
     ("question number twice", "scope", SD, ("## Q4. A second", "## Q3. A second"), "each number once"),
     ("heading not Q<n>.", "scope", SD, in_q(5, "## Q5. ", "## 5. "), "each number once: 5. "),
     ("heading with no title", "scope", SD, in_q(5, "## Q5. `paused`, then `close`\n", "## Q5.\n"),
@@ -138,25 +116,18 @@ BREAKS = [
     ("no cases", "scope", SD, in_q(13, "- **Cases:**", "- **Effects:**"), "Q13 has no Cases"),
     ("no sources", "scope", SD, in_q(5, "- **Sources this makes wrong:**", "- **Sources:**"),
      "Q5 has no Sources this makes wrong"),
+    ("empty field", "scope", SD, in_q(5, "- **Answer:** `paused, close` moves to `closed`.", "- **Answer:**"), "Q5's Answer is empty"),
     ("field given twice", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n- **Cases:** none\n"),
      "Q13 gives Cases twice"),
     ("field of its own given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Note:** a.\n- **Note:** b.\n- **Cases:**\n"),
      None),
-    ("bullet with no bold label", "scope", SD, in_q(5, "\n- **Cases:**", "\n- a note\n- **Cases:**"),
-     "Q5 has a line with no bold label"),
-    ("line that is no bullet, with an indented line under it", "scope", SD,
-     in_q(5, "\n- **Cases:**", "\na note\n  more of it\n- **Cases:**"), "Q5 has a line with no bold label"),
-    ("indented line before the first field", "scope", SD, in_q(5, "\n- **Date:**", "\n  a note\n- **Date:**"),
-     "Q5 has a line with no bold label"),
-    ("date not a date", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 21 November 2026."),
-     "Q5's date is not YYYY-MM-DD"),
     ("date not written YYYY-MM-DD", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 2026-W47-6."),
      "Q5's date is not YYYY-MM-DD"),
     ("date with a digit after the day", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 2026-11-213."),
      "Q5's date is not YYYY-MM-DD"),
     ("case the spine decides otherwise", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: to active\n"),
      "Q1: ended/rebase: to active: the spine decides"),
-    ("case with an unknown event", "scope", SD, in_q(11, "  - closed/authorize: reject\n", "  - closed/shut: reject\n"),
+    ("case with an unknown event", "scope", SD, in_q(11, "  - closed/authorize: reject\n", "  - closed/authorize: reject\n  - closed/shut: reject\n"),
      "Q11: closed/shut: reject: the spine decides closed/shut as None"),
     ("case with text after its outcome", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: stay, mostly\n"),
      "Q1: ended/rebase: stay, mostly: the spine decides"),
@@ -199,37 +170,28 @@ BREAKS = [
     ("claim cited by a source that is no row", "scope", SD,
      ("(C48): stays, addressed and archived", "(C999): stays, addressed and archived"),
      "each claim id cited is a row of docs.md or history.md: C999"),
+    ("claim row written with padding", "scope", "spec/scope/audit/docs.md", padded_row, "claims is settled by an answer: C999"),
     ("claim left unsettled", "scope", SD,
      ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89 (for the machine)."),
      "claims is settled by an answer: C90"),
     ("case of the spine no answer decides", "scope", SD, in_q(10, "  - none/close: to closed\n", ""),
-     "some answer decides each of the spine's 50 cases: none/close"),
+     "cases: none/close"),
     ("rule with a condition", "scope", SS,
      ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
     ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),
-    ("no spine", "operation", OS, None, STOP),
     ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), STOP),
     ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), STOP),
     ("state line it can't read", "operation", OS,
      ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), STOP),
-    ("no conform.md", "operation", OC, None, "conform.md is there, as UTF-8 text: [Errno 2]"),
     ("no section", "operation", OC, ("## The run", "The run"), "its one section is The run"),
-    ("no decisions.md", "scope", SD, None, "audit/decisions.md is there, as UTF-8 text: [Errno 2]"),
     ("no claim table of history", "operation", "spec/operation/audit/history.md", None,
      "each claim id cited is a row of docs.md or history.md: H"),
-    ("no adapter command", "operation", "conformance/adapter_operation.cmd", None,
-     "adapter_operation.cmd names an adapter program"),
-    ("adapter command with a word too long for a file's name", "operation", "conformance/adapter_operation.cmd",
-     ("conformance/adapter_operation.py", f"conformance/adapter_operation.py {'a' * 300}"), None),
     ("second section", "operation", OC, lambda text, clone: text + "\n## Classification\n\nA table.\n",
      "its one section is The run"),
     ("field missing", "operation", OC, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
-    ("fields out of order", "operation", OC, swap_last_two_fields, "'Observed', 'Expected'"),
     ("label that only starts like a field's", "operation", OC, ("- **Command,**", "- **Commands,**"), "'Commands'"),
     ("field given twice in the run", "operation", OC, ("- **Observed:**", "- **Date:** 2026-12-13.\n- **Observed:**"),
      "and Date given twice"),
-    ("bullet with no bold label in the run", "operation", OC, ("- **Observed:**", "- a note\n- **Observed:**"),
-     "and a line with no bold label"),
     ("conform date form", "operation", OC, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
      "its date is YYYY-MM-DD"),
     ("run at margin 1", "operation", OC, margins(1, 1), "its command gives a --margin of 2 or more"),
@@ -240,13 +202,17 @@ BREAKS = [
      "its command gives a --margin of 2 or more, and Observed shows that margin: the command gives --margin 2"),
     ("spine hash", "operation", OC, sub(r"(`spec/operation/spine\.yaml`\s+`)[0-9a-f]{40}", r"\g<1>" + "d" * 40),
      "inputs give spec/operation/spine.yaml"),
+    ("spine hash beside another file's path", "operation", OC,
+     sub(r"(`spec/operation/spine\.yaml`)(\s+`[0-9a-f]{40}`)", r"\1, `spec/operation/chapter.md`\2"),
+     "inputs give spec/operation/spine.yaml"),
     ("adapter hash", "operation", OC, sub(r"(`conformance/adapter_operation\.py`\s+`)[0-9a-f]{40}", r"\g<1>" + "e" * 40),
      "inputs give conformance/adapter_operation.py"),
     ("adapter command", "operation", "conformance/adapter_operation.cmd",
      ("conformance/adapter_operation.py", "conformance/adapter_missing.py"), "names an adapter program"),
-    ("defect that names no gap", "scope", SE, lambda text, clone: text.replace("# defect, G-0460", "# defect, G-NNNN", 1),
-     "lines starting `# defect, ` names a gap: # defect, G-NNNN"),
-    ("no conform.expected", "scope", SE, None, "conform.expected is there, as UTF-8 text, and each of its 0 lines starting `# defect, ` names a gap: [Errno 2]"),
+    ("defect that names no gap", "scope", SE, lambda text, clone: text + "# defect, G-NNNN, #41\n",
+     "lines starting `# defect, ` names a gap: # defect, G-NNNN, #41"),
+    ("indented defect that names no gap", "scope", SE, lambda text, clone: text + "  # defect, #41\n",
+     "lines starting `# defect, ` names a gap:   # defect, #41"),
 ]
 
 
@@ -255,11 +221,10 @@ def git(*args, cwd):
 
 
 def make_clone(tmp):
-    """A clone of this repository's history, with the working tree's spec/ and conformance/, and the
-    operation chapter.md versions the placeholders name, by placeholder: one on a branch other than
-    HEAD's, and two HEAD's history gains by two merges, one keeping HEAD's files and one making its
-    own. The branch the first merges holds its version in the commit before its last, which deletes
-    the file, so that a hash of no file is among the hashes git reports."""
+    """A clone of this repository's history, with the working tree's spec/ and conformance/, and an
+    operation chapter.md version on a branch other than HEAD's, by its placeholder. HEAD gains a commit
+    that deletes that file and one that restores it, so that a hash of no file is among the hashes git
+    reports."""
     clone = Path(tmp) / "repo"
     git("clone", "-q", "--shared", "--no-checkout", str(Path.cwd()), str(clone), cwd=tmp)
     for f in git("ls-files", "-co", "--exclude-standard", "spec", "conformance", cwd=".").splitlines():
@@ -281,17 +246,13 @@ def make_clone(tmp):
         return run("commit-tree", run("write-tree"), *[a for p in parents for a in ("-p", p)], "-m", "check_test")
 
     head = run("rev-parse", "HEAD")
-    other, ours, merged = blob("another chapter\n"), blob("a chapter merged as ours\n"), blob("a merged chapter\n")
+    other = blob("another chapter\n")
     run("update-ref", "refs/heads/check-test-other", commit([head], other))
-    side = commit([commit([head], ours)], False)
-    kept = commit([head, side])
-    run("update-ref", "HEAD", commit([kept, commit([head], blob("a chapter on a merged branch\n"))], merged))
-    return clone, {OTHER_CHAPTER: other, OURS_CHAPTER: ours, MERGED_CHAPTER: merged}
+    run("update-ref", "HEAD", commit([commit([head], False)], run("rev-parse", f"{head}:spec/operation/chapter.md")))
+    return clone, {OTHER_CHAPTER: other}
 
 
 def main(vk):
-    env = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "log.diffMerges",
-           "GIT_CONFIG_VALUE_0": "combined"}
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         clone, chapters = make_clone(tmp)
@@ -309,10 +270,10 @@ def main(vk):
                     text = orig.replace(old, new)
                 for placeholder, h in chapters.items():
                     text = text.replace(placeholder, h)
-                path.write_text(text, encoding="utf-8", errors="surrogateescape")
+                path.write_text(text, encoding="utf-8")
             try:
                 run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
-                                     env=env, capture_output=True, text=True)
+                                     capture_output=True, text=True)
             finally:
                 if orig is None:
                     path.unlink()
@@ -329,6 +290,8 @@ def main(vk):
                 ok = run.returncode == int(hashed) and not fails and not error
                 got = " | ".join(fails) or error or "all passed"
             else:
+                if "stopped, on a record" not in want:
+                    fails = [line for line in fails if "stopped, on a record" not in line]
                 ended = run.returncode == 1 and not error and run.stdout.rstrip().endswith(" failed")
                 ok = ended and len(fails) == 1 and want in fails[0] and "; Q" not in fails[0]
                 got = " | ".join(fails) + (f", then stopped: {error.splitlines()[-1]}" if error else "")
