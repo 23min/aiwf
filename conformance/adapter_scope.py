@@ -71,7 +71,9 @@ def _env():
     RUNS.mkdir(parents=True, exist_ok=True)
     empty = RUNS / "gitconfig"
     empty.touch()
-    env = dict(os.environ)
+    # A git hook, alias or `rebase -x` sets GIT_DIR, with which git and aiwf would act on the repository it names.
+    local = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True).stdout.split()
+    env = {k: v for k, v in os.environ.items() if k not in local}
     env.update(GIT_CONFIG_GLOBAL=str(empty), GIT_CONFIG_NOSYSTEM="1")
     return env
 
