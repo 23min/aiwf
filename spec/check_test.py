@@ -10,9 +10,9 @@ Run from the repository root, with the verifier-kit checkout spec/README.md name
 It clones this repository's history into a temporary folder and copies the working tree's spec/ and
 conformance/ into it, so it tests check.py and the records as they are now. It prints one line per
 break and exits 1 when a break is caught by no check, by another, or by more than one. An edit to a
-spine.yaml also changes its hash, which conform.md's inputs check reports, so that report is set
-aside for such a break. A break whose expected result is None must leave every check passing; one
-whose expected result is STOP must stop check.py with its error for a spine it cannot read.
+spine.yaml also changes its hash, so for such a break conform.md's inputs check must report it too,
+though a part before it has stopped. A break whose expected result is None must leave every other
+check passing.
 """
 import os
 import re
@@ -22,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-STOP = "STOP"
+UNREADABLE = "decisions: stopped, on a record it cannot read: ValueError: spec/"
 A = "spec/operation/readings/reading-a.yaml"
 B = "spec/operation/readings/reading-b.yaml"
 SB = "spec/scope/readings/reading-b.yaml"
@@ -106,6 +106,8 @@ BREAKS = [
     ("spine header with a line after its last sentence", "scope", SS,
      ("Ratified by the reviewed merge of this file.\n", "Ratified by the reviewed merge of this file.\n# Amended since.\n"),
      "spine.yaml's header has the form"),
+    ("spine header's answers with no path from the root", "scope", SS, ("answers in spec/scope/answers.md", "answers in answers.md"),
+     "spine.yaml's header has the form"),
     ("comment line after the spine header", "scope", SS, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
     ("no decisions.md", "scope", SD, None, "decisions: stopped, on a record it cannot read: FileNotFoundError"),
     ("question number twice", "scope", SD, ("## Q4. A second", "## Q3. A second"), "each number once"),
@@ -177,12 +179,12 @@ BREAKS = [
     ("case of the spine no answer decides", "scope", SD, in_q(10, "  - none/close: to closed\n", ""),
      "cases: none/close"),
     ("rule with a condition", "scope", SS,
-     ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), STOP),
-    ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), STOP),
-    ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), STOP),
-    ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), STOP),
+     ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), UNREADABLE),
+    ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), UNREADABLE),
+    ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), UNREADABLE),
+    ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), UNREADABLE),
     ("state line it can't read", "operation", OS,
-     ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), STOP),
+     ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), UNREADABLE),
     ("no section", "operation", OC, ("## The run", "The run"), "its one section is The run"),
     ("no claim table of history", "operation", "spec/operation/audit/history.md", None,
      "each claim id cited is a row of docs.md or history.md: H"),
@@ -283,14 +285,11 @@ def main(vk):
                 else:
                     path.write_text(orig, encoding="utf-8")
             fails = [line for line in run.stdout.splitlines() if line.startswith("FAIL")]
-            hashed = f.endswith("spine.yaml")
-            fails = [line for line in fails if not (hashed and f"inputs give {f}" in line)]
+            hashed = [line for line in fails if f.endswith("spine.yaml") and f"inputs give {f}" in line]
+            fails = [line for line in fails if line not in hashed]
             error = run.stderr.strip()
-            if want is STOP:
-                ok = run.returncode == 1 and "cannot read" in error
-                got = error or " | ".join(fails) or "no check failed"
-            elif want is None:
-                ok = run.returncode == int(hashed) and not fails and not error
+            if want is None:
+                ok = run.returncode == len(hashed) and not fails and not error
                 got = " | ".join(fails) or error or "all passed"
             else:
                 if "stopped, on a record" not in want:
@@ -299,6 +298,7 @@ def main(vk):
                 ok = ended and len(fails) == 1 and want in fails[0] and "; Q" not in fails[0]
                 got = " | ".join(fails) + (f", then stopped: {error.splitlines()[-1]}" if error else "")
                 got = got or "no check failed"
+            ok = ok and len(hashed) == f.endswith("spine.yaml")
             bad += not ok
             print(("ok   " if ok else "FAIL ") + f"{name}: {got[:300]}")
     print(f"{len(BREAKS)} breaks, {bad} not caught as expected")

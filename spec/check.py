@@ -36,7 +36,7 @@ and conform.expected against a conform run.
              bold label are the eight fields, each once, the date as YYYY-MM-DD, with the git
              hash-object of spine.yaml and of the adapter's program, as they are in the working
              tree, among the inputs. Its command gives `--margin <n>`, n 2
-             or more, and Observed has `margin <n>`, as conform's coverage line gives it; and each
+             or more, and Observed has `margin <n>:`, as conform's coverage line gives it; and each
              line of conform.expected that starts `# defect, `, after any leading spaces, as verify
              reads it, names a gap, `G-` and its number, where records.md allows any tracker item.
              records.md asks neither: these are E-0100's rules that each machine has a recorded run
@@ -44,13 +44,14 @@ and conform.expected against a conform run.
 
 A record too broken to read, such as a file that is missing or not UTF-8 text, stops the checks
 of its part, readings, spine, decisions, conform or conform.expected, and that part reports
-Python's error as a failed check; the other parts still run. history.md is read only where it
-exists.
+Python's error as a failed check; the other parts still run. A docs.md or history.md that is
+missing is read as empty, so a claim id cited from it is no row.
 
-The spine is read as these spines are written: each state on a line of its own as
-`name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping of from, event and
-one of to, stay, ignore or reject, where blank and comment lines among the rules are passed over.
-Anything else, variables and outputs among it, stops the check with an error.
+The decisions part reads the spine's states and rules as these spines are written: each state on
+a line of its own as `name: {kind: policy}` or `name: {kind: fact}`, and each rule a flow mapping
+of from, event and one of to, stay, ignore or reject, where blank and comment lines among the
+rules are passed over. A state or rule written otherwise, such as a rule with a condition or an
+output, or a spine with variables, is a record it cannot read.
 """
 import os
 import re
@@ -114,7 +115,7 @@ def spine(path):
             continue
         rules[m[1], m[2]] = ("to", m[4]) if m[4] else (m[5], None)
     if not states or odd or re.search(r"(?m)^vars:", text):
-        sys.exit(f"{path}: check.py reads only the spine form its header names; it cannot read {odd or 'it'}")
+        raise ValueError(f"{path}: check.py reads only the spine form its header names, not {odd or 'this'}")
     return states, rules
 
 
@@ -194,7 +195,8 @@ def check_spine(root):
     report(SPINE.match(header((root / "spine.yaml").read_text(encoding="utf-8"))) is not None, "spine: spine.yaml's header has the form")
 
 
-def check_decisions(root, states, rules):
+def check_decisions(root):
+    states, rules = spine(root / "spine.yaml")
     sections = re.split(r"(?m)^## ", (root / "audit" / "decisions.md").read_text(encoding="utf-8"))[1:]
     numbers = [m[1] if (m := re.match(r"Q(\d+)\. \S", s)) else None for s in sections]
     report(sections and None not in numbers and len(set(numbers)) == len(numbers),
@@ -260,7 +262,7 @@ def check_conform(root, machine):
            f"{list(found)}" + "".join(f", and {f} given twice" for f in twice))
     report(is_date(found.get("Date", "")), "conform: its date is YYYY-MM-DD")
     given = re.search(r"--margin (\d+)", value("Command"))
-    report(given is not None and int(given[1]) >= 2 and f"margin {given[1]}" in value("Observed"),
+    report(given is not None and int(given[1]) >= 2 and f"margin {given[1]}:" in value("Observed"),
            "conform: its command gives a --margin of 2 or more, and Observed shows that margin",
            f"the command gives {given[0] if given else 'no --margin'}")
     inputs = value("Inputs")
@@ -282,10 +284,9 @@ def check_expected(root):
 
 def main(machine, vk):
     root, vk = Path("spec") / machine, Path(vk)
-    states, rules = spine(root / "spine.yaml")
     for part, check, *args in (("readings", check_readings, root, vk), ("spine", check_spine, root),
-                               ("decisions", check_decisions, root, states, rules),
-                               ("conform", check_conform, root, machine), ("conform.expected", check_expected, root)):
+                               ("decisions", check_decisions, root), ("conform", check_conform, root, machine),
+                               ("conform.expected", check_expected, root)):
         try:
             check(*args)
         except Exception as e:
