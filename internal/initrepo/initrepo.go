@@ -294,9 +294,8 @@ exit 0
 // ritualVerbs allowlist).
 //
 // Closes G-0218's primary chokepoint. The post-hoc
-// `trailer-verb-unknown` rule at push time remains as the safety
-// net for already-landed history (it can't refuse retroactively,
-// it can only flag).
+// `trailer-verb-unknown` rule at push time is the safety net for a
+// commit that got past the hook.
 //
 // Same multi-context (`command -v aiwf`) resolution and brownfield
 // guard as the other hooks. Chains to `.git/hooks/commit-msg.local`

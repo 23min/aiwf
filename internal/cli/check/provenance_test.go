@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,7 +66,7 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_FiresOnUnpushedFabrication(t *tes
 		"promote": {},
 		// "implement" deliberately absent
 	}
-	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, c0, registered, nil, nil, nil, mustHead(t, ctx, root))
+	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, c0, registered, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
@@ -82,114 +83,30 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_FiresOnUnpushedFabrication(t *tes
 	if !strings.Contains(found.Message, "implement") {
 		t.Errorf("finding message must name the offending value; got %q", found.Message)
 	}
-	// G-0218 Patch 2 seam: when the caller passes nil postCutoffSHAs
-	// (the fallback for "cutoff SHA unreachable from HEAD" — true
-	// of this fresh fixture which doesn't carry production
-	// HookInstallSHA), the rule must emit at SeverityWarning per the
-	// G-0150 baseline. Pinning severity here catches a future
-	// regression where the gather forgets to thread postCutoffSHAs
-	// or threads the wrong shape — without this, swapping severity
-	// would still see the test pass on its current "the finding
-	// exists" assertion.
-	if found.Severity != check.SeverityWarning {
-		t.Errorf("Severity = %q, want %q (nil postCutoffSHAs → warning baseline)", found.Severity, check.SeverityWarning)
+	// This fixture shares no history with aiwf's own repository, so the
+	// severity here is the one any consumer repository gets (G-0794).
+	if found.Severity != check.SeverityError {
+		t.Errorf("Severity = %q, want %q", found.Severity, check.SeverityError)
 	}
-}
 
-// TestRunProvenanceCheck_TrailerVerbUnknown_PostCutoffEmitsError is
-// the post-cutoff seam test for G-0218 Patch 2. The fixture builds a
-// fabricated-verb commit (C1) and passes a postCutoffSHAs map that
-// includes C1 — i.e., simulates the production case where HEAD
-// descends from check.HookInstallSHA. The rule must surface the
-// finding at SeverityError, proving the gather threaded the map
-// from the caller through to RunTrailerVerbUnknown.
-//
-// Threading rather than computing postCutoffSHAs inside
-// RunProvenanceCheck (the design choice that drove the AC-3-style
-// pass-through) is what makes this test possible: production
-// HookInstallSHA points at a specific main-branch commit that fresh-
-// fixture repos don't have.
-//
-// G-0218 Patch 2.
-func TestRunProvenanceCheck_TrailerVerbUnknown_PostCutoffEmitsError(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	ctx := context.Background()
-	if err := gitops.Init(ctx, root); err != nil {
-		t.Fatalf("git init: %v", err)
-	}
-	seed := filepath.Join(root, "seed.md")
-	if err := os.WriteFile(seed, []byte("seed\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := gitops.Add(ctx, root, "seed.md"); err != nil {
-		t.Fatal(err)
-	}
-	if err := gitops.Commit(ctx, root, "baseline", "", nil); err != nil {
-		t.Fatal(err)
-	}
-	c0 := headSHA(t, root)
-
-	more := filepath.Join(root, "more.md")
-	if err := os.WriteFile(more, []byte("more\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := gitops.Add(ctx, root, "more.md"); err != nil {
-		t.Fatal(err)
-	}
-	if err := gitops.Commit(ctx, root, "feat(check): implement something",
-		"", []gitops.Trailer{{Key: gitops.TrailerVerb, Value: "implement"}}); err != nil {
-		t.Fatal(err)
-	}
-	c1 := headSHA(t, root)
-
-	registered := map[string]struct{}{
-		"add":     {},
-		"promote": {},
-	}
-	// Simulate the gather having computed postCutoffSHAs that
-	// includes C1 — i.e., C1 descends from the (would-be) cutoff.
-	// In production, check.go::Run computes this via
-	// check.WalkPostCutoffSHAs; here the test injects directly.
-	postCutoff := map[string]bool{c1: true}
-	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, c0, registered, nil, nil, postCutoff, mustHead(t, ctx, root))
+	// With the range starting at the fabricated commit, that commit is
+	// outside it and is not judged.
+	findings, err = RunProvenanceCheck(ctx, root, &tree.Tree{}, headSHA(t, root), registered, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
-	var found *check.Finding
 	for i := range findings {
 		if findings[i].Code == check.CodeTrailerVerbUnknown {
-			found = &findings[i]
-			break
+			t.Errorf("trailer-verb-unknown must not judge a commit outside the range; got: %s", findings[i].Message)
 		}
-	}
-	if found == nil {
-		t.Fatalf("trailer-verb-unknown finding did not fire; got %d findings", len(findings))
-	}
-	if found.Severity != check.SeverityError {
-		t.Errorf("Severity = %q, want %q (post-cutoff per G-0218 Patch 2)", found.Severity, check.SeverityError)
-	}
-	if found.Hint == "" {
-		t.Fatal("post-cutoff finding must carry a remediation Hint naming the commit-msg hook")
-	}
-	// Pin Hint content (not just existence) so a future regression
-	// that replaces the inline remediation text with a different
-	// non-empty Hint surfaces here. The unit-level pin lives at
-	// internal/check/trailer_verb_unknown_test.go::TestRunTrailerVerbUnknown_PostCutoffEmitsError;
-	// asserting it here too closes the seam — the gather is what
-	// composes the value the operator actually reads.
-	if !strings.Contains(found.Hint, "commit-msg hook") {
-		t.Errorf("Hint must name the commit-msg hook; got %q", found.Hint)
-	}
-	if !strings.Contains(found.Hint, "--no-verify") {
-		t.Errorf("Hint must reference the bypass mechanism (--no-verify or plumbing); got %q", found.Hint)
 	}
 }
 
 // TestRunProvenanceCheck_TrailerVerbUnknown_SilentOnRegisteredVerb is
 // the symmetric seam test for G-0150: a commit whose `aiwf-verb:`
-// value IS in the registered set must produce NO trailer-verb-unknown
-// finding through the full RunProvenanceCheck chain. The firing
+// value IS in the registered set, or is one an embedded ritual stamps,
+// must produce NO trailer-verb-unknown finding through the full
+// RunProvenanceCheck chain. The firing
 // direction is pinned by
 // TestRunProvenanceCheck_TrailerVerbUnknown_FiresOnUnpushedFabrication;
 // this case catches the failure mode where the verb set arrives at
@@ -215,7 +132,8 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SilentOnRegisteredVerb(t *testing
 	}
 	c0 := headSHA(t, root)
 
-	// C1 carries a registered verb — promote.
+	// C1 carries a registered verb, promote, and wrap-epic, which only
+	// an embedded ritual stamps.
 	more := filepath.Join(root, "more.md")
 	if err := os.WriteFile(more, []byte("more\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -224,7 +142,10 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SilentOnRegisteredVerb(t *testing
 		t.Fatal(err)
 	}
 	if err := gitops.Commit(ctx, root, "aiwf promote E-0001 draft -> active",
-		"", []gitops.Trailer{{Key: gitops.TrailerVerb, Value: "promote"}}); err != nil {
+		"", []gitops.Trailer{
+			{Key: gitops.TrailerVerb, Value: "promote"},
+			{Key: gitops.TrailerVerb, Value: "wrap-epic"},
+		}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -232,14 +153,67 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SilentOnRegisteredVerb(t *testing
 		"add":     {},
 		"promote": {},
 	}
-	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, c0, registered, nil, nil, nil, mustHead(t, ctx, root))
+	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, c0, registered, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
 	for i := range findings {
 		if findings[i].Code == check.CodeTrailerVerbUnknown {
-			t.Errorf("trailer-verb-unknown must NOT fire on registered verb; got: %s", findings[i].Message)
+			t.Errorf("trailer-verb-unknown must NOT fire on a registered or ritual verb; got: %s", findings[i].Message)
 		}
+	}
+}
+
+// TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk pins which
+// commits of the range the rule judges. Rebasing a pushed branch onto main
+// puts main's commits in the range, and their author has already pushed them.
+// A trunk configured as a local branch can hold unpushed commits, so it
+// excludes nothing, and neither does a range the operator names with --since.
+func TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	remote, root := t.TempDir(), t.TempDir()
+	gitRun(t, remote, "init", "-q", "--bare")
+	gitRun(t, root, "init", "-q", "-b", "main")
+	gitRun(t, root, "remote", "add", "origin", remote)
+	commit := func(msg string, args ...string) {
+		gitRun(t, root, append([]string{"commit", "-q", "--allow-empty", "-m", msg}, args...)...)
+	}
+	commit("seed")
+	seed := headSHA(t, root)
+	gitRun(t, root, "push", "-q", "-u", "origin", "main")
+	gitRun(t, root, "checkout", "-q", "-b", "feature")
+	commit("feat: mine", "--trailer", "aiwf-verb: implement")
+	gitRun(t, root, "push", "-q", "-u", "origin", "feature")
+	gitRun(t, root, "checkout", "-q", "main")
+	commit("feat: old", "--trailer", "aiwf-verb: legacy")
+	gitRun(t, root, "push", "-q", "origin", "main")
+	gitRun(t, root, "checkout", "-q", "feature")
+	gitRun(t, root, "rebase", "-q", "main")
+
+	for name, tc := range map[string]struct {
+		trunk, since string
+		judged       []string
+	}{
+		"commits on the remote's trunk are skipped": {"refs/remotes/origin/main", "", []string{"implement"}},
+		"a local trunk excludes nothing":            {"refs/heads/main", "", []string{"implement", "legacy"}},
+		"--since excludes nothing":                  {"refs/remotes/origin/main", seed, []string{"implement", "legacy"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{TrunkRef: tc.trunk}, tc.since, map[string]struct{}{"add": {}}, nil, nil, mustHead(t, ctx, root))
+			if err != nil {
+				t.Fatalf("RunProvenanceCheck: %v", err)
+			}
+			for _, verb := range []string{"implement", "legacy"} {
+				reported := slices.ContainsFunc(findings, func(f check.Finding) bool {
+					return f.Code == check.CodeTrailerVerbUnknown && strings.Contains(f.Message, verb)
+				})
+				if want := slices.Contains(tc.judged, verb); reported != want {
+					t.Errorf("%q reported = %v, want %v", verb, reported, want)
+				}
+			}
+		})
 	}
 }
 
@@ -313,7 +287,7 @@ func TestAsScopeCommits_CopiesSHAAndTrailers(t *testing.T) {
 // without erroring on the absent git log.
 func TestRunProvenanceCheck_EmptyRepoIsNoop(t *testing.T) {
 	t.Parallel()
-	findings, err := RunProvenanceCheck(context.Background(), t.TempDir(), &tree.Tree{}, "", nil, nil, nil, nil, nil)
+	findings, err := RunProvenanceCheck(context.Background(), t.TempDir(), &tree.Tree{}, "", nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}

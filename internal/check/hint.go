@@ -327,7 +327,7 @@ var hintTable = map[string]string{
 	// value (e.g. `aiwf-verb: implement`) on a hand-rolled Conventional-
 	// Commits commit. Known ritual lifecycle verbs (e.g. `wrap-epic`) are
 	// allowlisted (G-0180) and do not fire.
-	"trailer-verb-unknown": "the commit's `aiwf-verb:` value is not a registered top-level verb or subverb, nor a recognized ritual verb; if it's a typo (or an LLM fabrication), `git commit --amend` and drop the trailer — plain `feat(...)` / `fix(...)` commits don't need an `aiwf-verb:` line; if it's a new ritual verb, add it to the ritualVerbs allowlist in internal/check/trailer_verb_unknown.go; when the commit is already merged and rewriting it is wrong, a human can silence it with `aiwf acknowledge illegal <sha> --reason \"...\"`",
+	"trailer-verb-unknown": "the commit's `aiwf-verb:` value is not a registered top-level verb or subverb, nor a verb an aiwf ritual stamps; reword the commit to correct or drop the trailer (`git commit --amend` for the last commit, an interactive rebase for an earlier one) — plain `feat(...)` / `fix(...)` commits don't need an `aiwf-verb:` line; when the commit is already merged and rewriting it is wrong, a human can silence it with `aiwf acknowledge illegal <sha> --reason \"...\"`",
 
 	// M-0160/AC-4: id-rename-untrailered fires when a commit between
 	// merge-base(HEAD, trunk) and HEAD renames an id-bearing entity

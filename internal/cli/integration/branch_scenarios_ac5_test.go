@@ -8,11 +8,7 @@ import (
 // branch_scenarios_ac5_test.go — M-0159/AC-5: real-git E2E
 // coverage of `aiwf acknowledge illegal` silencing
 // trailer-verb-unknown findings, end-to-end through the gather→
-// consumer wiring. Converts the docstring promise at
-// internal/check/trailer_verb_unknown.go:25-29 — "Promotion to
-// error is contingent on cleaning history first (potentially
-// via `aiwf acknowledge illegal` for the few intentional
-// historical strays, if any)" — into mechanical truth.
+// consumer wiring.
 //
 // AC-3's helper-lift already wired RunTrailerVerbUnknown to
 // consume the gather-layer-computed ackedSHAs map (the third
@@ -78,16 +74,12 @@ func TestBranchScenarios_AC5_TrailerVerbUnknownAckSilencing(t *testing.T) {
 		// regression that silently filtered the commit before the
 		// rule saw it would surface here.
 		//
-		// Severity assertion (FindingSeverity: "warning") pins
-		// the rule's landing-severity claim at
-		// trailer_verb_unknown.go:25-29 — "warning at landing
-		// time so the rule introduces without retroactive
-		// breakage of existing fabricated trailers in history."
-		// A future PR that flipped warning→error without an
-		// explicit decision would surface here.
+		// The fixture is a fresh repository with none of aiwf's own
+		// history, so FindingSeverity: "error" pins that the rule
+		// refuses the push in any repository (G-0794).
 		{
 			CellID: "branch-cell-m0159-ac5-c1",
-			Name:   "trailer-verb-unknown without acknowledgment fires as warning (M-0159/AC-5: baseline positive control)",
+			Name:   "trailer-verb-unknown without acknowledgment fires as error (M-0159/AC-5: baseline positive control)",
 			Setup: func(t *testing.T, env *ScenarioEnv) {
 				t.Helper()
 				SimulateStrayVerbCommit(t, env, "implement",
@@ -95,7 +87,7 @@ func TestBranchScenarios_AC5_TrailerVerbUnknownAckSilencing(t *testing.T) {
 			},
 			Expect: Expectation{
 				FindingPresent:  "trailer-verb-unknown",
-				FindingSeverity: "warning",
+				FindingSeverity: "error",
 			},
 		},
 
@@ -106,18 +98,16 @@ func TestBranchScenarios_AC5_TrailerVerbUnknownAckSilencing(t *testing.T) {
 		// picks up the aiwf-force-for: <strayedSHA> trailer on
 		// the acknowledgment commit; RunTrailerVerbUnknown's
 		// per-SHA check exempts the original stray's finding.
-		// This is the AC-5 core claim and the load-bearing
-		// truth-conversion for the docstring promise at
-		// trailer_verb_unknown.go:25-29.
+		// This is the AC-5 core claim.
 		{
 			CellID: "branch-cell-m0159-ac5-c2",
-			Name:   "trailer-verb-unknown acknowledged is silent (M-0159/AC-5: docstring promise mechanical truth)",
+			Name:   "trailer-verb-unknown acknowledged is silent (M-0159/AC-5: silencing happy path)",
 			Setup: func(t *testing.T, env *ScenarioEnv) {
 				t.Helper()
 				strayedSHA := SimulateStrayVerbCommit(t, env, "implement",
 					"hand-rolled feat commit with fabricated aiwf-verb")
 				AcknowledgeIllegal(t, env, strayedSHA,
-					"intentional historical stray; cleaning trailer-verb-unknown noise per docstring promise")
+					"intentional historical stray; the commit can't be rewritten")
 			},
 			Expect: Expectation{NoFindingWithCode: "trailer-verb-unknown"},
 		},
@@ -164,7 +154,7 @@ func TestBranchScenarios_AC5_TrailerVerbUnknownAckSilencing(t *testing.T) {
 			},
 			Expect: Expectation{
 				FindingPresent:  "trailer-verb-unknown",
-				FindingSeverity: "warning",
+				FindingSeverity: "error",
 			},
 		},
 
@@ -218,7 +208,7 @@ func TestBranchScenarios_AC5_TrailerVerbUnknownAckSilencing(t *testing.T) {
 				strayedSHA := SimulateStrayVerbCommit(t, env, "implement",
 					"hand-rolled feat commit with fabricated aiwf-verb")
 				AcknowledgeIllegal(t, env, strayedSHA,
-					"intentional historical stray; cleaning trailer-verb-unknown noise per docstring promise")
+					"intentional historical stray; the commit can't be rewritten")
 				// Verify the original stray commit's aiwf-verb
 				// trailer still reads exactly "implement". A
 				// removal, replacement, or duplicate-append would

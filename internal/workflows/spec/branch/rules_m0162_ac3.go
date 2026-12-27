@@ -149,13 +149,13 @@ func ac3ExpandedCells() []spec.Rule {
 			Outcome: spec.OutcomeLegal,
 			Sources: spec.RuleSource{Decision: "ADR-0010"},
 		},
-		// branch-cell-m0159-ac5-c1 — branch_scenarios_ac5: trailer-verb-unknown without acknowledgment fires as warning (M-0159/AC-5: basel…
+		// branch-cell-m0159-ac5-c1 — branch_scenarios_ac5: trailer-verb-unknown without acknowledgment fires as error (M-0159/AC-5: baselin…
 		{
 			ID:      "branch-cell-m0159-ac5-c1",
 			Outcome: spec.OutcomeLegal,
 			Sources: spec.RuleSource{Decision: "ADR-0010"},
 		},
-		// branch-cell-m0159-ac5-c2 — branch_scenarios_ac5: trailer-verb-unknown acknowledged is silent (M-0159/AC-5: docstring promise mech…
+		// branch-cell-m0159-ac5-c2 — branch_scenarios_ac5: trailer-verb-unknown acknowledged is silent (M-0159/AC-5: silencing happy path)
 		{
 			ID:      "branch-cell-m0159-ac5-c2",
 			Outcome: spec.OutcomeLegal,

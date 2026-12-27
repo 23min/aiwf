@@ -16,6 +16,22 @@ section in this file.
 
 ## [Unreleased]
 
+### Fixed (breaking) — G-0794: a made-up `aiwf-verb` is an error in every repository
+
+`aiwf check` reports an `aiwf-verb` value that is neither an aiwf verb nor a ritual's as an error, so
+the pre-push hook refuses the push. It was a warning everywhere but in aiwf's own repository. Commits
+already on the remote's trunk aren't judged, so rebasing onto a `main` that holds an old one doesn't
+block the push; `aiwf check --since <ref>` judges those too. As before, the first push of a branch with
+no upstream isn't judged (G-0679), nor is a commit that a `--no-ff` merge brought in (G-0765).
+
+The `commit-msg` hook already refuses such a value, so this catches commits that got past it, for
+example through `--no-verify` or `git am`. Reword the commit to correct or drop the trailer, or, when
+it can't be rewritten, run `aiwf acknowledge illegal <sha> --reason "..."`.
+
+Commits that the `aiwfx-plan-epic` and `aiwfx-plan-milestones` rituals of v0.42.0 and earlier made for
+`ROADMAP.md` carry `aiwf-verb: plan-epic` or `plan-milestones`, which are no longer accepted (D-0106,
+below). Push them to the trunk before upgrading, or acknowledge them.
+
 ### Changed (internal) — E-0100: models of an authorize scope and of an operation's records, compared with aiwf
 
 Nothing user-facing changed. The repository gains

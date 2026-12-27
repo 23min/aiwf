@@ -138,7 +138,7 @@ func TestRunProvenanceCheck_BodySectionDropped_WrapRitualMergeIsRefused(t *testi
 	}
 
 	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, "",
-		map[string]struct{}{"add": {}}, nil, nil, nil, mustHead(t, ctx, root))
+		map[string]struct{}{"add": {}}, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestRunProvenanceCheck_BodySectionDropped_KeepingAnExistingOmissionIsNotRef
 		"chore(milestone): wrap M-0001", wrapRitualTrailers())
 
 	findings, err := RunProvenanceCheck(ctx, root, &tree.Tree{}, base,
-		map[string]struct{}{"add": {}}, nil, nil, nil, mustHead(t, ctx, root))
+		map[string]struct{}{"add": {}}, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestRunProvenanceCheck_BodySectionDropped_TrunkRefExemptsWhatTrunkLacks(t *
 	writeSpec(t, ctx, root, specDropped, "the branch drops it too", wrapRitualTrailers())
 
 	dropped := func(tr *tree.Tree) bool {
-		findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"add": {}}, nil, nil, nil, mustHead(t, ctx, root))
+		findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"add": {}}, nil, nil, mustHead(t, ctx, root))
 		if err != nil {
 			t.Fatalf("RunProvenanceCheck: %v", err)
 		}
@@ -260,7 +260,7 @@ func TestRunProvenanceCheck_BodySectionDropped_RunsWithoutALoadedTree(t *testing
 	writeSpec(t, ctx, root, specDropped, "chore(milestone): wrap M-0001", wrapRitualTrailers())
 
 	findings, err := RunProvenanceCheck(ctx, root, nil, base,
-		map[string]struct{}{"add": {}}, nil, nil, nil, mustHead(t, ctx, root))
+		map[string]struct{}{"add": {}}, nil, nil, mustHead(t, ctx, root))
 	if err != nil {
 		t.Fatalf("RunProvenanceCheck: %v", err)
 	}
