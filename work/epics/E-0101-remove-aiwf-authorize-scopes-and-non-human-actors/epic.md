@@ -26,11 +26,13 @@ itself.
 
 - **The ADR.** Accept ADR-0059, which decides the removal and the actor rule.
   Supersede the records it supersedes, reject ADR-0001, and add its note to the
-  records it keeps in force.
+  records it keeps in force. D-0113 decides how a verb refuses a non-human actor and
+  revises what ADR-0059 says of ADR-0013.
 - **The verb.** Remove `aiwf authorize` and the automatic scope end at a terminal
   promote or cancel.
-- **Actors.** Refuse a non-human actor at every verb, whether it comes from
-  `--actor` or an `aiwf import` manifest, and remove `--principal`.
+- **Actors.** Refuse a non-human actor at every verb, `aiwf init` and the contract
+  verbs included, whether it comes from `--actor` or an `aiwf import` manifest, and
+  remove `--principal`.
 - **Trailers.** Stop writing `aiwf-principal`, `aiwf-on-behalf-of`,
   `aiwf-authorized-by`, `aiwf-scope`, `aiwf-scope-ends`, `aiwf-branch` and
   `aiwf-branch-sha`.
@@ -46,15 +48,17 @@ itself.
     `provenance-no-active-scope`, and the rules on principals, `on-behalf-of` and
     non-human `--force` or `--audit-only`;
   - the `isolation-escape` family, its branch oracle, and the reflog walk for
-    orphaned agent commits;
+    orphaned agent commits, except the shallow-clone warning, which is kept under a
+    code of its own;
   - the human checks in the sovereign-act gate, `acknowledge illegal` and
     `acknowledge mistag`, and the principal handling in `archive` and `import`;
-  - the authorize entries in the legal-workflow table's global rules, and the
-    branch cells for `authorize` and agent commits
+  - the legal-workflow table's global rules, with the `GlobalRules()` accessor that
+    holds them, and the branch cells for `authorize` and agent commits
     (`internal/workflows/spec/rules.go`, `internal/workflows/spec/branch/rules.go`).
 
   `provenance-untrailered-scope-undefined`, the untrailered audit's warning that
-  its range could not be resolved, stays. `forced-untrailered`'s message changes to
+  its range could not be resolved, stays, and so does `provenance-actor-malformed`.
+  `forced-untrailered`'s message changes to
   name a missing human actor rather than a non-human one.
 - **Readers.** Remove the scope views from `aiwf history` (with
   `--show-authorization`) and `aiwf show`, the scope rows in the HTML render, and
@@ -65,7 +69,8 @@ itself.
   `aiwf update` then removes it from a consumer repository. Rewrite the provenance
   commitment in `CLAUDE.md` and `docs/design/design-decisions.md` as ADR-0059
   decides. Update every shipped skill and ritual that describes authorize, scopes
-  or non-human actors, `README.md`, `docs/design/provenance-model.md` and the two
+  or non-human actors, the root help, `aiwf doctor`'s detached-HEAD advisory,
+  `README.md`, `docs/design/provenance-model.md` and the two
   legal-workflows documents in `docs/design/`, and regenerate
   `docs/reference/workflow-legality.md`.
 - **Tests beyond the unit tests.** Update the policy tests and allowlists under
@@ -77,14 +82,18 @@ itself.
   `spec/check_test.py`'s cases on the operation records; update the operation
   chapter where it describes authorize or the scope machine.
 - **Records.** Revise ADR-0057 and ADR-0058 to drop the dependencies ADR-0059
-  names in them. Cancel E-0019. Close the open gaps whose subject is the removed
-  surface — G-0460, G-0544, G-0706, G-0751, G-0752, G-0755, G-0766, G-0776, G-0779,
-  G-0786, G-0787, G-0788, G-0790, G-0791, G-0792 and G-0796, and any filed against
-  that surface before the epic closes. Close G-0550, which the actor rule fixes.
-  Narrow G-0060, G-0157, G-0459, G-0638, G-0789 and E-0074 to what remains of them
-  without authorize. Note or supersede D-0062 once the coherence rules it governs
-  are reduced to `audit-only-with-force`: it decides how they are declared, and it
-  cites D-0060, which ADR-0059 supersedes.
+  names in them. Supersede ADR-0013 by ADR-0059, with a note on ADR-0059 and a
+  corrected note on D-0077 (D-0113). Add a note to ADR-0006, which lists the
+  `aiwf-authorize` skill as shipped. Cancel E-0019. Close the open gaps whose subject
+  is the removed surface — G-0460, G-0544, G-0706, G-0751, G-0752, G-0755, G-0766,
+  G-0776, G-0779, G-0786, G-0787, G-0788, G-0790, G-0791, G-0792 and G-0796, and any
+  filed against that surface before the epic closes. Close G-0550, which the actor
+  rule fixes. Each closes as `addressed` by the milestone that ends the behaviour it
+  describes.
+  Narrow G-0060, G-0157, G-0282, G-0459, G-0553, G-0638, G-0651, G-0789 and E-0074 to
+  what remains of them without authorize. Add a note to D-0062 once the coherence
+  rules it governs are reduced to `audit-only-with-force`: it decides how they are
+  declared, and it cites D-0060, which ADR-0059 supersedes.
 - **Release note.** The release that ships this epic names the removed verb, flags
   and trailers.
 
@@ -102,8 +111,8 @@ itself.
 
 ## Constraints
 
-- No commit aiwf wrote before this epic is reported for the trailers or actors it
-  removes.
+- No commit that passes `aiwf check` today is newly reported for the trailers or
+  actors this epic removes.
 - Every changed verb still produces exactly one commit or none.
 
 ## Success criteria
@@ -117,6 +126,7 @@ itself.
       `aiwf-actor`.
 - [ ] `aiwf check` passes on this repository, whose history holds commits made under
       scopes and by non-human actors.
+- [ ] In a shallow clone, `aiwf check` warns that part of the history was not judged.
 - [ ] `aiwf history` and `aiwf show` display an old `authorize` commit with its
       actor, verb and date and no scope state, and still show the principal of an
       old agent commit.
@@ -137,36 +147,31 @@ itself.
 
 ## Open questions
 
-| Question | Blocking? | Resolution path |
-|---|---|---|
-| Do the scope gaps close as `addressed`, by the commit that removes their code, or as `wontfix`? | no | milestone planning |
+- (none)
 
 ## Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| A consumer repository whose history holds an aiwf commit with no `aiwf-actor`, or with a non-human actor and no human principal, gets an error from every `aiwf check` after upgrading | low | aiwf writes neither shape, so only a hand-made or imported commit has one; the release note says to ratify each with `aiwf acknowledge illegal` |
+| A consumer repository whose history holds an aiwf commit with no `aiwf-actor`, or with a non-human actor and no human principal, gets an error from every `aiwf check` after upgrading | low | aiwf writes an actor on every commit. It writes a non-human actor with no principal only from a contract verb run with `--actor`, and `aiwf check` already reports that commit. The release note says to ratify each with `aiwf acknowledge illegal` |
 | A reader or rule outside the listed surface still keys on a removed trailer | med | each removal milestone runs `aiwf check`, `aiwf history` and `aiwf show` on this repository; `aiwf-branch-sha` is on no commit in `main`, so its readers are covered by unit tests instead |
 
 ## Milestones
 
-ADR-0059 is accepted, and its record changes made, before milestones are planned.
-Candidates, refined and allocated by `aiwfx-plan-milestones`; each updates the policy
-tests that pin its surface:
-
-- Remove the verb, non-human actors and the trailer writers, keeping old history
-  readable · depends on: ADR-0059's acceptance
-- Replace the check rules with the actor rule, including the legal-workflow table's
-  entries, and settle D-0062 · depends on: the verb removal
-- Remove the scope views from the readers and the render · depends on: the verb
-  removal
-- Skills, rituals, docs, the end-to-end fixture, the stress scenario and E-0100's
-  scope spec · depends on: the verb removal
+- `M-0368` — Record only human actors: refuse any other at every verb, and remove
+  `--principal` · depends on: —
+- `M-0370` — Replace the check rules on scopes, principals and agent commits with the
+  actor rule · depends on: `M-0368`
+- `M-0369` — Remove `aiwf authorize`, its trailers, skill, specs and docs, and settle
+  the records that name it · depends on: `M-0370`
+- `M-0371` — Remove the scope views from the readers and the render · depends on:
+  `M-0369`
 
 ## References
 
 - ADR-0059: the decision, with the records it supersedes, the one it rejects and
   the records it keeps in force with a note.
+- D-0113: the refusal of a non-human actor, and the end of `GlobalRules()`.
 - ADR-0057 and ADR-0058: proposed; revised here.
 - E-0100: its scope spec is deleted here; its operation spec stays.
 - E-0019: cancelled; it builds on authorize scopes.
