@@ -38,7 +38,7 @@ The copy breaks the record, not the tree: both commits make the same change. Wha
 - **Every operation has an identity.** A verb generates a random id for each operation it records and writes it with that operation's trailers as `aiwf-op-id: <id>`. It has the scope id's shape (ADR-0056): random, so no other clone has to allocate it, and always containing a character no SHA contains. One generator makes both.
 - **The `commit-msg` hook adds one where it is missing.** A message that carries `aiwf-verb` and no `aiwf-op-id`, such as a ritual's `git commit --trailer`, gets one. A message that already carries one keeps it, so `git commit --amend` keeps the identity, as a cherry-pick or a rebase keeps the whole message.
 - **One identity is one operation.** Every record carrying an identity records the same operation, and the first in history order is the one that counts. Every reader that lists operations — `aiwf history`, `aiwf show`, `aiwf status` and the render pass — reads a repeated identity once.
-- **`aiwf check` warns of a repeat the checked range adds.** A new warning, `operation-recorded-twice`, names the identity and its commits when the identity is recorded more than once in HEAD's history and at most once in the history of the range's base. The range is the provenance audit's: `--since <ref>`, otherwise the upstream, and with neither the warning is skipped with that audit. It never refuses a push.
+- **`aiwf check` warns of an operation first recorded twice in the checked range.** A new warning, `operation-recorded-twice`, names the identity and its commits when the identity is recorded more than once in HEAD's history and at most once in the history of the range's base. The range is the provenance audit's: `--since <ref>`, otherwise the upstream, and with neither the warning is skipped with that audit. It never refuses a push.
 - **Operations recorded before this release keep no identity.** Readers read them as they do today, and nothing rewrites history to add one.
 - **ADR-0056 stands.** An `authorize` commit carries its scope id and its operation identity, and the scope pointers keep naming the scope.
 
@@ -57,6 +57,7 @@ The copy breaks the record, not the tree: both commits make the same change. Wha
   - the `commit-msg` hook, which today only refuses a message and now also writes one key into it;
   - the history readers (`entityview.ReadHistory` and `entityview.EventFromCommit`, and what is built on them), `aiwf status`'s activity and the render pass;
   - a new `aiwf check` rule, with its entry in the `aiwf-check` skill's findings;
+  - the docs that say an event is a commit: the `aiwf-history` skill, which renders one event for each matching commit, and [design-lessons.md](../design/design-lessons.md) §6, where *event* means *trailer-bearing commit*;
   - the CHANGELOG entry, which says older releases ignore the key.
 
 ## Validation
