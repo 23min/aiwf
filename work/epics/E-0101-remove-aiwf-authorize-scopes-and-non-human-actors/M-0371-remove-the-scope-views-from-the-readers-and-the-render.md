@@ -22,6 +22,9 @@ acs:
     - id: AC-5
       title: aiwf status ignores authorize commits when matching a worktree
       status: open
+    - id: AC-6
+      title: No shipped text describes a scope view
+      status: open
 ---
 
 ## Goal
@@ -83,6 +86,18 @@ which matches the promoted one; a branch whose only aiwf commit is an `authorize
 matches no entity, so the fallback to the newest `aiwf-entity` skips `authorize` commits
 too. **Code references**: `scopeDefiningEntity` and `mostRecentEntity` in
 `internal/cli/status/worktrees.go`.
+
+### AC-6 — No shipped text describes a scope view
+
+No shipped skill, command help, `README.md` or design doc describes a scope view:
+`--show-authorization`, the scope chips in `aiwf history`, the scopes in `aiwf show` and
+the render, or matching a worktree by an `authorize` commit. With that text gone, the
+search E-0101 names, of `internal/skills`, `docs/design`, `README.md` and `CLAUDE.md` for
+`authorize`, `--principal` and `aiwf-on-behalf-of`, finds only descriptions of old
+commits. **Edge cases**: `docs/design/performance.md`, whose dated measurements stay. A
+test covers the skills, the help and the design docs; `CLAUDE.md` is a recorded search
+(D-0102). **Code references**: `internal/cli/root.go`, `README.md`, the skills
+`aiwf-history` and `aiwf-status`, `docs/design/design-decisions.md`.
 
 ## Constraints
 
