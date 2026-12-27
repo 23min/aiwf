@@ -97,12 +97,12 @@ A step can also be claimed twice. After a push whose reply was lost, `git pull -
 The decision holds while all of these do:
 
 - the research's replay, run again on a window after release, shows planning commits falling as §4.1 predicts;
-- every `operation-recorded-twice` warning traces to a route the Consequences name;
+- every `operation-recorded-twice` warning that names an operation an amended commit holds traces to a route the Consequences name;
 - no amend has rewritten a commit that no verb made.
 
 Revisit it if any of these happens:
 
-- a repeat arrives by another route;
+- a repeat of an operation an amended commit holds arrives by another route;
 - an amend changes a record it carried forward;
 - the containment test grows slow enough that verbs feel it.
 
