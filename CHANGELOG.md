@@ -16,6 +16,20 @@ section in this file.
 
 ## [Unreleased]
 
+### Changed (internal) — E-0100: models of an authorize scope and of an operation's records, compared with aiwf
+
+Nothing user-facing changed. The repository gains
+[verifier-kit](https://github.com/23min/verifier-kit) models of two parts of aiwf as two ADRs would
+change them, which is not how `aiwf` behaves today. Each comes with the record of a run that
+compared it with an `aiwf` binary and a classification of every difference found:
+
+- `spec/scope/` (M-0364): one agent's authorize scope on a milestone, as ADR-0056 would have it.
+- `spec/operation/` (M-0365): the records of one operation, as ADR-0057 would have them, through
+  cherry-picks, rebases and merges to `main`.
+
+Both are kept in the forms of verifier-kit v0.5.0 (M-0367), and `spec/README.md` says how to run
+and check them.
+
 ### Changed (internal) — G-0555: test runs remove the build folders that earlier test processes left in the temp folder
 
 Nothing user-facing changed. The test helpers that build a binary once per test process name
