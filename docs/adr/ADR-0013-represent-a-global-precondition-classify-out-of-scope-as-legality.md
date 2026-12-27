@@ -3,6 +3,12 @@ id: ADR-0013
 title: Represent a global precondition; classify out-of-scope as legality
 status: accepted
 ---
+> **Partly superseded by ADR-0059,** which removes `aiwf authorize` and its
+> scopes. Retired: the `scope-reach` rule and `authorize` as the example under
+> §"Global-rule representation", §"Out-of-scope classification as legality",
+> §"cellcoverage extension sizing", and the Consequences that follow from
+> them. The `GlobalRules()` accessor stands for the global rules that remain.
+
 ## Context
 
 E-0037 makes `scope-reach` — D-0006's three-edge scope reachability — an executable, legality-classed predicate in the legal-workflow spec (ADR-0011), so the verb-time out-of-scope refusal lands inside the spec's bidirectional drift net. M-0141 (E-0036) shipped the runtime behavior: `tree.ReachesScope` is the single source of truth for the three edges, enforced at both the verb-time gate (`verb/allow.go`) and the check-time audit (`check/provenance.go`). The formal model is not yet caught up.
