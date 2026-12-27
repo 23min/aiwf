@@ -2,6 +2,8 @@
 id: ADR-0059
 title: Remove aiwf authorize; record only human actors
 status: accepted
+supersedes:
+    - ADR-0056
 ---
 > **Date:** 2026-12-27 · **Decided by:** human/peter
 

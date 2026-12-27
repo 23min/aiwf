@@ -1,7 +1,8 @@
 ---
 id: ADR-0056
 title: Name an authorize scope by a random id, not its commit SHA
-status: accepted
+status: superseded
+superseded_by: ADR-0059
 ---
 > **Date:** 2026-11-01 · **Decided by:** Peter Bruinsma
 
