@@ -164,12 +164,15 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SilentOnRegisteredVerb(t *testing
 	}
 }
 
-// TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk pins which
-// commits of the range the rule judges. Rebasing a pushed branch onto main
-// puts main's commits in the range, and their author has already pushed them.
-// A trunk configured as a local branch can hold unpushed commits, so it
-// excludes nothing, and neither does a range the operator names with --since.
-func TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk(t *testing.T) {
+// TestRunProvenanceCheck_SkipsCommitsOnTrunk pins which commits of the range
+// the per-commit rules judge. Rebasing a pushed branch onto main puts main's
+// commits in the range, and their author has already pushed them. A trunk
+// configured as a local branch can hold unpushed commits, so it excludes
+// nothing, and neither does a range the operator names with --since.
+//
+// On each side one commit makes up an aiwf-verb and one edits a gap by hand,
+// which trailer-verb-unknown and provenance-untrailered-entity-commit report.
+func TestRunProvenanceCheck_SkipsCommitsOnTrunk(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	remote, root := t.TempDir(), t.TempDir()
@@ -177,6 +180,7 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk(t *testing.T)
 	gitRun(t, root, "init", "-q", "-b", "main")
 	gitRun(t, root, "remote", "add", "origin", remote)
 	commit := func(msg string, args ...string) {
+		gitRun(t, root, "add", "-A")
 		gitRun(t, root, append([]string{"commit", "-q", "--allow-empty", "-m", msg}, args...)...)
 	}
 	commit("seed")
@@ -184,20 +188,26 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk(t *testing.T)
 	gitRun(t, root, "push", "-q", "-u", "origin", "main")
 	gitRun(t, root, "checkout", "-q", "-b", "feature")
 	commit("feat: mine", "--trailer", "aiwf-verb: implement")
+	writeRepoFile(t, root, "work/gaps/G-0001-mine.md", "mine\n")
+	commit("docs: my hand edit")
 	gitRun(t, root, "push", "-q", "-u", "origin", "feature")
 	gitRun(t, root, "checkout", "-q", "main")
 	commit("feat: old", "--trailer", "aiwf-verb: legacy")
+	writeRepoFile(t, root, "work/gaps/G-0002-old.md", "old\n")
+	commit("docs: old hand edit")
 	gitRun(t, root, "push", "-q", "origin", "main")
 	gitRun(t, root, "checkout", "-q", "feature")
 	gitRun(t, root, "rebase", "-q", "main")
 
+	mine := []string{"implement", "G-0001"}
+	all := []string{"implement", "G-0001", "legacy", "G-0002"}
 	for name, tc := range map[string]struct {
 		trunk, since string
 		judged       []string
 	}{
-		"commits on the remote's trunk are skipped": {"refs/remotes/origin/main", "", []string{"implement"}},
-		"a local trunk excludes nothing":            {"refs/heads/main", "", []string{"implement", "legacy"}},
-		"--since excludes nothing":                  {"refs/remotes/origin/main", seed, []string{"implement", "legacy"}},
+		"commits on the remote's trunk are skipped": {"refs/remotes/origin/main", "", mine},
+		"a local trunk excludes nothing":            {"refs/heads/main", "", all},
+		"--since excludes nothing":                  {"refs/remotes/origin/main", seed, all},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -205,15 +215,35 @@ func TestRunProvenanceCheck_TrailerVerbUnknown_SkipsCommitsOnTrunk(t *testing.T)
 			if err != nil {
 				t.Fatalf("RunProvenanceCheck: %v", err)
 			}
-			for _, verb := range []string{"implement", "legacy"} {
+			for _, offence := range all {
 				reported := slices.ContainsFunc(findings, func(f check.Finding) bool {
-					return f.Code == check.CodeTrailerVerbUnknown && strings.Contains(f.Message, verb)
+					return (f.Code == check.CodeTrailerVerbUnknown || f.Code == check.CodeProvenanceUntrailedEntityCommit) && strings.Contains(f.Message, offence)
 				})
-				if want := slices.Contains(tc.judged, verb); reported != want {
-					t.Errorf("%q reported = %v, want %v", verb, reported, want)
+				if want := slices.Contains(tc.judged, offence); reported != want {
+					t.Errorf("%q reported = %v, want %v", offence, reported, want)
 				}
 			}
 		})
+	}
+}
+
+// TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that a trunk git can't
+// leave out stops the check, rather than passing or judging the whole range. A
+// worktree file at the ref's own path makes git refuse the name as ambiguous.
+func TestRunProvenanceCheck_UnreadableTrunkIsAnError(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	remote, root := t.TempDir(), t.TempDir()
+	gitRun(t, remote, "init", "-q", "--bare")
+	gitRun(t, root, "init", "-q", "-b", "main")
+	gitRun(t, root, "remote", "add", "origin", remote)
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	gitRun(t, root, "push", "-q", "-u", "origin", "main")
+	writeRepoFile(t, root, "refs/remotes/origin/main", "")
+
+	_, err := RunProvenanceCheck(ctx, root, &tree.Tree{TrunkRef: "refs/remotes/origin/main"}, "", nil, nil, nil, mustHead(t, ctx, root))
+	if err == nil {
+		t.Fatal("RunProvenanceCheck returned no error")
 	}
 }
 

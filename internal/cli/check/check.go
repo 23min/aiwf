@@ -152,7 +152,7 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	ackedSHAEntities := check.WalkAcknowledgedSHAEntities(ctx, resolved, head)
 
 	provenanceFindings, pErr := RunProvenanceCheck(ctx, resolved, tr, since, registeredVerbs, ackedSHAs, ackedSHAEntities, head)
-	if pErr != nil { //coverage:ignore RunProvenanceCheck's only two error returns are dead in the current implementation: ResolveUntrailedRange never returns a non-nil error (every branch degrades to an advisory instead), and ReadUntrailedCommits' `git log` failure is unreachable once ResolveUntrailedRange has already verified the --since ref (or fallen back to the always-valid @{u}..HEAD form)
+	if pErr != nil { //coverage:ignore passes on RunProvenanceCheck's error, which only a failing `git log` in ReadUntrailedCommits raises: ResolveUntrailedRange degrades to an advisory instead of returning one. git has resolved the range and the trunk ref by then, so that takes a broken repository or a worktree file at the trunk ref's own path; TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that the error is returned
 		cliutil.Errorf("aiwf check: %v\n", pErr)
 		return cliutil.ExitInternal
 	}

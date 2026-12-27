@@ -458,8 +458,8 @@ type UntrailedCommit struct {
 // (commit, entity) pair — for every untrailered commit in the
 // supplied slice that touched an entity file. The caller is
 // expected to scope `commits` to the unpushed range (typically
-// `@{u}..HEAD`) so already-pushed pre-aiwf history is silently
-// ignored.
+// `@{u}..HEAD`, less the commits already on the remote's trunk) so
+// history on the upstream or the trunk is silently ignored.
 //
 // One finding per entity, not per commit: a manual commit that
 // touches three entity files emits three findings, each tagged
@@ -544,7 +544,7 @@ func RunUntrailedAudit(commits []UntrailedCommit, ackedSHAEntities map[string]ma
 		// hook before the merge can land. Surfacing the merge commit on
 		// first-parent ancestry produces redundant findings (~86% of
 		// the trunk window's noise prior to the carveout). Squash
-		// merges DO still fire: GitHub strips trailers, so the squash
+		// merges in the range DO still fire: GitHub strips trailers, so the squash
 		// commit is the only audit-trail event the integration branch
 		// has for the collapsed work.
 		//
