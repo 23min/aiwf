@@ -3,6 +3,10 @@ id: ADR-0025
 title: Allocator's cross-branch view spans all refs, fed to allocation only
 status: accepted
 ---
+> **Partly superseded by ADR-0059,** which rejects ADR-0001. Retired: ADR-0001
+> as the deferred structural endpoint, under §"Decision", and as the next step
+> on this axis, under §"Consequences". The allocator's widened view stands.
+
 ## Context
 
 `aiwf add` allocates `max(observed ids) + 1`. G-0037 shipped a *trunk-aware* allocator
