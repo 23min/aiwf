@@ -4,7 +4,7 @@ title: Replace the check rules with the actor rule
 status: draft
 parent: E-0101
 depends_on:
-    - M-0369
+    - M-0368
 tdd: required
 ---
 
