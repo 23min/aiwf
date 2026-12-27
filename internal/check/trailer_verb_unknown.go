@@ -1,7 +1,6 @@
 package check
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/23min/aiwf/internal/gitops"
@@ -18,9 +17,8 @@ import (
 //
 // It is an error in every repository. Unless the operator names a range
 // with --since, the caller leaves out commits already on the remote's
-// trunk (CommitsOffTrunk), since they can't be rewritten there. Any other
-// commit that can't be rewritten is silenced with
-// `aiwf acknowledge illegal <sha>`.
+// trunk, since they can't be rewritten there. Any other commit that
+// can't be rewritten is silenced with `aiwf acknowledge illegal <sha>`.
 //
 // Closes G-0150 and G-0794.
 const CodeTrailerVerbUnknown = "trailer-verb-unknown"
@@ -82,31 +80,6 @@ func RunTrailerVerbUnknown(commits []scope.Commit, registeredVerbs, ritualVerbs 
 					"commit %s carries aiwf-verb: %q which is not a registered top-level verb or subverb (closed set sourced from the running binary's Cobra command tree)",
 					shortHash(c.SHA), tr.Value),
 			})
-		}
-	}
-	return out
-}
-
-// CommitsOffTrunk returns the commits, all reachable from HEAD, that are
-// not on trunkRef. As in WalkInstructionCommits, only a trunkRef naming a
-// remote-tracking ref excludes anything.
-func CommitsOffTrunk(ctx context.Context, root, trunkRef string, commits []UntrailedCommit) []UntrailedCommit {
-	full, ok := remoteTrackingTrunk(ctx, root, trunkRef)
-	if !ok {
-		return commits
-	}
-	shas, ok := gitLines(ctx, root, "rev-list", "HEAD", "--not", full)
-	if !ok { //coverage:ignore git just resolved the trunk ref, and the caller read these commits from HEAD, so rev-list fails only on a repository broken mid-run
-		return commits
-	}
-	offTrunk := make(map[string]bool, len(shas))
-	for _, sha := range shas {
-		offTrunk[sha] = true
-	}
-	var out []UntrailedCommit
-	for _, c := range commits {
-		if offTrunk[c.SHA] {
-			out = append(out, c)
 		}
 	}
 	return out

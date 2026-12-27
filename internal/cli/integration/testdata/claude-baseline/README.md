@@ -456,3 +456,20 @@ inventories were sorted again.
 | --- | --- | --- |
 | `aiwf-check/SKILL.md` | `4c879807285d196f54191239359eed6300c041a9a58e5f193070606328c4427b` | `68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792` |
 | `aiwfx-wrap-milestone/SKILL.md` | `4d2080444f179e01d8fd76579695262c5aa7552d134e49786d1d08506caac2b3` | `dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6` |
+
+## Untrailered audit leaves out trunk commits
+
+G-0798 stops `provenance-untrailered-entity-commit` judging commits already on the trunk,
+and the `aiwf-check` skill's audit-range section and findings table say so. The six
+inventories change only the record of `.claude/skills/aiwf-check/SKILL.md`; all other
+records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-12-27 without the
+renderer. The artifact's embedded source on `main` at `bbbe61780`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized file matched it. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` |

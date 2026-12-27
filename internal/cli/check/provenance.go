@@ -23,7 +23,8 @@ import (
 // against the result. It also runs the step-7b untrailered-entity-
 // commit warning, scoped per the rules in ResolveUntrailedRange:
 //   - --since <ref> on the verb wins.
-//   - Otherwise `@{u}..HEAD` when an upstream is configured.
+//   - Otherwise `@{u}..HEAD` when an upstream is configured, less the
+//     commits already on the remote's trunk.
 //   - Otherwise the audit is SKIPPED with a single
 //     `provenance-untrailered-scope-undefined` advisory. Falling back
 //     to "all of HEAD" instead floods long-lived branches with
@@ -204,7 +205,20 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 		findings = append(findings, *advisory)
 		return findings, nil
 	}
-	untrailed, uErr := ReadUntrailedCommits(ctx, root, rangeArg)
+	// Rebasing a pushed branch onto the trunk, or fast-forwarding it there,
+	// puts the trunk's published commits in `@{u}..HEAD`. The rules that
+	// judge one commit at a time leave them out. A --since range keeps them,
+	// so an operator can still ask for them.
+	//
+	// The untrailered audit lets an audit-only commit clear an earlier one.
+	// Leaving out the trunk never drops an audit-only commit that a branch
+	// commit needs, because on a --first-parent walk the trunk's commits
+	// are the oldest. A walk that entered merges would lose that.
+	revs := []string{rangeArg}
+	if full, ok := check.RemoteTrackingTrunk(ctx, root, trunkRefOf(t)); ok && since == "" {
+		revs = append(revs, "--not", full)
+	}
+	untrailed, uErr := ReadUntrailedCommits(ctx, root, revs...)
 	if uErr != nil {
 		return nil, uErr
 	}
@@ -217,12 +231,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 		check.WalkDroppedBodySections(ctx, root, strings.TrimSuffix(rangeArg, "..HEAD"), trunkRefOf(t)), ackedSHAs,
 	)...)
 	// G-0150: report any `aiwf-verb:` trailer whose value is not in
-	// the running binary's Cobra command tree, over the same
-	// `@{u}..HEAD` window as the untrailered audit. Commits already on
-	// the trunk are left out: rebasing a pushed branch puts them in the
-	// window, and rewriting their SHAs would invalidate the kernel's
-	// addressed_by_commit references. A --since range is judged whole,
-	// so an operator can still ask for them.
+	// the running binary's Cobra command tree.
 	//
 	// G-0190: the ritual-verb allowlist is derived from the embedded
 	// ritual snapshot via skills.RitualTrailerVerbs so it stays in
@@ -231,11 +240,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	// stamps as unknown, which is preferable to silently allowing
 	// arbitrary values.
 	ritualVerbs, _ := skills.RitualTrailerVerbs()
-	judged := untrailed
-	if since == "" {
-		judged = check.CommitsOffTrunk(ctx, root, trunkRefOf(t), untrailed)
-	}
-	findings = append(findings, check.RunTrailerVerbUnknown(asScopeCommits(judged), registeredVerbs, ritualVerbs, ackedSHAs)...)
+	findings = append(findings, check.RunTrailerVerbUnknown(asScopeCommits(untrailed), registeredVerbs, ritualVerbs, ackedSHAs)...)
 	return findings, nil
 }
 
@@ -303,7 +308,7 @@ func ResolveUntrailedRange(ctx context.Context, root, since string) (string, *ch
 	return "", advisory, nil
 }
 
-// ReadUntrailedCommits returns the commits in rangeArg (e.g.
+// ReadUntrailedCommits returns the commits in revs (e.g.
 // `@{u}..HEAD`, or `<sha>..HEAD` from --since) along with their
 // trailer set and the relative paths each commit touched.
 //
@@ -327,11 +332,11 @@ func ResolveUntrailedRange(ctx context.Context, root, since string) (string, *ch
 // touched paths, its parent SHAs), and RunUntrailedAudit decides
 // to SKIP ordinary `--no-ff` merges based on len(ParentSHAs) > 1
 // + non-squash subject. The reader stays dumb; the rule decides.
-// Squash-merge commits keep firing because GitHub strips trailers
-// and the squash IS the only audit-trail event on the integration
-// branch. See `internal/check/provenance.go` RunUntrailedAudit
+// Squash-merge commits in the range keep firing because GitHub strips
+// trailers and the squash IS the only audit-trail event on the
+// integration branch. See `internal/check/provenance.go` RunUntrailedAudit
 // for the carveout's predicate and rationale.
-func ReadUntrailedCommits(ctx context.Context, root, rangeArg string) ([]check.UntrailedCommit, error) {
+func ReadUntrailedCommits(ctx context.Context, root string, revs ...string) ([]check.UntrailedCommit, error) {
 	const fieldSep = "\x1f"
 	const recSep = "\x1e"
 	// %P (parent SHAs, space-separated) is included so RunUntrailedAudit
@@ -344,10 +349,10 @@ func ReadUntrailedCommits(ctx context.Context, root, rangeArg string) ([]check.U
 		"--reverse",
 		"-m",
 		"--first-parent",
-		rangeArg,
 		"--name-only",
 		"--pretty=tformat:" + recSep + "%H" + fieldSep + "%P" + fieldSep + "%s" + fieldSep + "%(trailers:only=true,unfold=true)" + fieldSep,
 	}
+	args = append(args, revs...)
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = root
 	out, err := cmd.Output()

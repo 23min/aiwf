@@ -136,11 +136,11 @@ func RunInstructionFence(commits []InstructionCommit, resolves func(string) bool
 	return out
 }
 
-// remoteTrackingTrunk resolves trunkRef to its full ref name and reports
+// RemoteTrackingTrunk resolves trunkRef to its full ref name and reports
 // whether that is a remote-tracking ref, so a short name such as
 // origin/main counts as the ref it names. A ref that does not resolve
 // excludes nothing.
-func remoteTrackingTrunk(ctx context.Context, root, trunkRef string) (string, bool) {
+func RemoteTrackingTrunk(ctx context.Context, root, trunkRef string) (string, bool) {
 	if trunkRef == "" {
 		return "", false
 	}
@@ -185,7 +185,7 @@ func WalkInstructionCommits(ctx context.Context, root, rangeArg, trunkRef string
 		"--format=%H %P%x00%(trailers:key=" + gitops.TrailerEntity + ",valueonly,unfold,separator=%x0a)%x00%B%x00",
 		"--name-status", rangeArg,
 	}
-	if full, ok := remoteTrackingTrunk(ctx, root, trunkRef); ok {
+	if full, ok := RemoteTrackingTrunk(ctx, root, trunkRef); ok {
 		args = append(args, "--not", full)
 	}
 	cmd := exec.CommandContext(ctx, "git", args...)

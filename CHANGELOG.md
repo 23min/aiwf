@@ -16,6 +16,11 @@ section in this file.
 
 ## [Unreleased]
 
+### Fixed — G-0798: a branch rebased onto `main` is no longer refused over hand edits already there
+
+`provenance-untrailered-entity-commit` leaves out commits already on the remote's trunk, among them
+GitHub squash merges that dropped their aiwf trailers. `aiwf check --since <ref>` still reports them.
+
 ### Fixed (breaking) — G-0794: a made-up `aiwf-verb` is an error in every repository
 
 `aiwf check` reports an `aiwf-verb` value that is neither an aiwf verb nor a ritual's as an error, so
