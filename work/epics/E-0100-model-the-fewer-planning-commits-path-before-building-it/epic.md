@@ -74,16 +74,17 @@ work its ADR leaves and finds defects.
 
 ## Success criteria
 
-- [ ] Each machine listed under *Milestones* has a ratified `spec/<machine>/spine.yaml` that
+- [x] Each machine listed under *Milestones* has a ratified `spec/<machine>/spine.yaml` that
       `spine check` passes, and a `drawing.svg` that is what `spine draw` makes from it.
-- [ ] Every conflict and uncovered case an audit raised has an answer in that machine's
+- [x] Every conflict and uncovered case an audit raised has an answer in that machine's
       `audit/decisions.md`.
-- [ ] Each machine has a recorded `spine conform` run against the binary at margin 2 or more,
+- [x] Each machine has a recorded `spine conform` run against the binary at margin 2 or more,
       with every divergence classified and every defect filed as a gap.
-- [ ] Every answer that makes docs wrong says how they are corrected: by a gap listing them, by
+- [x] Every answer that makes docs wrong says how they are corrected: by a gap listing them, by
       a revision this epic or a later epic makes, or not at all, with the reason.
-- [ ] ADR-0057 and ADR-0058 are each revised where an answer changes them. Both stay proposed:
-      accepting them is decided together with whether to build them (`TODO.md`).
+- [x] ADR-0057 and ADR-0058 are each revised where an answer changes them. Both stay proposed:
+      whether to accept them waits for the decision whether to build them, which comes later
+      (E-0101, *Out of scope*).
 
 ## Open questions
 
