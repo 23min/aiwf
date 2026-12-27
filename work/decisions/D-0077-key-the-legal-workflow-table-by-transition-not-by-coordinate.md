@@ -8,6 +8,10 @@ relates_to:
 ---
 > **Date:** 2026-08-24 · **Decided by:** human/peter
 
+> **Partly superseded by ADR-0059,** which removes `aiwf authorize`. Retired:
+> the ruling that `authorize` leaves the cell table, with its kind restriction
+> in `GlobalRules()`. The transition key and the applicability table stand.
+
 ## Question
 
 The legal-workflow spec table is the artifact ADR-0011's three-pass methodology
