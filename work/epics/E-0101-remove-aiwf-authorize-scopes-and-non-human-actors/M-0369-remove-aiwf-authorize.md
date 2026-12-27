@@ -4,7 +4,7 @@ title: Remove aiwf authorize
 status: draft
 parent: E-0101
 depends_on:
-    - M-0368
+    - M-0370
 tdd: required
 ---
 
