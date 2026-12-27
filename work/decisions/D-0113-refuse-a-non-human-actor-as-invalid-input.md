@@ -1,7 +1,7 @@
 ---
 id: D-0113
 title: Refuse a non-human actor as invalid input
-status: proposed
+status: accepted
 relates_to:
     - E-0101
     - ADR-0059
