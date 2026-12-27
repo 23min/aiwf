@@ -28,6 +28,9 @@ acs:
     - id: AC-7
       title: The legal-workflow spec has no agent, isolation or scope-reach rules
       status: open
+    - id: AC-8
+      title: aiwf check warns when a shallow clone hides history
+      status: open
 ---
 
 ## Goal
@@ -122,6 +125,17 @@ go; the cells for `promote-on-wrong-branch` and `id-rename-untrailered` stay.
 `internal/workflows/spec/branch/rules.go`,
 `internal/workflows/spec/branch/rules_m0162_ac3.go`,
 `internal/policies/m0162_ac4_bijection_test.go`.
+
+### AC-8 — aiwf check warns when a shallow clone hides history
+
+In a shallow clone, `aiwf check` reports one warning that commits beyond the shallow
+boundary were not judged, with a hint to run `git fetch --unshallow` or to set
+`fetch-depth: 0` in CI. **Edge cases**: a full clone, which draws no warning; a shallow
+clone with a finding of its own, which draws both; a shallow clone with none, which still
+exits 0. The warning takes a code that names shallow history rather than isolation, with a
+hint and a row in the `aiwf-check` skill. **Code references**: `isShallowRepository` in
+`internal/cli/check/isolation_escape_oracle.go`, which moves before that file goes;
+`RunProvenanceCheck` in `internal/cli/check/provenance.go`.
 
 ## Constraints
 
