@@ -290,7 +290,8 @@ last question settles every claim no other question raises.
   an ended scope, exit 0, no commit, "scope … on M-0001 is already ended; nothing to end"; the
   unknown id, exit 2, "no scope on M-0001 matches --scope "1234567"".
 - **Why these sources are wrong:** they describe today's refusal of a repeat, in words that read
-  as covering it; G-0786, the defect M-0364/AC-4 filed for the code, lists each of them.
+  as covering it; G-0786, the defect M-0364/AC-4 filed for the code, lists each of them but the
+  archived scorecard.
 - **Sources this makes wrong:**
   - the code, which refuses `paused, pause` and `active, resume` (H64): conform shows it
   - the provenance model, §"Verb behavior": "If none active, refuses with
@@ -637,8 +638,8 @@ last question settles every claim no other question raises.
   - `docs/design/legal-workflows-first-principles.md`, R-FP-0135 and R-FP-0136 (C54): corrected
     by G-0783
   - the start-milestone ritual, §"Anti-patterns" (C27): corrected by G-0784
-  - the provenance model, §"Scope states" and §"Verb behavior", with R-FP-0136, R-AUDIT-0219,
-    R-RULE-072, the `aiwf-authorize` skill and the verb's help text (C61): corrected by G-0785
+  - the provenance model, §"Verb behavior", with R-FP-0136, R-AUDIT-0219, R-RULE-072, the
+    `aiwf-authorize` skill and the verb's help text (C61): corrected by G-0785
   - `docs/design/legal-workflows-audit.md`, R-AUDIT-0123 (C65): corrected by G-0785
   - ADR-0047, §"Every edge into a terminal epic status is a sovereign act" (C22): stays, an
     accepted ADR
