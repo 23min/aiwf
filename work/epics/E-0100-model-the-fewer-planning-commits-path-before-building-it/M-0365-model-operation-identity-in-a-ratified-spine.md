@@ -125,7 +125,7 @@ untried cases out of the classification, and passes a conform run with no diverg
 
 Run 2026-12-01 on this milestone's branch at `bf1bea790` in the Linux devcontainer: git 2.51.1,
 Python 3.12.3, verifier-kit v0.3.3 at `0952e0f` (`$VK`, its `spine` built by go1.27.1), and the
-`aiwf` that `spec/operation/conform.md` names, built by go1.25.12.
+`aiwf` of `main` at `35356d4a4`, built by go1.25.12.
 
 - `aiwf check`: exit 0, 0 errors, 1 warning, `provenance-untrailered-scope-undefined` (the
   branch has no upstream). `aiwf check --since 1df524362`, the milestone's base, which runs the

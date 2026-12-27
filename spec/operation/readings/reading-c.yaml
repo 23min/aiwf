@@ -1,10 +1,10 @@
-# Reading C of the operation chapter, by gpt-6-astra, 2026-11-28, at high reasoning effort through codex-cli 0.167.0
-# (`codex exec --sandbox read-only --ephemeral`). Made from (git hash-object):
+# Reading C of the operation chapter, by gpt-6-astra, 2026-11-28. Made from (git hash-object):
 # chapter.md c5efaaf6b04eca443d9b6a6ba310d21c053f2f44, readings/prompt.md 9f705964c0887cbc431763347a0437590c2f363d,
-# docs/reference/spine-format.md 195c96437c338f026e1570510471f2efdafc77f5. The reader was given the filled-in
-# prompt on stdin, from an empty folder, with the operator's ~/.codex/AGENTS.md loaded as Codex loads it into
-# every session; it ran no command. A third reading, beside the two step 4 asks for. The reply below is
-# unedited, apart from the line break that ends the file.
+# docs/reference/spine-format.md 195c96437c338f026e1570510471f2efdafc77f5. The reader ran at high reasoning effort
+# through codex-cli 0.167.0 (`codex exec --sandbox read-only --ephemeral`) and was given the filled-in prompt on
+# stdin, from an empty folder, with the operator's ~/.codex/AGENTS.md loaded as Codex loads it into every session;
+# it ran no command. A third reading, beside the two step 4 asks for. The reply below is unedited, apart from the
+# line break that ends the file.
 machine: operation
 states:
   none: {kind: policy}

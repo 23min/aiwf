@@ -15,7 +15,8 @@ The world new() starts from, built with the aiwf on PATH by the first new() of t
 process, which spine conform starts once per run: one repository where `aiwf init` ran with
 `hosts: []`, epic E-0001 active, milestone M-0001 in progress with two ACs whose bodies are
 written, and the branch milestone/M-0001-first-milestone checked out. git's identity is
-t@example.com, so the human is human/t. git reads no global or system config.
+t@example.com, so the human is human/t. git reads no global or system config. Each step's
+commits are dated a minute after the last, so runs are alike.
 
 Events (chapter.md, §1), each on the milestone's current id <m>:
   authorize   aiwf authorize <m> --to ai/claude --reason go
@@ -62,6 +63,7 @@ BRANCH = "milestone/M-0001-first-milestone"
 AGENT = "ai/claude"
 RUNS = Path(os.environ.get("SCOPE_RUNS") or tempfile.mkdtemp(prefix="scope-conform-"))
 TEMPLATE = RUNS / "template"
+START = 1767225600  # 2026-01-01T00:00:00Z
 _runs = [0]
 
 
@@ -69,7 +71,9 @@ def _env():
     RUNS.mkdir(parents=True, exist_ok=True)
     empty = RUNS / "gitconfig"
     empty.touch()
-    env = dict(os.environ)
+    # A git hook, alias or `rebase -x` sets GIT_DIR, with which git and aiwf would act on the repository it names.
+    local = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True).stdout.split()
+    env = {k: v for k, v in os.environ.items() if k not in local}
     env.update(GIT_CONFIG_GLOBAL=str(empty), GIT_CONFIG_NOSYSTEM="1")
     return env
 
@@ -77,15 +81,21 @@ def _env():
 ENV = _env()
 
 
-def run(cwd, *args):
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=ENV)
+def run(h, cwd, *args):
+    date = f"@{START + 60 * h['t']} +0000"
+    env = dict(ENV, GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
 
 
-def must(cwd, *args):
-    p = run(cwd, *args)
+def must(h, cwd, *args):
+    p = run(h, cwd, *args)
     if p.returncode != 0:
         raise RuntimeError(f"{' '.join(args)} exited {p.returncode}: {(p.stderr or p.stdout).strip()}")
     return p
+
+
+def tick(h):
+    h["t"] += 1
 
 
 def build_template():
@@ -93,41 +103,47 @@ def build_template():
         shutil.rmtree(TEMPLATE)
     TEMPLATE.mkdir(parents=True)
     t = TEMPLATE
-    must(t, "git", "init", "-q", "-b", "main")
-    must(t, "git", "config", "user.email", "t@example.com")
-    must(t, "git", "config", "user.name", "t")
+    h = {"t": 0}
+    must(h, t, "git", "init", "-q", "-b", "main")
+    must(h, t, "git", "config", "user.email", "t@example.com")
+    must(h, t, "git", "config", "user.name", "t")
     (t / "aiwf.yaml").write_text("hosts: []\n")
-    must(t, "aiwf", "init")
-    must(t, "git", "add", "-A")
-    must(t, "git", "commit", "-qm", "init", "--no-verify")
-    must(t, "aiwf", "add", "epic", "--title", "Engine")
-    must(t, "aiwf", "add", "milestone", "--epic", "E-0001", "--title", "First milestone", "--tdd", "none")
-    must(t, "aiwf", "add", "ac", "M-0001", "--title", "one")
-    must(t, "aiwf", "add", "ac", "M-0001", "--title", "two")
-    must(t, "aiwf", "promote", "E-0001", "active")
-    must(t, "git", "checkout", "-qb", "epic/E-0001-engine")
+    must(h, t, "aiwf", "init")
+    must(h, t, "git", "add", "-A")
+    must(h, t, "git", "commit", "-qm", "init", "--no-verify")
+    for args in (("add", "epic", "--title", "Engine"),
+                 ("add", "milestone", "--epic", "E-0001", "--title", "First milestone", "--tdd", "none"),
+                 ("add", "ac", "M-0001", "--title", "one"),
+                 ("add", "ac", "M-0001", "--title", "two"),
+                 ("promote", "E-0001", "active")):
+        tick(h)
+        must(h, t, "aiwf", *args)
+    must(h, t, "git", "checkout", "-qb", "epic/E-0001-engine")
     spec = next(t.glob("work/epics/E-0001-*/M-0001-*.md"))
     text = re.sub(r"(### AC-(\d)[^\n]*\n)", lambda m: f"{m.group(1)}\nBody of AC-{m.group(2)}.\n",
                   spec.read_text())
     spec.write_text(text)
-    must(t, "aiwf", "edit-body", "M-0001")
-    must(t, "aiwf", "promote", "M-0001", "in_progress")
-    must(t, "git", "checkout", "-qb", BRANCH)
+    tick(h)
+    must(h, t, "aiwf", "edit-body", "M-0001")
+    tick(h)
+    must(h, t, "aiwf", "promote", "M-0001", "in_progress")
+    must(h, t, "git", "checkout", "-qb", BRANCH)
+    return h["t"]
 
 
 def new():
     if _runs[0] == 0:
-        build_template()
+        _runs.append(build_template())
     for old in RUNS.glob("run-*"):
         shutil.rmtree(old)
     _runs[0] += 1
     w = RUNS / f"run-{_runs[0]}"
     shutil.copytree(TEMPLATE, w, symlinks=True)
-    return {"w": w, "n": 0}
+    return {"w": w, "t": _runs[1]}
 
 
 def milestone_id(h):
-    p = must(h["w"], "aiwf", "list", "--kind", "milestone", "--archived", "--format", "json")
+    p = must(h, h["w"], "aiwf", "list", "--kind", "milestone", "--archived", "--format", "json")
     rows = json.loads(p.stdout)["result"]
     ids = [m["id"] for m in rows if not (m.get("cross_branch_ref") or m.get("cross_branch_collision"))]
     if len(ids) != 1:
@@ -136,31 +152,31 @@ def milestone_id(h):
 
 
 def show(h, mid):
-    p = must(h["w"], "aiwf", "show", mid, "--format", "json")
+    p = must(h, h["w"], "aiwf", "show", mid, "--format", "json")
     return json.loads(p.stdout)["result"]
 
 
 def aiwf(h, *args):
-    return run(h["w"], "aiwf", *args).returncode == 0
+    return run(h, h["w"], "aiwf", *args).returncode == 0
 
 
 def move_main(h):
     w = h["w"]
-    must(w, "git", "checkout", "-q", "main")
-    (w / f"other-{h['n']}.txt").write_text(f"main moves {h['n']}\n")
-    must(w, "git", "add", f"other-{h['n']}.txt")
-    must(w, "git", "commit", "-qm", f"chore: main moves {h['n']}", "--no-verify")
-    must(w, "git", "checkout", "-q", BRANCH)
+    must(h, w, "git", "checkout", "-q", "main")
+    (w / f"other-{h['t']}.txt").write_text(f"main moves {h['t']}\n")
+    must(h, w, "git", "add", f"other-{h['t']}.txt")
+    must(h, w, "git", "commit", "-qm", f"chore: main moves {h['t']}", "--no-verify")
+    must(h, w, "git", "checkout", "-q", BRANCH)
 
 
 def apply(h, event, env):
     w = h["w"]
-    h["n"] += 1
+    tick(h)
     m = milestone_id(h)
     if event == "authorize":
         ok = aiwf(h, "authorize", m, "--to", AGENT, "--reason", "go")
     elif event == "act":
-        ok = aiwf(h, "retitle", m, f"Retitled {h['n']}", "--actor", AGENT, "--principal", "human/t")
+        ok = aiwf(h, "retitle", m, f"Retitled {h['t']}", "--actor", AGENT, "--principal", "human/t")
     elif event == "pause":
         ok = aiwf(h, "authorize", m, "--pause", "hold")
     elif event == "resume":
@@ -173,14 +189,14 @@ def apply(h, event, env):
         ok = ok and aiwf(h, "promote", m, "done")
     elif event == "rebase":
         move_main(h)
-        must(w, "git", "rebase", "-q", "--rebase-merges", "main")
+        must(h, w, "git", "rebase", "-q", "--rebase-merges", "main")
         ok = True
     elif event == "copy":
-        side = f"side/copy-{h['n']}"
-        must(w, "git", "branch", "-f", side)
+        side = f"side/copy-{h['t']}"
+        must(h, w, "git", "branch", "-f", side)
         move_main(h)
-        must(w, "git", "rebase", "-q", "--rebase-merges", "main")
-        must(w, "git", "merge", "-q", "--no-ff", "--no-edit", side)
+        must(h, w, "git", "rebase", "-q", "--rebase-merges", "main")
+        must(h, w, "git", "merge", "-q", "--no-ff", "--no-edit", side)
         ok = True
     elif event == "reallocate":
         ok = aiwf(h, "reallocate", m)
