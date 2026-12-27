@@ -1,7 +1,9 @@
 ---
 id: ADR-0059
 title: Remove aiwf authorize; record only human actors
-status: proposed
+status: accepted
+supersedes:
+    - ADR-0056
 ---
 > **Date:** 2026-12-27 · **Decided by:** human/peter
 
@@ -9,23 +11,26 @@ status: proposed
 
 `aiwf authorize` opens a scope on an epic or milestone, within which a non-human
 actor such as `ai/claude` runs verbs on a human principal's behalf. Each such
-commit carries the principal and the scope in trailers, and `aiwf check` judges
-it against the scope: whether a scope is active, whether the entity is within the
-scope's reach, and whether the commit sits on the branch the scope is bound to.
+commit carries its principal and names the opening `authorize` commit in
+trailers, and `aiwf check` judges it against the scope: whether a scope is
+active, whether the entity is within the scope's reach, and whether the commit
+sits on the branch the scope is bound to.
 
 The actor role those rules judge is a claim, not an identity. `--actor` accepts
-any `<role>/<id>`, and without the flag the actor is `human/` followed by the
-local part of `git config user.email`. Nothing establishes that an `ai/` actor is
+any `<role>/<id>`, `aiwf import` also takes one from its manifest, and without
+either the actor is `human/` followed by the local part of
+`git config user.email`. Nothing establishes that an `ai/` actor is
 an agent or that a `human/` actor is a person, so the scope rules check that a
 commit's claims agree with each other and with an earlier claim, the
 `authorize` commit.
 
 The way assistants work in aiwf does not use scopes. An assistant directed in
-conversation runs each verb under the human's own identity once the human
-approves it (D-0032), and its commits record `human/<id>`. Scopes serve another
-case: an agent running a series of verbs without approval of each. That case has
-seldom arisen. Measured on 2026-12-27 with git 2.51.1 at `800e8ef4e` on `main`,
-printing the count, the first date and the last date:
+conversation is the human's tool: it runs verbs under the human's own identity,
+and its commits record `human/<id>`. D-0032 has it run a sovereign act once the
+human approves. Scopes serve another case: an agent running a series of verbs
+without approval of each. That case has seldom arisen, which predicts few
+`authorize` commits and none recent. Measured on 2026-12-27 with git 2.51.1 at
+`800e8ef4e` on `main`, printing the count, the first date and the last date:
 
 ```
 $ git log main --date=short --format='%ad %(trailers:key=aiwf-verb,valueonly,separator=%x2c)' | awk '$2=="authorize"' | sort | awk 'NR==1{f=$1} {n++; l=$1} END {print n, f, l}'
@@ -34,8 +39,9 @@ $ git log main --date=short --format='%ad %(trailers:key=aiwf-actor,valueonly,se
 92 2026-05-11 2026-05-18
 ```
 
-Every one of those agent commits also carries a human `aiwf-principal`, an
-`aiwf-on-behalf-of` and an `aiwf-authorized-by`:
+The exemption in the Decision needs every one of those agent commits to carry a
+human `aiwf-principal`; each also carries an `aiwf-on-behalf-of` and an
+`aiwf-authorized-by`:
 
 ```
 $ git log main --format='%(trailers:key=aiwf-actor,valueonly,separator=%x2c)|%(trailers:key=aiwf-principal,valueonly,separator=%x2c)|%(trailers:key=aiwf-on-behalf-of,valueonly,separator=%x2c)|%(trailers:key=aiwf-authorized-by,valueonly,separator=%x2c)' | awk -F'|' '$1 ~ /^ai\// && $2 ~ /^human\// && $3!="" && $4!=""' | wc -l
@@ -55,49 +61,83 @@ Alternatives considered:
 - **Keep non-human actors and drop scopes.** Without the scope rules a non-human
   actor is a label no rule checks against anything; with them it is the surface
   this decision removes.
-- **Judge actors only in the pushed range** (`@{u}..HEAD`, or `--since`). A
-  branch's first push has no upstream, so the range is unresolved and the rule
-  skips; `--since` with an older ref flags agent commits aiwf itself wrote.
+- **Judge actors only in a recent range.** `@{u}..HEAD` is unresolved on a
+  branch's first push, and the range from the merge base with trunk, which the
+  id-rename rule uses, is unresolved in a repo with no remote; in either case the
+  rule skips. `--since` with an older ref flags agent commits aiwf itself wrote.
 - **Judge all of history with no exemption.** Every repo that used agent actors
   would need one `aiwf acknowledge illegal` commit for each old agent commit.
+- **Remove `forced-untrailered` with the other actor checks.** A sovereign status
+  change made by a plain `git commit` would then be an error only where the
+  untrailered audit reaches, and that audit skips a range it cannot resolve, such
+  as a branch's first push. `manual-edit` skips sovereign transitions (D-0008),
+  and widening it would report them as a warning.
 - **Supersede the records only partly about scopes**, restating what survives.
-  This record would then carry decisions it does not make: the branch model, the
-  global-rule accessor, prevent-then-ratify.
+  This record would then carry decisions it does not make: the branch model
+  (ADR-0010), the global-rule accessor (ADR-0013), and refusing at the verb while
+  ratifying in history (ADR-0040), which is also the shape of the actor refusal
+  and the actor rule.
 
 Identity for an agent that acts without a human directing it is not decided
 here.
 
 ## Decision
 
-- **aiwf records only human actors.** `--actor` accepts only `human/<id>` and
-  refuses any other role before anything is written. `--principal` is removed.
+- **aiwf records only human actors.** Every verb accepts only a `human/<id>`
+  actor, whether it comes from `--actor` or from an `aiwf import` manifest, and
+  refuses any other before anything is written. `--principal` is removed.
 - **`aiwf authorize` and scopes are removed.** No verb writes `aiwf-principal`,
   `aiwf-on-behalf-of`, `aiwf-authorized-by`, `aiwf-scope`, `aiwf-scope-ends`,
   `aiwf-branch` or `aiwf-branch-sha`.
-- **One check rule judges actors.** Every commit reachable from HEAD that carries
-  `aiwf-verb` carries `aiwf-actor: human/<id>`. A commit with a non-human actor
-  passes when it also carries a human `aiwf-principal`, the shape aiwf wrote for
-  agent commits until this decision. A commit with no `aiwf-actor` is reported.
-  `aiwf acknowledge illegal` ratifies a reported commit. The rule and the refusal
-  at `--actor` replace every rule and verb check that judges a scope, a principal
-  or a non-human actor; E-0101 lists them.
+- **An actor rule judges aiwf commits.** Every commit reachable from HEAD that
+  carries `aiwf-verb` or `aiwf-force` carries `aiwf-actor: human/<id>`. A commit
+  with a non-human actor passes when it also carries a human `aiwf-principal`, the
+  shape aiwf wrote for agent commits until this decision. A commit with no
+  `aiwf-actor` is reported. `aiwf acknowledge illegal` ratifies a reported commit.
+  The rule and the refusal at `--actor` replace every rule and verb check that
+  judges a scope, a principal or a non-human actor, except
+  `fsm-history-consistent/forced-untrailered`; E-0101 lists them.
 - **Old history stays readable.** Readers keep parsing the removed trailers and
-  show the principal of an old agent commit. `authorize` stays a recognized verb,
-  so `trailer-verb-unknown` does not flag an old `authorize` commit.
-- **Kept:** `--force`, `aiwf acknowledge`, and the untrailered-entity audit with
-  its `provenance-untrailered-scope-undefined` warning.
-- **Records.** This decision supersedes ADR-0047 and ADR-0056, and the decisions
-  D-0006, D-0014, D-0017, D-0018, D-0019, D-0059, D-0060, D-0061, D-0081, D-0111
-  and D-0112. ADR-0010, ADR-0013 and ADR-0040 stay in force, each with a note
-  naming what this decision retires from it:
-  - ADR-0010: the `aiwf authorize` step in the epic-opening sequence, and the
-    "AI chokepoint" section;
-  - ADR-0013: the out-of-scope classification and the cellcoverage sizing;
-  - ADR-0040: the guard on forced commits by non-human actors. Its shape, refuse
-    at the verb and ratify in history, is the shape of the `--actor` refusal and
-    the actor rule.
+  show the principal of an old agent commit. `authorize` stays a verb recognized
+  in history, so `trailer-verb-unknown` does not flag an old `authorize` commit;
+  the commit-msg hook refuses it in a new commit.
+- **Kept:** `--force`, `aiwf acknowledge`, the untrailered-entity audit with its
+  `provenance-untrailered-scope-undefined` warning, and
+  `fsm-history-consistent/forced-untrailered` with the sovereign transitions it
+  judges. That rule reports a sovereign status change carrying neither
+  `aiwf-force` nor a human actor; once every verb records a human actor, the new
+  commits it reports are ones no verb wrote, such as an epic activated by a plain
+  `git commit`.
+- **Records.** This decision supersedes ADR-0056, and the decisions D-0006,
+  D-0014, D-0017, D-0018, D-0019, D-0059, D-0060, D-0061, D-0111 and D-0112, and
+  rejects ADR-0001. These stay in force, each with a note added by
+  `aiwf edit-body` that names what this decision retires from it and leaves the
+  original text in place:
+  - ADR-0010: the `aiwf authorize` entry in Tier 1, scope `--pause` and
+    `--resume` in Tier 2, the `authorize` step in the epic-opening sequence, the
+    "AI chokepoint" section, and the follow-up chokepoint epic;
+  - ADR-0013: the `scope-reach` rule and the `authorize` verb-coverage example in
+    its global-rule subsection, the out-of-scope classification, and the
+    cellcoverage sizing; the `GlobalRules()` accessor stays;
+  - ADR-0025: ADR-0001 as the deferred design and the next step on its axis;
+  - ADR-0040: the rules on a non-human actor's `--force` and `--audit-only` and
+    on `aiwf-on-behalf-of`, which the refusal at `--actor` replaces, the rule
+    order chosen among them, and the `authorize` path; the guard at `verb.Apply`
+    stays for `audit-only-with-force`;
+  - ADR-0047: ending a scope by naming it, the automatic end's reach to paused
+    scopes, the reason it gives for leaving milestones out, which rests on
+    scopes, and the sovereign-act refusal it adds to `aiwf cancel`, which the
+    refusal at `--actor` replaces; its terminal epic edges stay sovereign, and
+    `forced-untrailered` judges them;
+  - D-0037: its deferral of ADR-0001; G-0281 and the ephemeral-mutation-branch
+    design stay deferred on its trigger;
+  - D-0077: the ruling that `authorize` leaves the cell table;
+  - D-0096: the premise that `aiwf-actor` records the agent that ran a verb.
 
-  D-0032 and ADR-0012 are unaffected.
+  D-0032 and ADR-0012 stand. D-0032 names `aiwf authorize` only to leave
+  delegated work outside its scope and in an alternative it rejects. ADR-0012
+  names it only through `AuthorizeKindError` and its code, one of the two typed
+  errors it records M-0138 building.
 
 ## Consequences
 
@@ -108,28 +148,36 @@ here.
 - No commit records that an assistant ran it. Conversational work recorded the
   human already; what goes is recording delegated work as an agent's.
 - A repo whose history holds agent commits aiwf wrote keeps passing
-  `aiwf check`. A commit in that shape written by an aiwf built before this
-  decision passes too: the check cannot tell it from history, and the machine
-  that wrote it runs that older aiwf in its own push hook.
-- A commit carrying `aiwf-verb` with no `aiwf-actor` is reported wherever it sits
-  in history, which closes G-0550. Measured as above, `main` holds none:
+  `aiwf check`. The check accepts that shape from any author: from history, from
+  an aiwf built before this decision, or typed by hand.
+- A commit carrying `aiwf-verb` or `aiwf-force` with no `aiwf-actor` is reported
+  wherever it sits in history, which closes G-0550. aiwf writes an actor with
+  both, so the expectation is none on `main`. Measured as above, at
+  `3092dfa38`:
 
   ```
-  $ git log main --format='%(trailers:key=aiwf-verb,valueonly,separator=%x2c)|%(trailers:key=aiwf-actor,valueonly,separator=%x2c)' | grep -c '^[^|]\+|$'
+  $ git log main --format='%(trailers:key=aiwf-verb,valueonly,separator=%x2c)|%(trailers:key=aiwf-force,valueonly,separator=%x2c)|%(trailers:key=aiwf-actor,valueonly,separator=%x2c)' | awk -F'|' '($1!="" || $2!="") && $3==""' | wc -l
   0
   ```
 
-- ADR-0057 takes its id shape and generator from ADR-0056 and states that
-  ADR-0056 stands; it is revised to define them itself. ADR-0058 makes ADR-0056's
-  scope ids a precondition for amend; that precondition is dropped.
-- Superseding D-0112 ends its hold on changes to what a verb commits and what
-  check reads, which runs until M-0366 wraps. E-0101 changes both. The hold keeps
-  E-0100's audits stable while they run, and E-0101 starts after E-0100 wraps.
-- E-0019, which builds parallel agent work on scopes, is cancelled. The gaps
-  E-0101 lists close. E-0100's scope model under `spec/scope/` is deleted.
-- The `aiwf-authorize` skill is deleted. Whether `aiwf update` removes it from a
-  consumer repo is read from `internal/skills/ownership.go` and not yet run;
-  E-0101 settles it.
+- ADR-0057 leans on ADR-0056 for its id shape, its generator and two of its
+  rejected alternatives, and states that ADR-0056 stands; it is revised to stand
+  without ADR-0056. ADR-0058 makes ADR-0056's scope ids a precondition for amend,
+  requires HEAD's operations to share the new operation's principal, and relies
+  on the orphan walk for agent commits; it is revised to drop all three.
+- Superseding D-0112 ends its holds. Its rule protects an E-0100 milestone's
+  audit until that milestone's conform run. E-0100 is done, and M-0366, the one
+  milestone its last hold names, moved to E-0102 with no audit run; E-0102
+  revises it to the aiwf of its own time before modelling it.
+- ADR-0001 is rejected. Its id-minting commit records the actor
+  `framework/aiwf-mint`, which this decision refuses. D-0037 kept it `proposed`
+  because nothing in its design had been found wrong; the research it cites has
+  since found that its design and one other "carry more than they give"
+  (`docs/research/id-allocation-under-concurrent-work.md` §10).
+- E-0019 is cancelled: its Context names `aiwf authorize` among the primitives
+  its parallel subagents rely on. The gaps E-0101 lists close. E-0100's scope
+  model under `spec/scope/` is deleted.
+- The `aiwf-authorize` skill is deleted.
 
 ## Validation
 
@@ -140,9 +188,10 @@ rule is the signal.
 
 ## References
 
-- ADRs: ADR-0010, ADR-0012, ADR-0013, ADR-0040, ADR-0047, ADR-0056, ADR-0057,
-  ADR-0058
-- Decisions: D-0006, D-0014, D-0017, D-0018, D-0019, D-0032, D-0059, D-0060,
-  D-0061, D-0081, D-0111, D-0112
-- Epics and gaps: E-0101, E-0100, E-0019, G-0550
+- ADRs: ADR-0001, ADR-0010, ADR-0012, ADR-0013, ADR-0025, ADR-0040, ADR-0047,
+  ADR-0056, ADR-0057, ADR-0058
+- Decisions: D-0006, D-0008, D-0014, D-0017, D-0018, D-0019, D-0032, D-0037,
+  D-0059, D-0060, D-0061, D-0077, D-0096, D-0111, D-0112
+- Epics and gaps: E-0101, E-0100, E-0102, E-0019, G-0281, G-0550
 - Design: `docs/design/provenance-model.md`
+- Research: `docs/research/id-allocation-under-concurrent-work.md`

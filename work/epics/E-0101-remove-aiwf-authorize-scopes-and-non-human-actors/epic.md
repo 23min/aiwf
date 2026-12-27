@@ -13,39 +13,40 @@ itself.
 ## Context
 
 - A non-human actor exists only when a caller passes `--actor` with a role other
-  than `human` (`internal/cli/cliutil/actor.go`); without the flag the actor is
-  `human/` followed by the local part of `git config user.email`. Scopes, and every
-  rule that asks whether the actor is human, act only on such callers. ADR-0059
-  records why that leads to removal, and how little scopes were used.
+  than `human` (`internal/cli/cliutil/actor.go`) or an `aiwf import` manifest names
+  one (`internal/cli/importcmd/importcmd.go`); otherwise the actor is `human/`
+  followed by the local part of `git config user.email`. Scopes act only on such
+  callers. ADR-0059 records why that leads to removal, and how little scopes were
+  used.
 - The epic changes the provenance commitment in `CLAUDE.md`, a kernel-level change.
-- ADR-0057 takes its id shape and generator from ADR-0056, and ADR-0058 requires
-  ADR-0056's scope ids before an amended commit is written.
+- ADR-0057 and ADR-0058 depend on parts of the removed surface; ADR-0059 names
+  which.
 
 ## Scope
 
 - **The ADR.** Accept ADR-0059, which decides the removal and the actor rule.
-  Supersede the records it supersedes, add its note to the records it keeps in
-  force, and rewrite the provenance commitment in `CLAUDE.md` and
-  `docs/design/design-decisions.md` as it decides.
+  Supersede the records it supersedes, reject ADR-0001, and add its note to the
+  records it keeps in force.
 - **The verb.** Remove `aiwf authorize` and the automatic scope end at a terminal
   promote or cancel.
-- **Actors.** Refuse an `--actor` whose role is not `human` at every verb, and remove
-  `--principal`.
+- **Actors.** Refuse a non-human actor at every verb, whether it comes from
+  `--actor` or an `aiwf import` manifest, and remove `--principal`.
 - **Trailers.** Stop writing `aiwf-principal`, `aiwf-on-behalf-of`,
   `aiwf-authorized-by`, `aiwf-scope`, `aiwf-scope-ends`, `aiwf-branch` and
   `aiwf-branch-sha`.
 - **Old history.** Keep every removed trailer readable in old commits: readers still
   show the principal of an old agent commit, and `authorize` stays a recognized
   historical verb, so `aiwf check --since` reaching an old `authorize` commit
-  reports nothing about its verb.
-- **Check rules.** Replace the rules that judge scopes or test whether an actor is
-  human with the actor rule ADR-0059 decides. Removed:
+  reports nothing about its verb, while the commit-msg hook refuses `authorize` in
+  a new commit.
+- **Check rules.** Replace the rules that judge scopes, principals or non-human
+  actors with the actor rule ADR-0059 decides, keeping
+  `fsm-history-consistent/forced-untrailered`. Removed:
   - the `provenance-authorization-*` rules, `provenance-authorized-by-malformed`,
     `provenance-no-active-scope`, and the rules on principals, `on-behalf-of` and
     non-human `--force` or `--audit-only`;
   - the `isolation-escape` family, its branch oracle, and the reflog walk for
     orphaned agent commits;
-  - `fsm-history-consistent/forced-untrailered`;
   - the human checks in the sovereign-act gate, `acknowledge illegal` and
     `acknowledge mistag`, and the principal handling in `archive` and `import`;
   - the authorize entries in the legal-workflow table's global rules, and the
@@ -53,17 +54,20 @@ itself.
     (`internal/workflows/spec/rules.go`, `internal/workflows/spec/branch/rules.go`).
 
   `provenance-untrailered-scope-undefined`, the untrailered audit's warning that
-  its range could not be resolved, stays.
+  its range could not be resolved, stays. `forced-untrailered`'s message changes to
+  name a missing human actor rather than a non-human one.
 - **Readers.** Remove the scope views from `aiwf history` (with
   `--show-authorization`) and `aiwf show`, the scope rows in the HTML render, and
   `aiwf status`'s use of `authorize` commits to match worktrees to entities. Remove
   `internal/scope`'s state machine; the commit type that `trailer-verb-unknown` and
   `promote-on-wrong-branch` read moves elsewhere.
-- **Skills and docs.** Delete the `aiwf-authorize` skill, which `aiwf update` then
-  removes from consumer repositories (`internal/skills/ownership.go`). Update every
-  shipped skill and ritual that describes authorize, scopes or non-human actors,
-  `README.md`, `docs/design/provenance-model.md` and the two legal-workflows
-  documents in `docs/design/`, and regenerate `docs/reference/workflow-legality.md`.
+- **Skills and docs.** Delete the `aiwf-authorize` skill, and check that
+  `aiwf update` then removes it from a consumer repository. Rewrite the provenance
+  commitment in `CLAUDE.md` and `docs/design/design-decisions.md` as ADR-0059
+  decides. Update every shipped skill and ritual that describes authorize, scopes
+  or non-human actors, `README.md`, `docs/design/provenance-model.md` and the two
+  legal-workflows documents in `docs/design/`, and regenerate
+  `docs/reference/workflow-legality.md`.
 - **Tests beyond the unit tests.** Update the policy tests and allowlists under
   `internal/policies` that pin the removed surface, the stress scenario that opens a
   scope (`internal/stresstest/archive_during_active_scope.go`), and the Playwright
@@ -72,13 +76,15 @@ itself.
   `conformance/adapter_scope.*`, `conformance/margin_scope`) and rewrite
   `spec/check_test.py`'s cases on the operation records; update the operation
   chapter where it describes authorize or the scope machine.
-- **Records.** Revise ADR-0057 to define its own id shape without ADR-0056, and
-  ADR-0058 to drop its ADR-0056 precondition. Cancel E-0019. Close the open gaps whose
-  subject is the removed surface — G-0460, G-0544, G-0706, G-0751, G-0752, G-0755,
-  G-0766, G-0776, G-0779, G-0786, G-0787, G-0788, G-0790, G-0791, G-0792 and G-0796,
-  and any filed against that surface before the epic closes. Close G-0550, which
-  the actor rule fixes. Narrow G-0157, G-0459, G-0638 and E-0074 to what remains of
-  them without authorize.
+- **Records.** Revise ADR-0057 and ADR-0058 to drop the dependencies ADR-0059
+  names in them. Cancel E-0019. Close the open gaps whose subject is the removed
+  surface — G-0460, G-0544, G-0706, G-0751, G-0752, G-0755, G-0766, G-0776, G-0779,
+  G-0786, G-0787, G-0788, G-0790, G-0791, G-0792 and G-0796, and any filed against
+  that surface before the epic closes. Close G-0550, which the actor rule fixes.
+  Narrow G-0060, G-0157, G-0459, G-0638, G-0789 and E-0074 to what remains of them
+  without authorize. Note or supersede D-0062 once the coherence rules it governs
+  are reduced to `audit-only-with-force`: it decides how they are declared, and it
+  cites D-0060, which ADR-0059 supersedes.
 - **Release note.** The release that ships this epic names the removed verb, flags
   and trailers.
 
@@ -96,7 +102,6 @@ itself.
 
 ## Constraints
 
-- E-0100 is wrapped before work starts.
 - No commit aiwf wrote before this epic is reported for the trailers or actors it
   removes.
 - Every changed verb still produces exactly one commit or none.
@@ -104,7 +109,8 @@ itself.
 ## Success criteria
 
 - [ ] `aiwf authorize` is not a command, and no verb accepts `--principal`.
-- [ ] A verb given an `--actor` whose role is not `human` refuses before writing.
+- [ ] A verb given a non-human actor, by `--actor` or by an `aiwf import`
+      manifest, refuses before writing.
 - [ ] No verb writes any of the trailers listed under *Scope*.
 - [ ] `aiwf check` reports an error for an aiwf commit whose actor is not
       `human/<id>` and that carries no human `aiwf-principal`, and for one with no
@@ -119,11 +125,13 @@ itself.
       `authorize`, `--principal` and `aiwf-on-behalf-of` finds them only where a
       historical format is described.
 - [ ] `docs/reference/workflow-legality.md` matches its generator's output.
-- [ ] ADR-0057 and ADR-0058 state no dependency on ADR-0056.
+- [ ] `aiwf update` in a consumer repository that holds the `aiwf-authorize` skill
+      removes it.
+- [ ] ADR-0057 and ADR-0058 keep none of the dependencies ADR-0059 names in them.
 - [ ] The tests of `spec/check.py` run with no `spec/scope/` in the tree.
 - [ ] `make ci` passes.
-- [ ] ADR-0059 is accepted, every record it supersedes is `superseded`, and every
-      record it keeps in force carries its note.
+- [ ] ADR-0059 is accepted, every record it supersedes is `superseded`, ADR-0001 is
+      `rejected`, and every record it keeps in force carries its note.
 - [ ] Every gap and record named under *Scope* has the status, or the narrowed
       body, given there.
 
@@ -142,14 +150,14 @@ itself.
 
 ## Milestones
 
+ADR-0059 is accepted, and its record changes made, before milestones are planned.
 Candidates, refined and allocated by `aiwfx-plan-milestones`; each updates the policy
 tests that pin its surface:
 
-- Accept ADR-0059 and make its record changes · depends on: —
 - Remove the verb, non-human actors and the trailer writers, keeping old history
   readable · depends on: ADR-0059's acceptance
 - Replace the check rules with the actor rule, including the legal-workflow table's
-  entries · depends on: the verb removal
+  entries, and settle D-0062 · depends on: the verb removal
 - Remove the scope views from the readers and the render · depends on: the verb
   removal
 - Skills, rituals, docs, the end-to-end fixture, the stress scenario and E-0100's
@@ -157,8 +165,8 @@ tests that pin its surface:
 
 ## References
 
-- ADR-0059: the decision, with the records it supersedes and the records it keeps
-  in force with a note.
+- ADR-0059: the decision, with the records it supersedes, the one it rejects and
+  the records it keeps in force with a note.
 - ADR-0057 and ADR-0058: proposed; revised here.
 - E-0100: its scope spec is deleted here; its operation spec stays.
 - E-0019: cancelled; it builds on authorize scopes.

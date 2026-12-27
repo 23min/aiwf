@@ -5,6 +5,12 @@ status: accepted
 ---
 > **Date:** 2026-09-20 · **Decided by:** human/peter
 
+> **Partly superseded by ADR-0059,** under which `aiwf-actor:` records the
+> human who ran a verb. Retired: the premise under §"Reasoning" that
+> `aiwf-actor:` records the agent, separate from a human principal. The
+> refusal stands on the rest of that paragraph: an LLM directed in
+> conversation is a tool, not a co-author.
+
 ## Question
 
 A `Co-Authored-By:` trailer naming the assistant rode some commits and not

@@ -63,4 +63,3 @@ While any branch in a clone, its own or fetched, holds an illegal status change,
   Acknowledgments stay read from HEAD's history alone, as `internal/check/acks.go` gives the
   reason for, so an acknowledgment committed on the other branch does not lift the error on
   `main` today, and leaves a warning there once this is fixed.
-- Its fix waits until M-0366 wraps (D-0112; M-0365, *Deferrals*).

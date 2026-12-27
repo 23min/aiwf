@@ -12,6 +12,10 @@ relates_to:
 
 > **Date:** 2026-07-16 · **Decided by:** human/peter
 
+> **Partly superseded by ADR-0059,** which rejects ADR-0001. Retired: the
+> deferral of ADR-0001 and its staying `proposed`. G-0281 and EMB stay
+> deferred on this decision's trigger.
+
 ## Question
 
 Three overlapping, unratified designs answer "how does an entity get a stable

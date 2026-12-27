@@ -43,7 +43,7 @@ with `file:line` citations and measured counter-evidence in
 The audit doc is the work list. Fixing it is the deliverable; it is not itself
 current truth and ages by construction.
 
-Three adjacent items are **out of scope here**, two of them already tracked:
+Two adjacent items are **out of scope here**, both already tracked:
 
 - **Narrow id widths in the same docs are G-0517**, which argues the disposition
   better than a restatement would: those citations are mostly real entities that
@@ -55,10 +55,6 @@ Three adjacent items are **out of scope here**, two of them already tracked:
 - **G-0519** asks for reference-checking of ids cited in documentation. It
   reaches the id-shaped subset of the cross-reference class above and none of
   the rest.
-- **ADR-0003 is `accepted` and unimplemented** — an accepted decision to add a
-  seventh entity kind, against a kernel that hardcodes six. ADR-0001 handles the
-  identical situation by staying `proposed` with D-0037 recording the deferral.
-  This is a planning-state disposition, not a doc fix, and nothing tracks it.
 
 ## Why it matters
 
