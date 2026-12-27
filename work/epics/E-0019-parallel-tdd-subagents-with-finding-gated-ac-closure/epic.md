@@ -1,7 +1,7 @@
 ---
 id: E-0019
 title: Parallel TDD subagents with finding-gated AC closure
-status: proposed
+status: cancelled
 ---
 ## Status — deferred
 
