@@ -36,8 +36,7 @@ line saying what it is.
 The defect clusters are not reconciled into this ordering; they interleave as
 patches. The last ordering that placed them is at `git show 417f992f7:TODO.md`.
 
-1. **Wrap E-0100** once M-0367's review passes. M-0366, the amend model, is
-   placed at the wrap: it is only worth modeling if step 5 still wants amend.
+1. **Wrap E-0100.** M-0366, the amend model, waits in E-0102.
 2. **Epic: remove `aiwf authorize` and scopes.** An agent is gated only when it
    declares itself with `--actor`, so scopes guarantee nothing mechanically, and
    none has been opened since July. Keep actor identity, `--force` requiring a
@@ -53,7 +52,8 @@ patches. The last ordering that placed them is at `git show 417f992f7:TODO.md`.
 4. **Measure** planning commits per milestone on a milestone or two run under
    the new flow.
 5. **Decide** whether to build ADR-0057 (operation ids) and ADR-0058 (amend).
-   Both name ADR-0056, so both are revised after step 2.
+   Both name ADR-0056, so both are revised after step 2. If amend is still
+   wanted, E-0102 starts with M-0366.
 
 Open, not yet decided:
 
