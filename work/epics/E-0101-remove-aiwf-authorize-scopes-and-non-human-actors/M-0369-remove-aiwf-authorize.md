@@ -44,27 +44,165 @@ acs:
 
 ## Goal
 
+`aiwf authorize` is gone from the command line, the skills and the specs, and old
+`authorize` commits stay recognized.
+
+## Closes
+
+- (none)
+
+## Context
+
+M-0368 leaves no actor that could work under a scope, and M-0370 leaves no rule that
+reads one. What remains is the verb, the trailers it writes, the automatic scope end on
+a terminal promote or cancel, and the text and tests that name them.
+
 ## Acceptance criteria
 
 ### AC-1 — aiwf authorize is not a command
 
+`aiwf authorize` exits 2 as an unknown command, with any arguments. **Edge cases**: the
+root help and shell completion no longer list it. **Code references**:
+`internal/cli/authorize/`, its registration in `internal/cli/root.go`, and
+`internal/verb/authorize.go`.
+
 ### AC-2 — No verb writes the scope or branch trailers
+
+No non-test code builds an `aiwf-scope`, `aiwf-scope-ends`, `aiwf-branch` or
+`aiwf-branch-sha` trailer. **Edge cases**: a terminal `promote` or `cancel` of an entity
+whose history holds an open scope, which writes no `aiwf-scope-ends`. The policy M-0368
+adds for the other three trailers covers these four as well. **Code references**:
+`internal/verb/authorize.go`, `internal/cli/cliutil/provenance.go`.
 
 ### AC-3 — trailer-verb-unknown accepts an old authorize commit
 
+`aiwf check --since <ref>` over a range holding an old `authorize` commit reports no
+`trailer-verb-unknown` for it. **Edge cases**: opened, paused, resumed and ended
+commits; a verb that never existed, which is still reported. **Code references**:
+`RunTrailerVerbUnknown` in `internal/check/trailer_verb_unknown.go`,
+`internal/cli/check/verbs.go`.
+
 ### AC-4 — The commit-msg hook refuses a new authorize commit
+
+The commit-msg hook refuses a message carrying `aiwf-verb: authorize`, as it refuses any
+unregistered verb. The hook and `trailer-verb-unknown` read one registered set today, so
+the historical verb has to be known to the check and not to the hook. **Edge cases**: an
+old `authorize` commit replayed by a clean rebase or cherry-pick, for which git does not
+run the hook, and which the check accepts (M-0369/AC-3). The test calls the hook on a
+message file. **Code references**: `runCommitMsg` in
+`internal/cli/check/commit_msg.go`.
 
 ### AC-5 — The legal-workflow spec has no authorize or global rules
 
+The branch spec and the global rules hold no rule for `authorize`, `GlobalRules()` no
+longer exists, and `docs/reference/workflow-legality.md` matches its generator.
+**Edge cases**: the drift tests that read both rule sets read `Rules()` alone; the
+reference drops its global-restrictions section. **Code references**:
+`internal/workflows/spec/rules.go`, `internal/workflows/spec/reference.go`,
+`internal/workflows/spec/branch/rules.go`; `internal/policies/adr_0013_test.go`, removed
+(D-0113).
+
 ### AC-6 — No shipped skill, help text or doctor advice names aiwf authorize
+
+No shipped skill or ritual, command help text or `aiwf doctor` message names
+`aiwf authorize`. **Edge cases**: doctor's detached-HEAD advisory, which today gives
+running `authorize` as its reason; the rituals `aiwfx-start-epic` and
+`aiwfx-start-milestone`, whose delegation steps go; ADR-0006 lists the skill as shipped
+and gets a note. The policy that resolves a skill's backticked verbs covers the skills;
+the help and doctor text need a check of their own. **Code references**:
+`internal/skills/`, `internal/cli/root.go`, `internal/cli/doctor/doctor.go`,
+`internal/policies/skill_coverage.go`.
 
 ### AC-7 — README and the design docs name the removed surface only as history
 
+A search of `README.md`, `docs/design/` and `CLAUDE.md` for `authorize`, `--principal`
+and `aiwf-on-behalf-of` finds them only where an old commit's format is described.
+**Edge cases**: `docs/design/provenance-model.md`, which keeps the removed trailers as
+the format of old commits; `docs/design/performance.md`, whose dated measurements stay;
+the text on the scope views, which M-0371 removes with the views.
+The evidence is the recorded search with a reason for each match kept; D-0102 rules out
+a pinned sentence in `CLAUDE.md`. **Code references**: the files named here.
+
 ### AC-8 — aiwf update removes the aiwf-authorize skill
+
+In a repository where an earlier aiwf installed the `aiwf-authorize` skill, `aiwf update`
+removes it. **Edge cases**: both hosts, Claude Code and Codex; a file the user added to
+the skill's folder, which is kept. **Code references**: `removeOwnedArtifact` in
+`internal/skills/ownership.go`; the goldens in
+`internal/cli/integration/testdata/claude-baseline/`.
 
 ### AC-9 — The stress suite passes without authorize
 
+`make stress-tests` passes, and its catalog has no scenario that opens a scope. The
+evidence is a record of the run, since `make ci` does not include it. **Edge cases**:
+the refusal the scenario proves, promoting an epic to `done` while a child milestone is
+unfinished, stays covered by `internal/verb/promote_epic_terminal_guard_test.go`.
+**Code references**:
+`internal/stresstest/archive_during_active_scope.go`.
+
 ### AC-10 — The end-to-end specs pass without authorize
+
+`make e2e` passes on a fixture that opens no scope. The evidence is a record of the run,
+since `make ci` does not include it. **Edge cases**: the test that expects an active scope
+row goes; the one that expects the "No authorized scopes" line stays until M-0371 removes
+the line. **Code references**: `e2e/playwright/fixture.ts`,
+`e2e/playwright/tests/render.spec.ts`.
 
 ### AC-11 — spec/check_test.py passes with no spec/scope
 
+`python3 spec/check_test.py "$VK"` exits 0 with `spec/scope/`,
+`conformance/adapter_scope.py`, `conformance/adapter_scope.cmd` and
+`conformance/margin_scope` deleted. The evidence is a record of the run, since it needs a
+verifier-kit checkout at v0.5.0. **Edge cases**: each rule of `spec/check.py` that a scope
+record exercises today is exercised on the operation records, or is named as dropped.
+**Code references**: `spec/check_test.py`, `spec/README.md`,
+`spec/operation/chapter.md`.
+
+## Constraints
+
+- Old `authorize` commits stay readable, and `aiwf history` still lists them.
+- The dated audit records under `spec/operation/audit/` are not edited.
+
+## Design notes
+
+- D-0113: `GlobalRules()` goes with its last rule, ADR-0013 is superseded by ADR-0059, and ADR-0059 and D-0077 get their notes.
+- The records that wait for the removal are settled here: ADR-0057 and ADR-0058 are revised to drop the dependencies ADR-0059 names, and E-0074 is narrowed. A gap closes in the milestone that ends the behaviour it describes, named in that milestone's `## Closes` when it starts.
+- The spec deletion (M-0369/AC-11) depends on nothing else here and can be done first or last.
+
+## Surfaces touched
+
+- `internal/cli/authorize/`, `internal/verb/authorize.go`
+- `internal/cli/check/verbs.go`, `internal/cli/check/commit_msg.go`
+- `internal/workflows/spec/`
+- `internal/skills/embedded/`, `internal/skills/embedded-rituals/`
+- `spec/`, `conformance/`, `e2e/playwright/`
+
+## Out of scope
+
+- The scope views in `aiwf history`, `aiwf show`, `aiwf status` and the HTML render: M-0371.
+
+## Dependencies
+
+- M-0370: the check rules and their tests use `authorize` until then.
+
+## References
+
+- E-0101, ADR-0059, ADR-0006, ADR-0013, ADR-0057, ADR-0058, D-0077, D-0102, D-0113
+
+---
+
+## Release note
+
+## Decisions made during implementation
+
+- (none)
+
+## Validation
+
+## Deferrals
+
+- (none)
+
+## Reviewer notes
+
+- (none)
