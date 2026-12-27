@@ -148,6 +148,8 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   divergence classified. v0.5.0's `verify` compares it with a fresh run, at margin 3 for scope
   (`conformance/margin_scope`) and margin 1 for operation. The scope adapter dates each step's
   commits a minute after the last, so a run gives the same lines each time.
+- Both adapters act only on their throwaway repositories. Before, run where git sets `GIT_DIR`, as
+  `git rebase -x` does in a linked worktree, they changed the repository it names.
 - `spec/check.py` checks the records against those forms, in place of the shapes E-0100 set itself.
   It keeps three of E-0100's rules: each machine's recorded run is at margin 2 or more; each
   divergence classified as a defect names a gap; and every case an audit leaves uncovered has an
@@ -160,10 +162,13 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   - that a spine departs from those readings only at those cases;
   - that each of those cases has an answer the chapter cites;
   - that `spine draw` gives no warning;
-  - that each name an audit lists as not fitting is named by an answer;
+  - that a spine's header names `answers.md`;
   - that the audit files have their Conflicts, Not covered and Names sections;
+  - that a claim the Conflicts or Not covered section cites is a row of an audit's tables;
+  - that each part of the Names section is named in an answer's claims settled;
   - that a divergence classified as a change names an ADR or a gap;
-  - that the adapter command is the one `conform.md` records;
+  - that the adapter is `conformance/adapter_<machine>.py`, and its command the one `conform.md`
+    records;
   - that `conform.md` names the verifier-kit checkout's release and commit, names the code in
     backticks and gives a run time.
 - A reading may cite any version of `readings/prompt.md` in this repository's history, where it had
@@ -187,10 +192,11 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   for. Today's records pass each of them, and a record changed later is not checked for them.
   Measured 2026-12-26, Python 3.12.3, git 2.51.1, verifier-kit v0.5.0 at `cafe2ef`:
   - The `spec/check.py` of `a9d53417a`, run on these records in a throwaway clone, reports `ok` for
-    each dropped check but the four it looks for in the old layout of `conform.md`.
-  - Those four hold when read by hand: each `conformance/adapter_<machine>.cmd` is the
-    `--adapter-cmd` its `conform.md` records; both `conform.md` give a run time; both name the code,
-    `aiwf`, in backticks; and each `# change, ` line in either `conform.expected` names an ADR.
+    each dropped check but the ones it looks for in the old layout of `conform.md`.
+  - Those hold when read by hand: each `conformance/adapter_<machine>.cmd` names
+    `conformance/adapter_<machine>.py` and is the `--adapter-cmd` its `conform.md` records; both
+    `conform.md` give a run time; both name the code, `aiwf`, in backticks; and each `# change, `
+    line in either `conform.expected` names an ADR.
   - Operation's reading C, which that script does not read, cites the current `prompt.md`.
 - `check.py` takes "every uncovered case has an answer" to mean that some answer's Cases decide each
   case of the spine. The spine and the Cases have fixed forms (`spine-format.md`, `records.md`). The
@@ -238,41 +244,37 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
     clone and runs `check.py` there. Expected: each broken record fails the one check its break aims
     at, and `check.py` ends its report, with nothing on stderr. Two kinds of break differ: an edit
     no rule forbids passes (a comment after the spine's header, a field outside the six given twice,
-    a run at margin 2), and a spine `check.py` cannot read stops it with its own error. Observed:
-    `71 breaks, 0 not caught as expected`, in 40 s.
+    a run at margin 2), and an edit to a spine also fails the check that `conform.md` gives the
+    spine's hash. Observed: `72 breaks, 0 not caught as expected`.
 - **M-0367/AC-2, the conform records `verify` accepts.** Each `spec/<machine>/conform.expected`
   holds the error lines of the machine's margin 3 run (M-0367/AC-3), each `diverges` line followed
-  by its classification. 2026-12-14, in the environment the margin 3 runs name, with `$AIWF_BIN`
-  holding that `aiwf`: `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" "$PWD"`, as
-  `spec/README.md` gives it, from the root of an export of the working tree whose `spec/` and
-  `conformance/` are those of `fd673ea5c`. Expected: both spines sound, both drawings matching,
-  each machine's line `ok`, and the content-checks step failing on `no-checks`. Observed: so,
-  `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases` and
-  `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, with
-  `FAIL  content checks` on `no-checks` and exit 1, in 1 h 46 min 25 s. Since `fd673ea5c`,
-  `git diff --stat fd673ea5c -- spec conformance` shows no file `verify` reads changed but the
-  two `conform.expected`, and those only in the text after `# change, ` on three lines, which
-  `verify` reads for that prefix and a rest that is not empty (verifier-kit
-  `tools/internal/verify/plan.go`, `classifies`). The scope adapter's commit dates are settled
-  in the version `conform.md`'s inputs give, `7134133e9ed50dbe52c7f5066aba054943faff92`:
-  2026-12-15, with the `aiwf` of `main` at `80062c7ca` on `PATH`, two processes a minute apart
-  played authorize, act, rebase, pause, copy, resume, act, end, authorize, copy, reallocate, act,
-  check, close, rebase and check through the adapter's `new`, `apply` and `observe`, printing
-  after each step its result, the state and every ref's hash. Expected: the same output.
-  Observed: byte for byte the same.
+  by its classification.
+  - 2026-12-26, started 10:08:28 UTC, in the environment the margin 3 runs name, with `$AIWF_BIN`
+    holding that `aiwf`: `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" "$PWD"`, as
+    `spec/README.md` gives it, from the root of an export of `9ebe43a1c`. Expected: both spines
+    sound, both drawings matching, each machine's line `ok`, and the content-checks step failing on
+    `no-checks`. Observed: so,
+    `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases` and
+    `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, with
+    `FAIL  content checks` on `no-checks` and exit 1, in 2 h 26 min 9 s.
+  - The scope adapter gives each step's commits the same dates in every run. 2026-12-26, with the
+    adapter and the `aiwf` that scope's `conform.md` names, two processes started 61 s apart played
+    authorize, act, rebase, pause, copy, resume, act, end, authorize, copy, reallocate, act, check,
+    close, rebase and check through the adapter's `new`, `apply` and `observe`, printing after each
+    step its result, the state and every ref's hash. Expected: the same output. Observed: byte for
+    byte the same.
 - **M-0367/AC-3, each margin chosen from a margin 3 run.** Each machine's record is the error lines
-  of the one `spine conform` run at `--margin 3` its `conform.md` describes. 2026-12-14, in the
-  environment those runs name, `GOTOOLCHAIN=auto PATH="$AIWF_BIN:$PATH" "$VK/verify" <root>` was run
-  on copies of the records holding one machine each, every file `verify` reads byte for byte as at
-  `fd673ea5c`, with `conformance/margin_<machine>` absent or holding 2 or 3. Expected: the lowest
-  margin at which the machine's line passes. Observed: operation passes at margin 1,
-  `ok    operation: code matches its record at margin 1, 1 divergence and 14 untried cases`, so it
-  has no margin file. Scope fails at margin 1, its record's lines at active/check, paused/rebase,
-  paused/check, ended/check, closed/check and closed/act not reproduced, and at margin 2, the last
-  four of them not reproduced, and passes at margin 3,
-  `ok    scope: code matches its record at margin 3, 20 divergences and 0 untried cases`, which
-  `conformance/margin_scope` holds. No run gave a line the record lacks. `python3 -B spec/check.py
-  <machine> "$VK"` checks that each `conform.md` holds only `## The run`, and passes for both.
+  of the one `spine conform` run at `--margin 3` its `conform.md` describes. The margin is the
+  lowest at which `verify` passes the machine.
+  - Operation passes at margin 1, in the `verify` run under M-0367/AC-2, so it has no margin file.
+  - Scope passes at margin 3 in that run, which `conformance/margin_scope` holds. It fails at lower
+    margins: 2026-12-26, the same command ran on two exports of `9ebe43a1c` holding scope alone, one
+    without `conformance/margin_scope` and one where it holds 2. Expected: only lines not
+    reproduced, at margin 1 the record's lines at active/check, paused/rebase, paused/check,
+    ended/check, closed/check and closed/act, and at margin 2 the last four of them. Observed: so,
+    in 3 min 58 s and 29 min 16 s.
+  - `python3 -B spec/check.py <machine> "$VK"` checks that each `conform.md` holds only
+    `## The run`, and passes for both.
 - **The wrap's gates.** 2026-12-26, on the files of `89b2d06ac`, Go 1.25.12, from the worktree's
   root: `make check-fast`, which runs `go vet`, the linters and the tests, exits 0, the linters
   reporting `0 issues.`; `aiwf check --since a9d53417a` reports `ok — no findings`. The milestone
@@ -312,8 +314,8 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
     scripts.
   - **A claim is added** to `docs.md` or `history.md`. `check.py` fails until some answer's Claims
     settled cite it. Retires with the two scripts.
-  - **A spine has variables, outputs or a state of another kind.** `check.py` stops, until its
-    reader is extended (its header). Retires with the two scripts.
+  - **A spine has variables, a rule with an output or a condition, or a state of another kind.**
+    `check.py` fails until its reader is extended (its header). Retires with the two scripts.
   - **A spine or its `drawing.yaml` changes.** `drawing.svg` is drawn again, which `verify` checks
     whether or not the machine has a conform record. Lasts as long as the machine keeps
     `drawing.yaml`, without which `verify` skips the drawing.
@@ -342,8 +344,12 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   - Each name in a list one rule covers. The break that drops Reason pins that an answer has the six
     fields, and the one that empties Answer pins that three of them are not empty. Cases and Sources
     have breaks of their own because a missing one reads as `none`.
-  - Other spellings of a rule a break already pins, such as a hash in capitals or of the wrong
-    length.
+  - Other spellings and other parts of a form a break already pins, such as a hash in capitals or of
+    the wrong length, or the first words of a spine's header.
+  - That `check_test.py` and the adapters ignore `GIT_DIR`, which no break of a record can show.
+    Measured 2026-12-26, in a linked worktree of a throwaway clone: `git rebase -x` running
+    `check_test.py`, or `spine conform` with either adapter at margin 0, leaves the branch, its
+    `user.email` and its hooks as they were.
 - Declined:
   - The spine header pattern's issue, link and commit alternatives, which no spine here uses: the
     pattern is the one verifier-kit's own conventions test has, so it can be compared with its
@@ -351,6 +357,15 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   - An adapter command that starts with a program outside the repository, such as `/usr/bin/env`:
     `check.py` takes each file the command names for the adapter's program and fails, asking for
     that file's hash among the inputs. Neither machine's command is written so.
+  - Keeping a person's own git ignore and attributes files, `~/.config/git/ignore` and
+    `~/.config/git/attributes`, from the adapters, which turn off only git's config. Nobody who runs
+    them has either today. With `*.txt` ignored there, scope's adapter stops at `rebase` with git's
+    error that a path is ignored (measured 2026-12-26), so `verify` fails though `aiwf` is right.
+    The adapters can set `core.excludesFile` and `core.attributesFile` when one next changes, as any
+    change to them needs new runs.
+  - Failing a claim range written backwards, such as `C999–C91`, which `check.py` reads as no claim,
+    or an empty Answer whose colon stands outside the bold, which it reads as the answer. Each is
+    another input of a rule a break pins, and no record has either.
   - Shortening `check.py` with a `git()` helper: it saves lines and changes no behaviour.
   - Dropping the margin sentences from both `conform.md`: each is the reason for its record's
     margin, and stays with the record once this milestone is archived.
@@ -361,14 +376,19 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
     that puts a line that is no item in that list. Either makes Q11's cases unreadable, so it fails
     one check only because Q22 also decides `closed/authorize`. If that case leaves Q22, each fails
     two checks, and `check_test.py` names both breaks.
-  - Changing more of scope's Q12 than its missing word: it names the sources of C9, C11 and C12
-    twice, as made wrong and again among the passages its search finds, and gives "until ADR-0056 is
-    built" as the reason each stays.
+  - Rewording scope's Q12, which names the sources of C9, C11 and C12 twice, as made wrong and again
+    among the passages its search finds, and gives "until ADR-0056 is built" as the reason each
+    stays.
+  - Rewording operation's Q1, whose Answer says what the readers show in `repeated`, while its Cases
+    also give `copied/merge`: the claims it settles, C29 and H29, say that a merge leads there.
+  - Dropping the limit on a claim range's length: without it, a range mistyped as `C90–C200000000`
+    uses up 2 GB of memory in 18 s (measured 2026-12-26), where `check.py` now fails it at once.
+  - Naming the question in the error of an answer `check.py` cannot read: the error is Python's own,
+    as for every other record it cannot read.
   - Naming `verify`'s hours at margin 3 in the release note: it says what changed in the tree, not
     how to run it, and `spec/README.md` and the records carry them.
   - Rewriting M-0364's and M-0365's pointers to the classifications in `conform.md`: each names
     where the record was when that milestone wrapped, which git's history holds. Their
     measurements name the `aiwf` they ran on.
-  - Q17 and Q18 of scope's audit naming code since removed, `scope.LoadScope` and
-    `mostRecentScopeInState`: each is an answer dated 2026-11-21 about the code then, and its
-    sources cite the gaps whose fixes removed it, G-0781 and G-0785.
+  - Q17 and Q18 of scope's audit naming `scope.LoadScope` and `mostRecentScopeInState`, which
+    G-0781's fix has since removed: each is an answer dated 2026-11-21 about the code then.
