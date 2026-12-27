@@ -299,6 +299,9 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
 
 ## Reviewer notes
 
+- The deciding review's verdict: approved. It read `a9d53417a..3b29758d1` in two halves. The one on
+  `check.py`, `check_test.py` and the adapters read them at `9ebe43a1c`, and only a comment in
+  `check.py` changed from there to `3b29758d1`. The other read everything else at `3b29758d1`.
 - What the change obliges later changes to do. `grep -n 'report(' spec/check.py` lists what
   `check.py` checks. Only a person runs it, `check_test.py` or `verify`: `git grep -n -E
   "check\.py|check_test|spine conform|verifier-kit|conform\.expected" -- Makefile .github` finds
