@@ -82,12 +82,12 @@ them (G-0791), are settled before the margin 3 run. **Code references**:
 ### AC-3 — Each machine's margin is chosen from a margin 3 run and kept
 
 **Pass criterion**: each machine's record comes from one `spine conform` run at `--margin 3`;
-`conformance/margin_<machine>` holds the lowest margin at which `verify`'s line for that machine
-passes against the record, with no file when that margin is 1; and `spec/<machine>/conform.md`
-holds only `## The run`, whose fields describe the margin 3 run and whose Command names the margin
-chosen. **Edge cases**: a lower margin that reaches a divergence by another path, shown as one
-`not-recorded` and one `not-reproduced` line for the same case; margin 2 missing a line the
-margin 3 run found, which sets the margin at 3. **Code references**:
+`conformance/margin_<machine>` holds the lowest margin of 1 or more at which `verify`'s line for
+that machine passes against the record, with no file when that margin is 1; and
+`spec/<machine>/conform.md` holds only `## The run`, whose fields describe the margin 3 run and
+whose Command names the margin chosen. **Edge cases**: a lower margin that reaches a divergence by
+another path, shown as one `not-recorded` and one `not-reproduced` line for the same case; margin
+2 missing a line the margin 3 run found, which sets the margin at 3. **Code references**:
 `conformance/margin_<machine>`, `spec/<machine>/conform.md`; the guide's step 8, "Choosing the
 margin".
 
@@ -186,6 +186,8 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   A record of the lines margin 2 finds would pass at margin 2, in a fraction of the time, and
   still show each cause, but it would leave out divergences the margin 3 run found. Whether
   margin 4 finds more is unmeasured; the record's command at `--margin 4` would settle it.
+- Operation keeps margin 1, though `verify` passes it at 0 as well: the guide's step 8 starts at 1,
+  and a longer run can show state the adapter cannot see, for about two minutes more.
 - `check.py` checks the forms of `records.md` and, beyond them, only what E-0100's success criteria
   ask for: a recorded run at margin 2 or more, a gap for each defect, and an answer for every
   uncovered case. The checks the Release note lists as dropped are ones no success criterion asks
@@ -265,8 +267,11 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
     byte the same.
 - **M-0367/AC-3, each margin chosen from a margin 3 run.** Each machine's record is the error lines
   of the one `spine conform` run at `--margin 3` its `conform.md` describes. The margin is the
-  lowest at which `verify` passes the machine.
+  lowest of 1 or more at which `verify` passes the machine.
   - Operation passes at margin 1, in the `verify` run under M-0367/AC-2, so it has no margin file.
+    It passes at margin 0 too: 2026-12-27, the same command on an export of `8fa7a2953` holding
+    operation alone, with `conformance/margin_operation` holding 0. Expected: a pass. Observed:
+    `ok    operation: code matches its record at margin 0, 1 divergence and 14 untried cases`.
   - Scope passes at margin 3 in that run, which `conformance/margin_scope` holds. It fails at lower
     margins: 2026-12-26, the same command ran on two exports of `9ebe43a1c` holding scope alone, one
     without `conformance/margin_scope` and one where it holds 2. Expected: only lines not
@@ -276,9 +281,11 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   - `python3 -B spec/check.py <machine> "$VK"` checks that each `conform.md` holds only
     `## The run`, and passes for both.
 - **The wrap's gates.** 2026-12-26, on the files of `89b2d06ac`, Go 1.25.12, from the worktree's
-  root: `make check-fast`, which runs `go vet`, the linters and the tests, exits 0, the linters
-  reporting `0 issues.`; `aiwf check --since a9d53417a` reports `ok — no findings`. The milestone
-  changes no Go, module, build or guidance file.
+  root: `make check-fast`, which runs `go vet`, the linters and the tests, exits 0 on its second
+  run, the linters reporting `0 issues.`. The first failed only
+  `TestFSMHistoryConsistent_PerfBudget`, at 11.7 s against a limit of 10 s; ordinary load decides
+  whether that test passes (G-0730). `aiwf check --since a9d53417a` reports `ok — no findings`. The
+  milestone changes no Go, module, build or guidance file.
 
 ## Deferrals
 
@@ -286,7 +293,9 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   conform run recorded and classified as v0.3.3 had it. It is revised to v0.5.0's records, as this
   milestone's are. Its records then meet the rules `check.py` adds to `records.md`, among them that
   some answer decides each case of its spine, and `check.py` reads its spine only once its reader is
-  extended, if that spine has variables or outputs (Reviewer notes).
+  extended, if that spine has variables or outputs (Reviewer notes). Its adapter gives git and
+  `aiwf` none of the variables `git rev-parse --local-env-vars` lists, as the two adapters here do,
+  or a run under `git rebase -x` in a linked worktree changes the real repository.
 
 ## Reviewer notes
 
@@ -312,6 +321,9 @@ Nothing user-facing changes: aiwf's code and docs are as they were. For maintain
   - **A spine's rule, state or event changes.** `check.py` fails until the answers' Cases give each
     case the outcome the spine now gives it, and some answer decides each case. Retires with the two
     scripts.
+  - **A question, a point of its answer or a chapter's rule is renumbered.** The `# change, ` lines
+    of `conform.expected` cite them by number, and no tool notices one that no longer fits. Retires
+    with the record.
   - **A claim is added** to `docs.md` or `history.md`. `check.py` fails until some answer's Claims
     settled cite it. Retires with the two scripts.
   - **A spine has variables, a rule with an output or a condition, or a state of another kind.**
