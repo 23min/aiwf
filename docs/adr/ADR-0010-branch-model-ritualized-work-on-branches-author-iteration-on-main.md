@@ -8,6 +8,15 @@ status: accepted
 
 > **Date:** 2026-05-11 · **Decided by:** Peter Bruinsma (human/peter)
 
+> **Partly superseded by ADR-0059,** which removes `aiwf authorize` and its
+> scopes. Retired: `aiwf authorize` under §"Tier 1 — Main", scope `--pause`
+> and `--resume` under §"Tier 2 — Ritual branches", step 2 of §"Sequencing
+> rule for opening an epic", §"AI chokepoint", and what rests on them:
+> `authorize` in the G-0116 reorder, the `isolation-escape` finding, the
+> chokepoint implementation epic, and the chokepoint trigger under
+> §"Validation". The two-tier branch model stands, with the promote preceding
+> the branch cut.
+
 ## Context
 
 The repo has carried two not-quite-reconciled stances on git branching since the PoC promoted to main:
