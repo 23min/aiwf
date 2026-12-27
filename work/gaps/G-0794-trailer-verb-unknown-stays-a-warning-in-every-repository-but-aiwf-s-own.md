@@ -58,10 +58,9 @@ event on the entity it names, as `implement` above. The hook is then the only re
 
 ## Related
 
-- The decided behaviour is answer Q16 of M-0365's audit (`spec/operation/audit/decisions.md`,
-  which reaches `main` with E-0100): the rule reads only the push range, which keeps history on
-  trunk out, so the cutoff goes and every unknown verb in that range is an error;
-  `aiwf acknowledge illegal <sha>` silences one on a commit that cannot be rewritten.
-- Its fix waits until M-0365 wraps (D-0112).
+- The decided behaviour is answer Q16 of M-0365's audit (`spec/operation/audit/decisions.md`):
+  the rule reads only the push range, which keeps history on trunk out, so the cutoff goes and
+  every unknown verb in that range is an error; `aiwf acknowledge illegal <sha>` silences one on
+  a commit that cannot be rewritten.
 - G-0765: the rule misses the commits a `--no-ff` merge brings in. G-0679: the rule does not run
   at a branch's first push from a local ref.
