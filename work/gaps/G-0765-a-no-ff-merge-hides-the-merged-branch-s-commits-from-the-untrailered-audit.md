@@ -17,10 +17,12 @@ its branch locally and says the patch branch is normally never pushed, and the
 hand edit below commits with aiwf's hooks installed.
 
 `trailer-verb-unknown` reads the same first-parent list and misses the merged
-commits too. It also skips commits already on the remote's trunk, so once the
-merge is pushed, the branch that made such a commit stops reporting it as well.
-The commit-msg hook refuses an unregistered `aiwf-verb:` value when the commit is
-made, so that half reaches only a commit that got past that hook.
+commits too. The commit-msg hook refuses an unregistered `aiwf-verb:` value when
+the commit is made, so that half reaches only a commit that got past that hook.
+
+Both rules leave out commits already on the remote's trunk, so once the merge is
+pushed, `aiwf check` on the branch that made the commit goes quiet as well. Only
+`aiwf check --since <ref>` run on that branch still reports it.
 
 Measured at `3c5bd7546` (git 2.51.1, Linux) in an empty directory, with an
 `aiwf` built from that commit on `PATH` so aiwf's hooks run. Hook output from
@@ -47,6 +49,24 @@ $ git push -q origin main
 ok — no findings
 $ aiwf history G-0001
 2026-11-15T12:06:11Z  human/t           add         -             aiwf add gap G-0001 "A gap"  031a5f5
+```
+
+Measured at `cf17a0bfb` with the same setup, but with the branch pushed with
+`-u` before the hand edit:
+
+```
+$ aiwf check
+error provenance-untrailered-entity-commit: commit 3b3fcd2 touched G-0001 with no aiwf-verb: trailer — hint: …
+
+1 findings (1 errors, 0 warnings)
+$ git checkout -q main && git merge -q --no-ff --no-edit patch/G-0001-x && git push -q origin main
+ok — no findings
+$ git checkout -q patch/G-0001-x && aiwf check
+ok — no findings
+$ aiwf check --since HEAD~1
+error provenance-untrailered-entity-commit: commit 3b3fcd2 touched G-0001 with no aiwf-verb: trailer — hint: …
+
+1 findings (1 errors, 0 warnings)
 ```
 
 ## Why it matters
