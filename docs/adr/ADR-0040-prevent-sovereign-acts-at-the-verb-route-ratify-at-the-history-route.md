@@ -3,6 +3,14 @@ id: ADR-0040
 title: Prevent sovereign acts at the verb route, ratify at the history route
 status: accepted
 ---
+> **Partly superseded by ADR-0059,** under which every verb refuses a
+> non-human actor before anything is written. Retired: the refusal of a
+> non-human actor's `aiwf-force` at this seam, which that refusal replaces;
+> the rules on a non-human actor's `--audit-only` and on `aiwf-on-behalf-of`;
+> the rule order chosen among them; and the `authorize` path. The guard at
+> `verb.Apply` stands for `audit-only-with-force`, and the history route
+> stands.
+
 ## Context
 
 The kernel states across its guidance, its design docs and its own code
