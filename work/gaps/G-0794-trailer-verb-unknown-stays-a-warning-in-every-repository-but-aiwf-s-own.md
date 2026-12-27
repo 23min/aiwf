@@ -1,8 +1,10 @@
 ---
 id: G-0794
 title: trailer-verb-unknown stays a warning in every repository but aiwf's own
-status: open
+status: addressed
 discovered_in: M-0365
+addressed_by_commit:
+    - e8624cd158fc824d8faa73b4a12ced9ff4054241
 ---
 ## What's missing
 
