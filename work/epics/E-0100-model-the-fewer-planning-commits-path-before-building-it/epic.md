@@ -101,7 +101,7 @@ work its ADR leaves and finds defects.
 | ADR-0058's amend may not fit in one spine; nothing has measured it | med | The verb commit output milestone names what doesn't fit, which stays checked only by the transactions model (`docs/research/transactions/model/RESULTS-amend.md`) |
 | The audits raise many questions | med | The pilot's two readings of its milestone machine disagreed on 32 cases and left others undecided, and these came down to four questions; questions are asked one at a time, grouped by what decides them |
 | Where the ADR isn't built, most divergences are its change, and a defect can hide among them | med | Classify each divergence by its shortest witness before filing |
-| A margin 3 conform run takes hours per machine, and where margin 2 misses what it finds, every later `verify` of that machine runs at margin 3 | med | M-0367 runs each machine at margin 3 once, after everything that can change its spine or adapter, and chooses each margin by experiment; each `conform.md` records its run's time, and M-0367's Validation the margins tried |
+| A margin 3 conform run takes hours per machine, and where margin 2 misses what it finds, every later `verify` of that machine runs at margin 3 | med | M-0367 records each machine's margin 3 run after everything that can change its spine or adapter, and chooses each margin by experiment; each `conform.md` records its run's time, and M-0367's Validation the margins tried |
 
 ## Milestones
 
