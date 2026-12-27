@@ -1,7 +1,7 @@
 ---
 id: ADR-0001
 title: Mint entity ids at trunk integration via per-kind inbox state
-status: proposed
+status: rejected
 ---
 ## Context
 
