@@ -1,7 +1,7 @@
 ---
 id: M-0367
 title: Redo the scope and operation records on verifier-kit v0.5.0
-status: in_progress
+status: done
 parent: E-0100
 depends_on:
     - M-0364
