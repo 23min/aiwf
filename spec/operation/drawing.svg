@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 748" width="860" height="748">
+  <title>Machine operation</title>
+  <style>
+    :root {
+      --surface: #ffffff; --ink: #141414; --ink-2: #333333; --muted: #6a6a6a; --rule: #c4c4c4;
+      --fact: #b4b4b4; --policy: #dadada; --design: #f2f2f2;
+      --serif: "Latin Modern Roman", "CMU Serif", "Times New Roman", Times, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --surface: #161616; --ink: #ececec; --ink-2: #cfcfcf; --muted: #9d9d9d; --rule: #444444;
+              --fact: #5a5a5a; --policy: #3a3a3a; --design: #242424; }
+    }
+    .bg, .none { fill: var(--surface); }
+    .fact { fill: var(--fact); } .policy { fill: var(--policy); } .design { fill: var(--design); }
+    .st { stroke: var(--ink); stroke-width: 1.4; }
+    .ring { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+    .e { fill: none; stroke: var(--ink-2); stroke-width: 1.15; }
+    .mk { fill: var(--ink-2); }
+    .rule { stroke: var(--rule); stroke-width: 1; }
+    .sn { font: italic 400 18px var(--serif); fill: var(--ink); }
+    .lb { font: 400 14px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+    .ti { font: 400 17px var(--serif); fill: var(--ink); }
+    .tx { font: 400 14px var(--serif); fill: var(--ink); }
+    .it { font-style: italic; }
+    .nt { font: 400 13px var(--serif); fill: var(--muted); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="10" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path class="mk" d="M0,0 L10,4 L0,8 z"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="860" height="748"/>
+  <text class="ti" x="24" y="34" text-anchor="start"><tspan x="24" dy="0">Machine operation</tspan></text>
+  <circle class="st fact" cx="594.3" cy="52" r="8"/>
+  <text class="nt" x="610.3" y="56" text-anchor="start"><tspan x="610.3" dy="0">fact: irreversible in the world</tspan></text>
+  <circle class="st policy" cx="594.3" cy="74" r="8"/>
+  <text class="nt" x="610.3" y="78" text-anchor="start"><tspan x="610.3" dy="0">policy: a business choice</tspan></text>
+  <path class="e" d="M5,300 L49,300" marker-end="url(#arr)"/>
+  <g class="move"><title>none → aside</title>
+  <path class="e" d="M130,300 Q175,300 219,300" marker-end="url(#arr)"/>
+  <text class="lb" x="174.8" y="272" text-anchor="middle"><tspan x="174.8" dy="0">record</tspan><tspan x="174.8" dy="18">ritual</tspan></text>
+  </g>
+  <g class="move"><title>aside → copied</title>
+  <path class="e" d="M294.6,280 Q355,245 414.5,210.5" marker-end="url(#arr)"/>
+  <text class="lb" x="343.9" y="231.4" text-anchor="middle"><tspan x="343.9" dy="0">pick</tspan></text>
+  </g>
+  <g class="move"><title>aside → once</title>
+  <path class="e" d="M294.6,320 Q355,355 414.5,389.5" marker-end="url(#arr)"/>
+  <text class="lb" x="366.6" y="339.4" text-anchor="middle"><tspan x="366.6" dy="0">merge</tspan></text>
+  </g>
+  <g class="move"><title>copied → repeated</title>
+  <path class="e" d="M490,190 Q540,190 581.7,190" marker-end="url(#arr)"/>
+  <text class="lb" x="537.9" y="180" text-anchor="middle"><tspan x="537.9" dy="0">merge</tspan></text>
+  </g>
+  <g class="move"><title>copied → once</title>
+  <path class="e" d="M464.9,227.1 Q494,300 465.2,371.9" marker-end="url(#arr)"/>
+  <text class="lb" x="509" y="304.8" text-anchor="middle"><tspan x="509" dy="0">rebase</tspan></text>
+  </g>
+  <g class="move"><title>once → copied</title>
+  <path class="e" d="M435.1,372.9 Q406,300 434.8,228.1" marker-end="url(#arr)"/>
+  <text class="lb" x="383.1" y="305.2" text-anchor="middle"><tspan x="383.1" dy="0">recommit</tspan></text>
+  </g>
+  <g class="move"><title>repeated → settled</title>
+  <path class="e" d="M677.3,190 Q710,190 746.7,190" marker-end="url(#arr)"/>
+  <text class="lb" x="711" y="180" text-anchor="middle"><tspan x="711" dy="0">push</tspan></text>
+  </g>
+  <ellipse class="st policy" cx="90" cy="300" rx="40" ry="40"/>
+  <text class="sn" x="90" y="306" text-anchor="middle">none</text>
+  <ellipse class="st policy" cx="260" cy="300" rx="40" ry="40"/>
+  <text class="sn" x="260" y="306" text-anchor="middle">aside</text>
+  <ellipse class="st policy" cx="450" cy="190" rx="40" ry="40"/>
+  <text class="sn" x="450" y="196" text-anchor="middle">copied</text>
+  <ellipse class="st policy" cx="450" cy="410" rx="40" ry="40"/>
+  <text class="sn" x="450" y="416" text-anchor="middle">once</text>
+  <ellipse class="st policy" cx="630" cy="190" rx="47.3" ry="40"/>
+  <text class="sn" x="630" y="196" text-anchor="middle">repeated</text>
+  <ellipse class="st fact" cx="790" cy="190" rx="42.3" ry="40"/>
+  <text class="sn" x="790" y="196" text-anchor="middle">settled</text>
+  <text class="nt" x="24" y="490" text-anchor="start"><tspan x="24" dy="0">Every rule that doesn't change the state, by event and state. The moves are the edges above.</tspan></text>
+  <text class="tx it" x="24" y="520">event</text>
+  <text class="tx it" x="110.7" y="520">none</text>
+  <text class="tx it" x="231.6" y="520">aside</text>
+  <text class="tx it" x="352.5" y="520">copied</text>
+  <text class="tx it" x="473.4" y="520">once</text>
+  <text class="tx it" x="594.2" y="520">repeated</text>
+  <text class="tx it" x="715.1" y="520">settled</text>
+  <line class="rule" x1="24" y1="528" x2="836" y2="528"/>
+  <text class="tx" x="24" y="548">record</text>
+  <g class="rules"><title>aside/record</title>
+  <text class="tx" x="231.6" y="548">stay</text>
+  </g>
+  <g class="rules"><title>copied/record</title>
+  <text class="tx" x="352.5" y="548">stay</text>
+  </g>
+  <g class="rules"><title>once/record</title>
+  <text class="tx" x="473.4" y="548">stay</text>
+  </g>
+  <g class="rules"><title>repeated/record</title>
+  <text class="tx" x="594.2" y="548">stay</text>
+  </g>
+  <g class="rules"><title>settled/record</title>
+  <text class="tx" x="715.1" y="548">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="556" x2="836" y2="556"/>
+  <text class="tx" x="24" y="576">ritual</text>
+  <g class="rules"><title>aside/ritual</title>
+  <text class="tx" x="231.6" y="576">stay</text>
+  </g>
+  <g class="rules"><title>copied/ritual</title>
+  <text class="tx" x="352.5" y="576">stay</text>
+  </g>
+  <g class="rules"><title>once/ritual</title>
+  <text class="tx" x="473.4" y="576">stay</text>
+  </g>
+  <g class="rules"><title>repeated/ritual</title>
+  <text class="tx" x="594.2" y="576">stay</text>
+  </g>
+  <g class="rules"><title>settled/ritual</title>
+  <text class="tx" x="715.1" y="576">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="584" x2="836" y2="584"/>
+  <text class="tx" x="24" y="604">pick</text>
+  <g class="rules"><title>none/pick</title>
+  <text class="tx" x="110.7" y="604">stay</text>
+  </g>
+  <g class="rules"><title>copied/pick</title>
+  <text class="tx" x="352.5" y="604">stay</text>
+  </g>
+  <g class="rules"><title>once/pick</title>
+  <text class="tx" x="473.4" y="604">stay</text>
+  </g>
+  <g class="rules"><title>repeated/pick</title>
+  <text class="tx" x="594.2" y="604">stay</text>
+  </g>
+  <g class="rules"><title>settled/pick</title>
+  <text class="tx" x="715.1" y="604">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="612" x2="836" y2="612"/>
+  <text class="tx" x="24" y="632">merge</text>
+  <g class="rules"><title>none/merge</title>
+  <text class="tx" x="110.7" y="632">stay</text>
+  </g>
+  <g class="rules"><title>once/merge</title>
+  <text class="tx" x="473.4" y="632">stay</text>
+  </g>
+  <g class="rules"><title>repeated/merge</title>
+  <text class="tx" x="594.2" y="632">stay</text>
+  </g>
+  <g class="rules"><title>settled/merge</title>
+  <text class="tx" x="715.1" y="632">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="640" x2="836" y2="640"/>
+  <text class="tx" x="24" y="660">rebase</text>
+  <g class="rules"><title>none/rebase</title>
+  <text class="tx" x="110.7" y="660">stay</text>
+  </g>
+  <g class="rules"><title>aside/rebase</title>
+  <text class="tx" x="231.6" y="660">stay</text>
+  </g>
+  <g class="rules"><title>once/rebase</title>
+  <text class="tx" x="473.4" y="660">stay</text>
+  </g>
+  <g class="rules"><title>repeated/rebase</title>
+  <text class="tx" x="594.2" y="660">stay</text>
+  </g>
+  <g class="rules"><title>settled/rebase</title>
+  <text class="tx" x="715.1" y="660">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="668" x2="836" y2="668"/>
+  <text class="tx" x="24" y="688">recommit</text>
+  <g class="rules"><title>none/recommit</title>
+  <text class="tx" x="110.7" y="688">stay</text>
+  </g>
+  <g class="rules"><title>aside/recommit</title>
+  <text class="tx" x="231.6" y="688">stay</text>
+  </g>
+  <g class="rules"><title>copied/recommit</title>
+  <text class="tx" x="352.5" y="688">stay</text>
+  </g>
+  <g class="rules"><title>repeated/recommit</title>
+  <text class="tx" x="594.2" y="688">stay</text>
+  </g>
+  <g class="rules"><title>settled/recommit</title>
+  <text class="tx" x="715.1" y="688">stay</text>
+  </g>
+  <line class="rule" x1="24" y1="696" x2="836" y2="696"/>
+  <text class="tx" x="24" y="716">push</text>
+  <g class="rules"><title>none/push</title>
+  <text class="tx" x="110.7" y="716">stay</text>
+  </g>
+  <g class="rules"><title>aside/push</title>
+  <text class="tx" x="231.6" y="716">stay</text>
+  </g>
+  <g class="rules"><title>copied/push</title>
+  <text class="tx" x="352.5" y="716">stay</text>
+  </g>
+  <g class="rules"><title>once/push</title>
+  <text class="tx" x="473.4" y="716">stay</text>
+  </g>
+  <g class="rules"><title>settled/push</title>
+  <text class="tx" x="715.1" y="716">stay</text>
+  </g>
+</svg>

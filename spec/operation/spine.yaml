@@ -1,0 +1,62 @@
+# The lifecycle of one aiwf operation, from the branch it is recorded on to main (chapter.md,
+# section 2). Built on 2026-11-28 from readings/ and the owner's answers in
+# spec/operation/answers.md: reading A, with every step in settled decided and settled not final
+# (Q1). Ratified by the reviewed merge of this file.
+machine: operation
+states:
+  none: {kind: policy}
+  aside: {kind: policy}
+  copied: {kind: policy}
+  once: {kind: policy}
+  repeated: {kind: policy}
+  settled: {kind: fact}
+initial: none
+events: [record, ritual, pick, merge, rebase, recommit, push]
+rules:
+  - {from: none, event: record, to: aside}
+  - {from: none, event: ritual, to: aside}
+  - {from: none, event: pick, stay: true}
+  - {from: none, event: merge, stay: true}
+  - {from: none, event: rebase, stay: true}
+  - {from: none, event: recommit, stay: true}
+  - {from: none, event: push, stay: true}
+
+  - {from: aside, event: record, stay: true}
+  - {from: aside, event: ritual, stay: true}
+  - {from: aside, event: pick, to: copied}
+  - {from: aside, event: merge, to: once}
+  - {from: aside, event: rebase, stay: true}
+  - {from: aside, event: recommit, stay: true}
+  - {from: aside, event: push, stay: true}
+
+  - {from: copied, event: record, stay: true}
+  - {from: copied, event: ritual, stay: true}
+  - {from: copied, event: pick, stay: true}
+  - {from: copied, event: merge, to: repeated}
+  - {from: copied, event: rebase, to: once}
+  - {from: copied, event: recommit, stay: true}
+  - {from: copied, event: push, stay: true}
+
+  - {from: once, event: record, stay: true}
+  - {from: once, event: ritual, stay: true}
+  - {from: once, event: pick, stay: true}
+  - {from: once, event: merge, stay: true}
+  - {from: once, event: rebase, stay: true}
+  - {from: once, event: recommit, to: copied}
+  - {from: once, event: push, stay: true}
+
+  - {from: repeated, event: record, stay: true}
+  - {from: repeated, event: ritual, stay: true}
+  - {from: repeated, event: pick, stay: true}
+  - {from: repeated, event: merge, stay: true}
+  - {from: repeated, event: rebase, stay: true}
+  - {from: repeated, event: recommit, stay: true}
+  - {from: repeated, event: push, to: settled}
+
+  - {from: settled, event: record, stay: true}
+  - {from: settled, event: ritual, stay: true}
+  - {from: settled, event: pick, stay: true}
+  - {from: settled, event: merge, stay: true}
+  - {from: settled, event: rebase, stay: true}
+  - {from: settled, event: recommit, stay: true}
+  - {from: settled, event: push, stay: true}

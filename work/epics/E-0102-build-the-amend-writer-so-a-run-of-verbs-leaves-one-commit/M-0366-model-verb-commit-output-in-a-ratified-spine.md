@@ -41,6 +41,9 @@ played the git cases against a patched build. Today's `aiwf` never amends, so th
 binary differ wherever the spine amends. E-0100 records the risk that amend does not fit in one
 spine.
 
+M-0364, M-0365 and M-0367 each leave work to this milestone, under *Deferrals* in their specs. This
+spec takes it up before the milestone starts.
+
 ## Acceptance criteria
 
 ### AC-1 — Every question the audit raises has a recorded answer
