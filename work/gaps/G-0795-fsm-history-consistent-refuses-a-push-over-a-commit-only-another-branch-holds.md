@@ -57,10 +57,10 @@ While any branch in a clone, its own or fetched, holds an illegal status change,
 
 ## Related
 
-- The decided behaviour is answer Q9 of M-0365's audit (`spec/operation/audit/decisions.md`,
-  which reaches `main` with E-0100): the rule keeps reading every ref; its findings on a commit
-  outside HEAD's history are warnings, and errors once that commit is in HEAD's history.
+- The decided behaviour is answer Q9 of M-0365's audit (`spec/operation/audit/decisions.md`):
+  the rule keeps reading every ref; its findings on a commit outside HEAD's history are
+  warnings, and errors once that commit is in HEAD's history.
   Acknowledgments stay read from HEAD's history alone, as `internal/check/acks.go` gives the
   reason for, so an acknowledgment committed on the other branch does not lift the error on
   `main` today, and leaves a warning there once this is fixed.
-- Its fix waits until M-0365 wraps (D-0112).
+- Its fix waits until M-0366 wraps (D-0112; M-0365, *Deferrals*).
