@@ -1,7 +1,9 @@
 ---
 id: G-0798
 title: The untrailered-entity audit refuses a rebased branch over commits on the trunk
-status: open
+status: addressed
+addressed_by_commit:
+    - 5cda7292ab0fc4842bb9a67e58232a9f08c96d2b
 ---
 ## What's missing
 
