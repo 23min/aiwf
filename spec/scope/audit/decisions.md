@@ -762,9 +762,10 @@ last question settles every claim no other question raises.
     H10, H23, H24, H27–H32, H40–H43, H46, H51, H53, H54, H67, H81, H83, H87. C60 describes the
     defect G-0460 records (question 4). C93 is G-0063's proposal to refuse an epic's close while
     a scope is active, which was not adopted: ADR-0047 keeps the end that the close writes.
-  - The claims on what `aiwf check` reports for hand-made commits stand as what it reports for them:
-    the docs' and skills' rules as written, and the runs as observed on their dates, none run again
-    on today's code: C42, C50, C91, C114–C117; H17, H19, H22, H33–H35, H37, H38, H44, H69, H71, H82.
+  - The claims on what `aiwf check` reports for hand-made commits, and for the commit of the agent's
+    own close (C91, H69), stand as what it reports for them: the docs' and skills' rules as written,
+    and the runs as observed on their dates, none run again on today's code: C42, C50, C91,
+    C114–C117; H17, H19, H22, H33–H35, H37, H38, H44, H69, H71, H82.
     C42 and H35 cover only the wrong-branch warning: the G-0777 fix (79379be4c) added
     `provenance-authorization-paused` for an agent commit made under a paused scope, which was not
     run here.
@@ -786,8 +787,9 @@ last question settles every claim no other question raises.
   - closed/resume: reject
   - closed/end: reject
 - **Reason:** the claims of the first bullet agree with the spine. Those of the second and third
-  are about actors, flags, branches, other entities and hand-made commits, for which the machine
-  has no event or variable, so the spine neither agrees nor disagrees with them.
+  are about actors, flags, branches, other entities, hand-made commits and what `aiwf check`
+  reports for the commit of the agent's own close, for which the machine has no event or variable,
+  so the spine neither agrees nor disagrees with them.
 - **Sources this makes wrong:**
   - G-0755, §"Why it matters", "`aiwf check` has no rule for pauses" (C118): corrected by G-0777
 - **Claims settled:** C5–C7, C30, C41, C42, C50–C52, C60, C64, C66, C88, C91, C93, C114–C118,
