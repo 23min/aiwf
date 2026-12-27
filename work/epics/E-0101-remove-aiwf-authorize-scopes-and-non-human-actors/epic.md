@@ -80,9 +80,11 @@ itself.
   names in them. Cancel E-0019. Close the open gaps whose subject is the removed
   surface — G-0460, G-0544, G-0706, G-0751, G-0752, G-0755, G-0766, G-0776, G-0779,
   G-0786, G-0787, G-0788, G-0790, G-0791, G-0792 and G-0796, and any filed against
-  that surface before the epic closes. Close G-0550, which
-  the actor rule fixes. Narrow G-0060, G-0157, G-0459, G-0638, G-0789 and E-0074
-  to what remains of them without authorize.
+  that surface before the epic closes. Close G-0550, which the actor rule fixes.
+  Narrow G-0060, G-0157, G-0459, G-0638, G-0789 and E-0074 to what remains of them
+  without authorize. Note or supersede D-0062 once the coherence rules it governs
+  are reduced to `audit-only-with-force`: it decides how they are declared, and it
+  cites D-0060, which ADR-0059 supersedes.
 - **Release note.** The release that ships this epic names the removed verb, flags
   and trailers.
 
@@ -155,7 +157,7 @@ tests that pin its surface:
 - Remove the verb, non-human actors and the trailer writers, keeping old history
   readable · depends on: ADR-0059's acceptance
 - Replace the check rules with the actor rule, including the legal-workflow table's
-  entries · depends on: the verb removal
+  entries, and settle D-0062 · depends on: the verb removal
 - Remove the scope views from the readers and the render · depends on: the verb
   removal
 - Skills, rituals, docs, the end-to-end fixture, the stress scenario and E-0100's
