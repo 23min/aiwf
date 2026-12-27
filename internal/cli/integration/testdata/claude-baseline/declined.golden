@@ -20,8 +20,6 @@
 0644 4390ec8948f29992de58e63bc501698b2561c6e5492e5779789d95735d520338 .claude/skills/aiwfx-plan-epic/SKILL.md
 0644 4b869c0d1bec1f0e72b66752c8cba437470ca3b5f5a974389f154546b56b54a7 .claude/skills/wf-review-code/SKILL.md
 0644 4c4d402bc64c0161a7b4663fe9db9216ef44376b1dd0dfb2ae66a796733f4dfa .claude/skills/aiwfx-handoff/SKILL.md
-0644 4c879807285d196f54191239359eed6300c041a9a58e5f193070606328c4427b .claude/skills/aiwf-check/SKILL.md
-0644 4d2080444f179e01d8fd76579695262c5aa7552d134e49786d1d08506caac2b3 .claude/skills/aiwfx-wrap-milestone/SKILL.md
 0644 50365ea0a925f6dd46e811d1ad1aa8beff5145d30fd6c9b7057d6f9b7cbbc5b7 .claude/skills/wf-trim/SKILL.md
 0644 50ac9f2b15ac2144ae276d436b4a88e9c22beaec86ebfd5734375c2130721ea4 .claude/agents/reviewer.md
 0644 566e39e3cad86292ef585ff13298f525a7d5a7539ab6aa83f69dce1d519e8c35 .claude/templates/decision.md
@@ -29,6 +27,7 @@
 0644 59ed01ac5e0dfef0d9736500319c749aa448a1ae0a045da8f36727ebc48c0b5d .claude/skills/wf-codebase-health/SKILL.md
 0644 5e9c3d4227cdabf0b27f75b72d6119397d28c3022c3ccb367c837e415ce06bb8 .claude/templates/epic-spec.md
 0644 5f33f52a10ac231c2e9b7a821dda1ab36f9063357eec3aac73a4ce4419fc51e8 .claude/skills/wf-vacuity/SKILL.md
+0644 68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792 .claude/skills/aiwf-check/SKILL.md
 0644 6911c113e853749d07c7413c25a0de1bdcb78dd040f64a2e754ca73122672773 .claude/agents/deployer.md
 0644 6eb8ef56c1088bba816bff4f32019dc06da5c4132fd3f43da302f77cf6d9b192 .claude/templates/milestone-spec.md
 0644 71a3e4c8302748655c51a9d6380e6af6b221d4958333473c2c425fffe1ae7a49 aiwf.yaml
@@ -57,6 +56,7 @@
 0644 d70711d2376991ba8324f2db06b0a9af2877637a5909f40b52adb022f8ec8848 .claude/skills/aiwfx-start-milestone/SKILL.md
 0644 d8d8c567e7abe3bed1cf3bcf191fe1b0ce4d9c459333f2e4e369063f70e4f9ef .claude/skills/README.md
 0644 db3ae26e01bbd148c6312f74f8c5797be8c3f669a9d84bb56c334e97dab8e725 .claude/skills/wf-rethink/SKILL.md
+0644 dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6 .claude/skills/aiwfx-wrap-milestone/SKILL.md
 0644 e09312b1a5d18c33a74012763b0a46850c23a94a00e65920ce81172357a53e91 .claude/skills/aiwfx-release/SKILL.md
 0644 f94f50abdb93ca954f1ddc7cd8256c6be0b0efb69875974aecb8fccb74d6167e .claude/skills/aiwfx-record-decision/SKILL.md
 0644 fa5a658ca1a1e1de4f8b20b4719756e61f06d993eff8a07efe720f0cac8600b1 .claude/skills/wf-structural-sweep/SKILL.md

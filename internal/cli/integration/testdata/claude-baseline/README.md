@@ -437,3 +437,22 @@ inventories were sorted again.
 | --- | --- | --- |
 | `aiwf-check/SKILL.md` | `c4fcef5742c34a063600e1eede1420c2eb8ef94edde330dec7e43aca34244f3b` | `4c879807285d196f54191239359eed6300c041a9a58e5f193070606328c4427b` |
 | `aiwf-authorize/SKILL.md` | `abbf06462125ae4fd39f53ba174b6cb029c098c20887c5619be7d382a11ea7aa` | `73b9fad1b35ce5e6432a77224aba81151493ff554d41fc360bad131d5fea5295` |
+
+## Unknown-verb error correction
+
+G-0794 makes `trailer-verb-unknown` an error in every repository and stops it judging
+commits already on the trunk. The `aiwf-check` skill's findings tables say so, and the
+milestone wrap no longer describes the finding as a warning. The six inventories change
+only the records of `.claude/skills/aiwf-check/SKILL.md` and
+`aiwfx-wrap-milestone/SKILL.md`; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-12-27 without the
+renderer. Each artifact's embedded source on `main` at `3092dfa38`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record; the changed source gives the
+updated record, and the candidate binary's materialized files matched them. The
+inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `4c879807285d196f54191239359eed6300c041a9a58e5f193070606328c4427b` | `68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792` |
+| `aiwfx-wrap-milestone/SKILL.md` | `4d2080444f179e01d8fd76579695262c5aa7552d134e49786d1d08506caac2b3` | `dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6` |

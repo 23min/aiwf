@@ -6,22 +6,10 @@ import (
 	"github.com/23min/aiwf/internal/scope"
 )
 
-// trailer_verb_unknown_ack_test.go — M-0159/AC-3 red phase: pin
-// that RunTrailerVerbUnknown accepts an ackedSHAs map[string]bool
-// 4th parameter and silences findings whose Commit appears in it.
-//
-// Compile-RED today: current RunTrailerVerbUnknown has 3 params
-// (commits, registeredVerbs, ritualVerbs); these tests call it
-// with 4. The red signal is `too many arguments in call to
-// RunTrailerVerbUnknown`.
-//
-// Green phase: lift walkAcknowledgedSHAs to internal/check/acks.go,
-// add the 4th param here, exempt commits whose SHA matches in the
-// ackedSHAs map. The lift unblocks AC-5's real-git E2E (which
-// converts the docstring promise at trailer_verb_unknown.go:25-29
-// into mechanical truth end-to-end); this file pins only the
-// rule's signature consumption side — that the rule HAS the
-// param and uses it correctly per-SHA.
+// trailer_verb_unknown_ack_test.go — M-0159/AC-3: RunTrailerVerbUnknown
+// silences a finding whose commit is in its ackedSHAs map. This file
+// calls the rule directly; the real-git E2E through the gather layer is
+// M-0159/AC-5's, in internal/cli/integration/branch_scenarios_ac5_test.go.
 //
 // Per-SHA scoping mirrors the M-0136/AC-2 illegal-transition ack
 // shape: an ack for SHA-X does NOT exempt other unknown-verb
@@ -30,7 +18,7 @@ import (
 
 // TestRunTrailerVerbUnknown_AC3_AckedSHASilencesUnknownVerb pins
 // the happy path: an ackedSHAs map containing the offending
-// commit's SHA silences the trailer-verb-unknown warning. Mirrors
+// commit's SHA silences the trailer-verb-unknown finding. Mirrors
 // the canonical fixture from TestRunTrailerVerbUnknown_FiresOnFabricatedVerb
 // so the only behavioral delta is the ackedSHAs presence.
 func TestRunTrailerVerbUnknown_AC3_AckedSHASilencesUnknownVerb(t *testing.T) {
@@ -46,7 +34,7 @@ func TestRunTrailerVerbUnknown_AC3_AckedSHASilencesUnknownVerb(t *testing.T) {
 		"aaa1111": true,
 	}
 
-	got := RunTrailerVerbUnknown(commits, registered, nil, ackedSHAs, nil)
+	got := RunTrailerVerbUnknown(commits, registered, nil, ackedSHAs)
 	if len(got) != 0 {
 		t.Fatalf("expected 0 findings (ack silences the unknown-verb commit per AC-3 lift consumption); got %d: %+v", len(got), got)
 	}
@@ -71,7 +59,7 @@ func TestRunTrailerVerbUnknown_AC3_AckedMapWithoutCommitSHA_StillFires(t *testin
 		"unrelated-sha-xyz": true,
 	}
 
-	got := RunTrailerVerbUnknown(commits, registered, nil, ackedSHAs, nil)
+	got := RunTrailerVerbUnknown(commits, registered, nil, ackedSHAs)
 	if len(got) != 1 {
 		t.Fatalf("expected exactly 1 finding (per-SHA scoping: ack on unrelated SHA must not exempt aaa1111); got %d: %+v", len(got), got)
 	}

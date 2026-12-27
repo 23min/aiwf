@@ -47,19 +47,7 @@ import (
 // set and is the copy class 4f of PolicyAcksHelperLift holds to the
 // policy rosters; re-listing them here would be a second copy that
 // nothing checks.
-//
-// G-0218 Patch 2: postCutoffSHAs is the gather-layer-computed map of
-// commit SHAs that descend from check.HookInstallSHA (via
-// check.WalkPostCutoffSHAs called once at check.go::Run). Mirrors
-// the ackedSHAs pattern — single-compute, cascading pass-through.
-// The map drives the trailer-verb-unknown rule's severity decision
-// (post-cutoff → SeverityError; pre-cutoff or nil-map fallback →
-// SeverityWarning per the G-0150 baseline). Threaded as a parameter
-// rather than computed inside this function so seam tests can pin
-// the rule's severity transition against fixture cutoffs (the
-// production HookInstallSHA points at a specific main-branch
-// commit that fresh-fixture repos don't carry).
-func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since string, registeredVerbs map[string]struct{}, ackedSHAs map[string]bool, ackedSHAEntities map[string]map[string]bool, postCutoffSHAs map[string]bool, head []check.HeadCommit) ([]check.Finding, error) {
+func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since string, registeredVerbs map[string]struct{}, ackedSHAs map[string]bool, ackedSHAEntities map[string]map[string]bool, head []check.HeadCommit) ([]check.Finding, error) {
 	if !cliutil.HasCommits(ctx, root) {
 		return nil, nil
 	}
@@ -228,15 +216,13 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	findings = append(findings, check.RunEntityBodySectionDropped(
 		check.WalkDroppedBodySections(ctx, root, strings.TrimSuffix(rangeArg, "..HEAD"), trunkRefOf(t)), ackedSHAs,
 	)...)
-	// G-0150: warn on any `aiwf-verb:` trailer whose value is not in
-	// the running binary's Cobra command tree, scoped to the same
-	// `@{u}..HEAD` window as the untrailered audit. The chokepoint
-	// catches fabricated trailers (e.g. an LLM-invented
-	// `aiwf-verb: implement` on a hand-rolled `feat(...)` commit) at
-	// pre-push; historical fabrications already on trunk stay out of
-	// scope (rewriting their SHAs would invalidate the kernel's
-	// addressed_by_commit references; the rule's job is to stop the
-	// bleed, not retroactively flag what can't be repaired).
+	// G-0150: report any `aiwf-verb:` trailer whose value is not in
+	// the running binary's Cobra command tree, over the same
+	// `@{u}..HEAD` window as the untrailered audit. Commits already on
+	// the trunk are left out: rebasing a pushed branch puts them in the
+	// window, and rewriting their SHAs would invalidate the kernel's
+	// addressed_by_commit references. A --since range is judged whole,
+	// so an operator can still ask for them.
 	//
 	// G-0190: the ritual-verb allowlist is derived from the embedded
 	// ritual snapshot via skills.RitualTrailerVerbs so it stays in
@@ -245,16 +231,11 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	// stamps as unknown, which is preferable to silently allowing
 	// arbitrary values.
 	ritualVerbs, _ := skills.RitualTrailerVerbs()
-	// G-0218 Patch 2: postCutoffSHAs drives the trailer-verb-unknown
-	// rule's severity transition. Computed once at check.go::Run and
-	// passed through here (mirroring the ackedSHAs single-compute /
-	// cascading-pass-through pattern). Findings on commits descending
-	// from check.HookInstallSHA emit at SeverityError; pre-cutoff
-	// commits and every failure mode of the walker (cutoff
-	// unreachable, shallow clone, fork divergence) degrade to nil →
-	// all findings stay at SeverityWarning per the G-0150 baseline so
-	// existing trunk history isn't retroactively broken.
-	findings = append(findings, check.RunTrailerVerbUnknown(asScopeCommits(untrailed), registeredVerbs, ritualVerbs, ackedSHAs, postCutoffSHAs)...)
+	judged := untrailed
+	if since == "" {
+		judged = check.CommitsOffTrunk(ctx, root, trunkRefOf(t), untrailed)
+	}
+	findings = append(findings, check.RunTrailerVerbUnknown(asScopeCommits(judged), registeredVerbs, ritualVerbs, ackedSHAs)...)
 	return findings, nil
 }
 

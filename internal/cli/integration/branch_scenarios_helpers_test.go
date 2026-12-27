@@ -955,11 +955,9 @@ func firstNBytes(b []byte, n int) []byte {
 // trailers — exactly what the per-rule isolation argument in the
 // AC-5 file header guards against.
 //
-// Returns the commit SHA. Used by AC-5's real-git E2E to convert
-// the docstring promise at trailer_verb_unknown.go:25-29
-// ("Promotion to error is contingent on cleaning history first
-// — potentially via `aiwf acknowledge illegal`") into mechanical
-// truth: stray commit + acknowledge-illegal → check silent.
+// Returns the commit SHA. Used by AC-5's real-git E2E to pin that
+// `aiwf acknowledge illegal` silences the finding: stray commit +
+// acknowledge-illegal → check silent.
 func SimulateStrayVerbCommit(t *testing.T, env *ScenarioEnv, fabricatedVerb, subjectText string) string {
 	t.Helper()
 	// Per-commit filename derives from the subject text so

@@ -39,7 +39,7 @@ import (
 //     codespkg.Code{ID: "id-rename-untrailered", Class: ...}
 //     shape (mirrors CodeIsolationEscape at
 //     internal/check/isolation_escape.go:35), NOT the bare-string
-//     shape (CodeTrailerVerbUnknown at trailer_verb_unknown.go:32).
+//     shape (CodeTrailerVerbUnknown).
 //     The dot-access `CodeIDRenameUntrailered.ID` at line :55-56
 //     below requires the struct shape.
 //

@@ -262,7 +262,7 @@ on exactly aiwf's workflow:
 Split the checks into two rule classes:
 
 - **Historical rules** whose verdict for commit X depends only on X + its ancestors
-  (fsm-history-consistency, provenance-trailered, post-cutoff). Memoize these per SHA
+  (fsm-history-consistency, provenance-trailered). Memoize these per SHA
   — a merge can't invalidate them, it only creates new keys to fill.
 - **Tree-state rules** (ids-unique-vs-trunk, shape, refs, contracts) that depend on
   the current working tree, already O(tree) not O(history). These **always run

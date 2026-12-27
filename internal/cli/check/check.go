@@ -151,15 +151,7 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	// single-compute / cascading-pass-through pattern.
 	ackedSHAEntities := check.WalkAcknowledgedSHAEntities(ctx, resolved, head)
 
-	// G-0218 Patch 2: compute the post-cutoff SHA set once per check
-	// invocation, then pass it to RunProvenanceCheck (which forwards
-	// to RunTrailerVerbUnknown). Mirrors the ackedSHAs single-compute
-	// / cascading-pass-through pattern. nil-fallback for unreachable
-	// HookInstallSHA (shallow clone, fork divergence) preserves the
-	// G-0150 baseline.
-	postCutoffSHAs := check.WalkPostCutoffSHAs(ctx, resolved)
-
-	provenanceFindings, pErr := RunProvenanceCheck(ctx, resolved, tr, since, registeredVerbs, ackedSHAs, ackedSHAEntities, postCutoffSHAs, head)
+	provenanceFindings, pErr := RunProvenanceCheck(ctx, resolved, tr, since, registeredVerbs, ackedSHAs, ackedSHAEntities, head)
 	if pErr != nil { //coverage:ignore RunProvenanceCheck's only two error returns are dead in the current implementation: ResolveUntrailedRange never returns a non-nil error (every branch degrades to an advisory instead), and ReadUntrailedCommits' `git log` failure is unreachable once ResolveUntrailedRange has already verified the --since ref (or fallen back to the always-valid @{u}..HEAD form)
 		cliutil.Errorf("aiwf check: %v\n", pErr)
 		return cliutil.ExitInternal
