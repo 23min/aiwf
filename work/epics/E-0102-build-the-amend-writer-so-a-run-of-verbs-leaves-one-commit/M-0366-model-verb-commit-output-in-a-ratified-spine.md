@@ -2,7 +2,7 @@
 id: M-0366
 title: Model verb commit output in a ratified spine
 status: draft
-parent: E-0100
+parent: E-0102
 depends_on:
     - M-0364
     - M-0365
