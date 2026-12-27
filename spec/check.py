@@ -32,15 +32,16 @@ and conform.expected against a conform run.
              the spine and the answers' cases, whose forms spine-format.md and records.md fix,
              rather than on the audit's Not covered sections, which the guide's prompts leave as
              free text.
-  conform    conform.md's one level-2 section is `The run`, whose bullets that start with a
-             bold label are the eight fields, each once, the date as YYYY-MM-DD, with the git
-             hash-object of spine.yaml and of the adapter's program, as they are in the working
-             tree, among the inputs. Its command gives `--margin <n>`, n 2
-             or more, and Observed has `margin <n>:`, as conform's coverage line gives it; and each
-             line of conform.expected that starts `# defect, `, after any leading spaces, as verify
-             reads it, names a gap, `G-` and its number, where records.md allows any tracker item.
-             records.md asks neither: these are E-0100's rules that each machine has a recorded run
-             at margin 2 or more and that each defect is filed as a gap.
+  conform    conform.md's one level-2 section is `The run`, whose bullets that start with a bold
+             label are the eight fields, each once, the date as YYYY-MM-DD, with the git
+             hash-object of spine.yaml and of the adapter's program, which
+             conformance/adapter_<machine>.cmd names, as they are in the working tree, among the
+             inputs. Its command gives `--margin <n>`, n 2 or more, and Observed has `margin
+             <n>:`, as conform's coverage line gives it; and each line of conform.expected that
+             starts `# defect, `, after any leading spaces, as verify reads it, names a gap, `G-`
+             and its number, where records.md allows any tracker item. records.md asks neither:
+             these are E-0100's rules that each machine has a recorded run at margin 2 or more and
+             that each defect is filed as a gap.
 
 A record too broken to read, such as a file that is missing or not UTF-8 text, stops the checks
 of its part, readings, spine, decisions, conform or conform.expected, and that part reports
