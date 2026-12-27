@@ -3,6 +3,17 @@ id: ADR-0047
 title: Gate every terminal epic edge; end a scope by naming it
 status: accepted
 ---
+> **Partly superseded by ADR-0059,** which removes `aiwf authorize` and its
+> scopes and refuses a non-human actor at every verb. Retired: the three
+> sections on ending a scope, from §"An operator ends a scope by naming it"
+> through §"Nothing undoes an end", with the automatic end's change under
+> §"Consequences" and §"Validation"; the refusal that §"The gate widens only
+> alongside the call site that enforces it" adds to `aiwf cancel`, with its
+> message under §"Consequences", which the refusal at every verb replaces; and
+> the reason given for leaving milestones out, which rests on scopes.
+> §"Every edge into a terminal epic status is a sovereign act" stands, and
+> `fsm-history-consistent/forced-untrailered` judges those edges.
+
 ## Context
 
 Two surfaces meet here, because both answer the same question: who may declare
