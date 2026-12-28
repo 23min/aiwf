@@ -15,7 +15,7 @@ acs:
       tdd_phase: done
     - id: AC-3
       title: No verb accepts --principal
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-4
       title: No verb writes the principal, on-behalf-of or authorized-by trailers
