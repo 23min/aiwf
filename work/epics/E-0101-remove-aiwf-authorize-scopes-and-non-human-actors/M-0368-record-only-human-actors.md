@@ -8,6 +8,7 @@ acs:
     - id: AC-1
       title: Every verb refuses a non-human actor before writing
       status: open
+      tdd_phase: red
     - id: AC-2
       title: aiwf import refuses a non-human actor from its flag or its manifest
       status: open
