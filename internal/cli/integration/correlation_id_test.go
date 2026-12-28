@@ -344,7 +344,7 @@ func TestCorrelationID_MoveFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := move.Run("M-0001", "E-0002", "human/test", "", root, cliutil.OutputFormat{})
+	rc := move.Run("M-0001", "E-0002", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("move.Run: rc=%d", rc)
 	}
@@ -386,7 +386,7 @@ func TestCorrelationID_AddFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := add.Run(entity.KindGap, "Fallback probe", "human/test", "", root,
+	rc := add.Run(entity.KindGap, "Fallback probe", "human/test", root,
 		"", "", "", "", "", "", "", "", "",
 		"", "", "", "", "## What's missing\n\nFixture.\n\n## Why it matters\n\nFixture.\n", "",
 		false, false, cliutil.OutputFormat{})
@@ -419,7 +419,7 @@ func TestCorrelationID_PromoteFallsBackWhenOutputFormatCarriesNone(t *testing.T)
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := promote.Run([]string{"G-0001", "wontfix"}, "human/test", "", root, "", "", "", "", "", "", false, false, cliutil.OutputFormat{})
+	rc := promote.Run([]string{"G-0001", "wontfix"}, "human/test", root, "", "", "", "", "", "", false, false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("promote.Run: rc=%d", rc)
 	}
@@ -449,7 +449,7 @@ func TestCorrelationID_ReallocateFallsBackWhenOutputFormatCarriesNone(t *testing
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := reallocate.Run("G-0001", "human/test", "", root, cliutil.OutputFormat{})
+	rc := reallocate.Run("G-0001", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("reallocate.Run: rc=%d", rc)
 	}
@@ -484,7 +484,7 @@ func TestCorrelationID_EditBodyFallsBackWhenOutputFormatCarriesNone(t *testing.T
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := editbody.Run("G-0001", "human/test", "", root, "fallback probe", bodyFile, cliutil.OutputFormat{})
+	rc := editbody.Run("G-0001", "human/test", root, "fallback probe", bodyFile, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("editbody.Run: rc=%d", rc)
 	}

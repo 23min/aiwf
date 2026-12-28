@@ -34,7 +34,6 @@ type runArgs struct {
 	kind          entity.Kind
 	title         string
 	actor         string
-	principal     string
 	root          string
 	epicID        string
 	tddPolicy     string
@@ -57,7 +56,7 @@ type runArgs struct {
 }
 
 func (a runArgs) run() int {
-	return add.Run(a.kind, a.title, a.actor, a.principal, a.root,
+	return add.Run(a.kind, a.title, a.actor, a.root,
 		a.epicID, a.tddPolicy, a.dependsOn, a.discoveredIn, a.area, a.priority, a.pathHint, a.relatesTo, a.linkedADRs,
 		a.bindValidator, a.bindSchema, a.bindFixtures, a.bodyFile, a.bodyText, a.reason, a.fetch, a.force, a.out)
 }

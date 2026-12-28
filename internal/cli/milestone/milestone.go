@@ -8,7 +8,6 @@ package milestone
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -38,12 +37,11 @@ func NewCmd(correlationID string) *cobra.Command {
 // direction with no `--force`.
 func newTDDCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		reason    string
-		policy    string
-		out       *cliutil.OutputFormat
+		actor  string
+		root   string
+		reason string
+		policy string
+		out    *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "tdd <milestone-id>",
@@ -61,11 +59,10 @@ reports that at exit 0 and commits nothing.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(runTDD(args[0], actor, principal, root, reason, policy, *out))
+			return cliutil.WrapExitCode(runTDD(args[0], actor, root, reason, policy, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().StringVar(&policy, "policy", "", "the TDD policy to set: none | advisory | required")
@@ -79,7 +76,7 @@ reports that at exit 0 and commits nothing.`,
 	return cmd
 }
 
-func runTDD(id, actor, principal, root, reason, policy string, out cliutil.OutputFormat) int {
+func runTDD(id, actor, root, reason, policy string, out cliutil.OutputFormat) int {
 	if policy == "" {
 		cliutil.Errorln("aiwf milestone tdd: pass --policy <none|advisory|required>")
 		return cliutil.ExitUsage
@@ -104,10 +101,9 @@ func runTDD(id, actor, principal, root, reason, policy string, out cliutil.Outpu
 	}
 
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
+		TargetID: id,
 	}
 	result, vErr := verb.MilestoneTDD(ctx, tr, id, policy, actorStr, reason)
 	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf milestone tdd", tr, result, vErr, pctx, out)
@@ -122,7 +118,6 @@ func runTDD(id, actor, principal, root, reason, policy string, out cliutil.Outpu
 func newDependsOnCmd(correlationID string) *cobra.Command {
 	var (
 		actor     string
-		principal string
 		root      string
 		reason    string
 		on        string
@@ -149,11 +144,10 @@ id must resolve: an unknown one is refused, never converged.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(runDependsOn(args[0], actor, principal, root, reason, on, clearList, *out))
+			return cliutil.WrapExitCode(runDependsOn(args[0], actor, root, reason, on, clearList, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().StringVar(&on, "on", "", "comma-separated milestone ids the target depends on; replace-not-append semantics")
@@ -165,7 +159,7 @@ id must resolve: an unknown one is refused, never converged.`,
 	return cmd
 }
 
-func runDependsOn(id, actor, principal, root, reason, on string, clearList bool, out cliutil.OutputFormat) int {
+func runDependsOn(id, actor, root, reason, on string, clearList bool, out cliutil.OutputFormat) int {
 	if on != "" && clearList {
 		cliutil.Errorln("aiwf milestone depends-on: --on and --clear are mutually exclusive")
 		return cliutil.ExitUsage
@@ -195,10 +189,9 @@ func runDependsOn(id, actor, principal, root, reason, on string, clearList bool,
 
 	deps := cliutil.SplitCommaList(on)
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
+		TargetID: id,
 	}
 	result, vErr := verb.MilestoneDependsOn(ctx, tr, id, deps, clearList, actorStr, reason)
 	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf milestone depends-on", tr, result, vErr, pctx, out)

@@ -24,11 +24,11 @@ func TestRun_ErrorExits(t *testing.T) {
 	t.Parallel()
 	var out cliutil.OutputFormat
 
-	if rc := renamearea.Run("foo", "bar", "notanactor", "", t.TempDir(), out); rc != cliutil.ExitUsage {
+	if rc := renamearea.Run("foo", "bar", "notanactor", t.TempDir(), out); rc != cliutil.ExitUsage {
 		t.Errorf("malformed actor: rc = %d, want ExitUsage", rc)
 	}
 	bad := filepath.Join(t.TempDir(), "does-not-exist")
-	if rc := renamearea.Run("foo", "bar", "human/test", "", bad, out); rc == cliutil.ExitOK {
+	if rc := renamearea.Run("foo", "bar", "human/test", bad, out); rc == cliutil.ExitOK {
 		t.Errorf("non-existent root (lock should fail): rc = %d, want non-OK", rc)
 	}
 	root := t.TempDir()
@@ -36,7 +36,7 @@ func TestRun_ErrorExits(t *testing.T) {
 		[]byte("contracts:\n  bindings:\n    - not a valid binding\n"), 0o644); err != nil {
 		t.Fatalf("write aiwf.yaml: %v", err)
 	}
-	if rc := renamearea.Run("foo", "bar", "human/test", "", root, out); rc != cliutil.ExitUsage {
+	if rc := renamearea.Run("foo", "bar", "human/test", root, out); rc != cliutil.ExitUsage {
 		t.Errorf("malformed contracts (LoadContractsDoc): rc = %d, want ExitUsage", rc)
 	}
 }
@@ -54,7 +54,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "rename-area <old> <new>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "rename-area <old> <new>")
 	}
-	for _, flag := range []string{"actor", "principal", "root", "format"} {
+	for _, flag := range []string{"actor", "root", "format"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

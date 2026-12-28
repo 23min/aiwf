@@ -61,7 +61,7 @@ func TestImport_TextApply_BatchedSinglePlan_OneSubjectLine(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, singleEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -80,7 +80,7 @@ func TestImport_TextApply_PerEntityMultiPlan_OneLinePerPlan(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, twoEntityPerEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -99,7 +99,7 @@ func TestImport_JSONApply_AggregateSubjectAndLastPlanSHA(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, twoEntityPerEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "json"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "json"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -140,7 +140,7 @@ func TestImport_TextDryRun_ExactPreview(t *testing.T) {
 	root := t.TempDir()
 	manifest := writeManifest(t, root, singleEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", true, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", true, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}

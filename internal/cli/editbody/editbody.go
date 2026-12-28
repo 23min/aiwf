@@ -7,7 +7,6 @@ package editbody
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -22,12 +21,11 @@ import (
 // is replaced. One commit per invocation, standard provenance.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		reason    string
-		bodyFile  string
-		out       *cliutil.OutputFormat
+		actor    string
+		root     string
+		reason   string
+		bodyFile string
+		out      *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "edit-body <id>",
@@ -51,11 +49,10 @@ entity whose committed body already omits a section stays editable. There is no
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], actor, principal, root, reason, bodyFile, *out))
+			return cliutil.WrapExitCode(Run(args[0], actor, root, reason, bodyFile, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().StringVar(&bodyFile, "body-file", "", `path to a file whose content becomes the entity's new body (use "-" to read from stdin); the file must contain body content only — leading "---" is refused. Omit to use bless mode: commit whatever the user edited in the working copy of the entity file`)
@@ -66,7 +63,7 @@ entity whose committed body already omits a section stays editable. There is no
 }
 
 // Run executes `aiwf edit-body`. Returns one of the cliutil.Exit* codes.
-func Run(id, actor, principal, root, reason, bodyFile string, out cliutil.OutputFormat) (code int) {
+func Run(id, actor, root, reason, bodyFile string, out cliutil.OutputFormat) (code int) {
 	// Bless mode (M-060): when --body-file is absent, pass nil bytes
 	// so the verb reads working-copy and HEAD itself and commits the
 	// diff. Explicit mode (M-058): when --body-file is set, read the
@@ -112,10 +109,9 @@ func Run(id, actor, principal, root, reason, bodyFile string, out cliutil.Output
 	}
 
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
+		TargetID: id,
 	}
 	result, vErr := verb.EditBody(ctx, tr, id, body, actorStr, reason)
 	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf edit-body", tr, result, vErr, pctx, out)

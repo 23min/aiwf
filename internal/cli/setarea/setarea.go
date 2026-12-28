@@ -7,7 +7,6 @@ package setarea
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -22,11 +21,10 @@ import (
 // trailered commit.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		clearTag  bool
-		out       *cliutil.OutputFormat
+		actor    string
+		root     string
+		clearTag bool
+		out      *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "set-area <id> <member>",
@@ -66,11 +64,10 @@ verb: a tag reverses with --clear, a retag with the prior member.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args, actor, principal, root, clearTag, *out))
+			return cliutil.WrapExitCode(Run(args, actor, root, clearTag, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().BoolVar(&clearTag, "clear", false, "clear the entity's area tag (mutually exclusive with <member>)")
 	out = cliutil.AddFormatFlags(cmd)
@@ -90,7 +87,7 @@ verb: a tag reverses with --clear, a retag with the prior member.`,
 }
 
 // Run executes `aiwf set-area`. Returns one of the cliutil.Exit* codes.
-func Run(args []string, actor, principal, root string, clearTag bool, out cliutil.OutputFormat) (code int) {
+func Run(args []string, actor, root string, clearTag bool, out cliutil.OutputFormat) (code int) {
 	id := args[0]
 	member := ""
 	if len(args) == 2 {
@@ -135,9 +132,8 @@ func Run(args []string, actor, principal, root string, clearTag bool, out cliuti
 	members, _ := cliutil.ConfiguredAreas(rootDir)
 	result, vErr := verb.SetArea(ctx, tr, members, id, member, clearTag, actorStr)
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
 		// Non-empty TargetID is what makes set-area authorized-AI-eligible
 		// (the inverse of rename-area's empty-target, human-only posture):
 		// a scoped ai/<id> agent whose scope reaches this entity may run it.

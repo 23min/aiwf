@@ -68,7 +68,7 @@ func TestArchiveDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := archive.Run("human/test", "", root, "", false, cliutil.OutputFormat{})
+	rc := archive.Run("human/test", root, "", false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("archive.Run: rc=%d", rc)
 	}
@@ -92,7 +92,7 @@ func TestImportDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := importcmd.Run(manifestPath, root, "human/test", "", "", false, cliutil.OutputFormat{})
+	rc := importcmd.Run(manifestPath, root, "human/test", "", false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("importcmd.Run: rc=%d", rc)
 	}
@@ -111,7 +111,7 @@ func TestRenameDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := rename.Run("G-0001", "renamed-slug", "human/test", "", root, cliutil.OutputFormat{})
+	rc := rename.Run("G-0001", "renamed-slug", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("rename.Run: rc=%d", rc)
 	}
@@ -128,7 +128,7 @@ func TestRenameAreaDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := renamearea.Run("platform", "infra", "human/test", "", root, cliutil.OutputFormat{})
+	rc := renamearea.Run("platform", "infra", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("renamearea.Run: rc=%d", rc)
 	}
@@ -147,7 +147,7 @@ func TestRetitleDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := retitle.Run("G-0001", "New title", "human/test", "", root, "", cliutil.OutputFormat{})
+	rc := retitle.Run("G-0001", "New title", "human/test", root, "", cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("retitle.Run: rc=%d", rc)
 	}
@@ -165,7 +165,7 @@ func TestSetAreaDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := setarea.Run([]string{"E-0001", "platform"}, "human/test", "", root, false, cliutil.OutputFormat{})
+	rc := setarea.Run([]string{"E-0001", "platform"}, "human/test", root, false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("setarea.Run: rc=%d", rc)
 	}
@@ -187,7 +187,7 @@ func TestSetPriorityDiag_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := setpriority.Run([]string{"G-0001", "urgent"}, "human/test", "", root, false, cliutil.OutputFormat{})
+	rc := setpriority.Run([]string{"G-0001", "urgent"}, "human/test", root, false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("setpriority.Run: rc=%d", rc)
 	}

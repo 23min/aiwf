@@ -102,7 +102,7 @@ func TestRunBind_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "fixtures", "v1", "valid", "good.json"), []byte("PASS"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if rc := add.Run(entity.KindContract, "Public API", "human/test", "", root,
+	if rc := add.Run(entity.KindContract, "Public API", "human/test", root,
 		"", "", "", "", "", "", "", "", "",
 		"", "", "",
 		"", "## Purpose\n\nFixture.\n\n## Stability\n\nFixture.\n", "",
@@ -143,7 +143,7 @@ func TestRunUnbind_FallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "fixtures", "v1", "valid", "good.json"), []byte("PASS"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if rc := add.Run(entity.KindContract, "Public API", "human/test", "", root,
+	if rc := add.Run(entity.KindContract, "Public API", "human/test", root,
 		"", "", "", "", "", "", "", "", "",
 		"fake", "schema.cue", "fixtures",
 		"", "## Purpose\n\nFixture.\n\n## Stability\n\nFixture.\n", "",

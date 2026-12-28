@@ -23,7 +23,6 @@ import (
 func NewCmd(correlationID string) *cobra.Command {
 	var (
 		actor     string
-		principal string
 		root      string
 		reason    string
 		force     bool
@@ -53,7 +52,6 @@ requires the entity to be at the terminal-cancel target already.`,
 			return cliutil.WrapExitCode(Run(Options{
 				ID:        args[0],
 				Actor:     actor,
-				Principal: principal,
 				Root:      root,
 				Reason:    reason,
 				Force:     force,
@@ -63,7 +61,6 @@ requires the entity to be at the terminal-cancel target already.`,
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().BoolVar(&force, "force", false, "record an audit trailer even when the verb's existing checks would normally allow it (requires --reason); sovereign, so the actor must be human/... — a force trailer from a non-human actor is refused before anything is written")
@@ -82,7 +79,6 @@ requires the entity to be at the terminal-cancel target already.`,
 type Options struct {
 	ID        string
 	Actor     string
-	Principal string
 	Root      string
 	Reason    string
 	Force     bool
@@ -132,7 +128,6 @@ func Run(opts Options) (code int) {
 	}
 	pctx := cliutil.ProvenanceContext{
 		Actor:             actorStr,
-		Principal:         strings.TrimSpace(opts.Principal),
 		VerbKind:          verb.VerbAct,
 		TargetID:          opts.ID,
 		IsTerminalPromote: !entity.IsCompositeID(opts.ID),

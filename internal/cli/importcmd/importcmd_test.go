@@ -15,7 +15,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "import <manifest>" {
 		t.Errorf("Use = %q", cmd.Use)
 	}
-	for _, flag := range []string{"actor", "principal", "root", "on-collision", "dry-run"} {
+	for _, flag := range []string{"actor", "root", "on-collision", "dry-run"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

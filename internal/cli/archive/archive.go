@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/23min/aiwf/internal/cli/cliutil"
-	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/verb"
 )
 
@@ -34,13 +33,12 @@ import (
 //     references the archived one.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		apply     bool
-		dryRun    bool
-		kind      string
-		out       *cliutil.OutputFormat
+		actor  string
+		root   string
+		apply  bool
+		dryRun bool
+		kind   string
+		out    *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "archive [--apply | --dry-run] [--kind <kind>]",
@@ -95,11 +93,10 @@ predates the archive layout and the routine ongoing sweeps that follow.`,
 				cliutil.Errorln("aiwf archive: --apply and --dry-run are mutually exclusive")
 				return cliutil.WrapExitCode(cliutil.ExitUsage)
 			}
-			return cliutil.WrapExitCode(Run(actor, principal, root, kind, apply, *out))
+			return cliutil.WrapExitCode(Run(actor, root, kind, apply, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", "the human/<id> the actor is acting on behalf of (required when --actor is non-human)")
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().BoolVar(&apply, "apply", false, "commit the sweep; without this flag the verb is dry-run")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "explicit alias for the default dry-run behavior; mutually exclusive with --apply")
@@ -124,7 +121,7 @@ func archiveKindCompletions() []string {
 }
 
 // Run executes `aiwf archive`. Returns one of the cliutil.Exit* codes.
-func Run(actor, principal, root, kind string, apply bool, out cliutil.OutputFormat) (code int) {
+func Run(actor, root, kind string, apply bool, out cliutil.OutputFormat) (code int) {
 	ctx := context.Background()
 
 	rootDir, actorStr, code, ok := cliutil.ResolvePreludeEnvelope(ctx, "aiwf archive", root, actor, out)
@@ -135,20 +132,6 @@ func Run(actor, principal, root, kind string, apply bool, out cliutil.OutputForm
 	finish := cliutil.BeginVerbDiag(rootDir, "archive", "", actorStr, out.CorrelationID)
 	var sha string
 	defer finish(&code, &sha)
-
-	// Provenance coherence check: a non-human actor needs a principal;
-	// a human actor must not carry one. Mirrors `aiwf rewidth` and
-	// `aiwf import`'s shape — bulk-sweep, no per-entity scope gating.
-	principalStr := strings.TrimSpace(principal)
-	actorIsNonHuman := actorStr != "" && !strings.HasPrefix(actorStr, "human/")
-	if actorIsNonHuman && principalStr == "" {
-		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf archive", nil, fmt.Errorf("--principal human/<id> is required when --actor is non-human (got actor=%q)", actorStr), out)
-		return code
-	}
-	if !actorIsNonHuman && principalStr != "" {
-		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf archive", nil, fmt.Errorf("--principal is forbidden when --actor is human/ (humans act directly)"), out)
-		return code
-	}
 
 	// Validate --kind early so a typo doesn't wait for the verb.
 	kindStr := strings.TrimSpace(kind)
@@ -179,16 +162,6 @@ func Run(actor, principal, root, kind string, apply bool, out cliutil.OutputForm
 		outcome.NoOp = result.NoOp
 		outcome.NoOpMessage = result.NoOpMessage
 		if result.Plan != nil {
-			// Stamp principal trailer when the operator is non-human,
-			// mirroring rewidth's bulk-sweep shape. Harmless on the
-			// dry-run branch below — FinishVerbOutcome never applies a
-			// Plan whose DryRun is set.
-			if apply && actorIsNonHuman {
-				result.Plan.Trailers = append(result.Plan.Trailers, gitops.Trailer{
-					Key:   gitops.TrailerPrincipal,
-					Value: principalStr,
-				})
-			}
 			outcome.Plans = []*verb.Plan{result.Plan}
 			outcome.Findings = result.Findings
 			outcome.Metadata = result.Metadata

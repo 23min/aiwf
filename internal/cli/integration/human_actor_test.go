@@ -136,6 +136,25 @@ func TestEveryCommand_RefusesNonHumanActor(t *testing.T) {
 	}
 }
 
+// TestNoCommand_AcceptsPrincipal: --principal is an unknown flag, exit 2, on
+// every command in the tree, hidden ones and command groups included.
+//
+// Serial: captures the process's stdout and stderr, and leaves the repository's
+// directory so that a command that did accept the flag would not act on it.
+func TestNoCommand_AcceptsPrincipal(t *testing.T) {
+	t.Chdir(t.TempDir())
+	walkCommands(cli.NewRootCmd(""), func(cmd *cobra.Command) {
+		path := cmd.CommandPath()
+		t.Run(path, func(t *testing.T) {
+			argv := slices.Concat(strings.Fields(path)[1:], []string{"--principal", "human/peter"})
+			rc, stdout, stderr := testutil.CaptureRun(t, func() int { return cli.Execute(argv) })
+			if rc != cliutil.ExitUsage || !strings.Contains(stderr, "unknown flag: --principal") {
+				t.Errorf("aiwf %v: rc = %d, want %d and an unknown-flag error\n%s%s", argv, rc, cliutil.ExitUsage, stdout, stderr)
+			}
+		})
+	})
+}
+
 // fileDigests maps every file under root, .git included, to a digest of its
 // content.
 func fileDigests(t *testing.T, root string) map[string]string {

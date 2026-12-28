@@ -7,7 +7,6 @@ package renamearea
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -20,10 +19,9 @@ import (
 // that references it, in one trailered commit.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		out       *cliutil.OutputFormat
+		actor string
+		root  string
+		out   *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "rename-area <old> <new>",
@@ -55,11 +53,10 @@ commit. The rename reverses via the same verb with swapped args.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], args[1], actor, principal, root, *out))
+			return cliutil.WrapExitCode(Run(args[0], args[1], actor, root, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	out = cliutil.AddFormatFlags(cmd)
 	out.CorrelationID = correlationID
@@ -68,7 +65,7 @@ commit. The rename reverses via the same verb with swapped args.`,
 }
 
 // Run executes `aiwf rename-area`. Returns one of the cliutil.Exit* codes.
-func Run(oldName, newName, actor, principal, root string, out cliutil.OutputFormat) (code int) {
+func Run(oldName, newName, actor, root string, out cliutil.OutputFormat) (code int) {
 	rootDir, actorStr, code, ok := cliutil.ResolvePrelude("aiwf rename-area", root, actor)
 	if !ok {
 		return code
@@ -107,9 +104,8 @@ func Run(oldName, newName, actor, principal, root string, out cliutil.OutputForm
 
 	result, err := verb.RenameArea(ctx, tr, doc, members, oldName, newName, actorStr)
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
 	}
 	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf rename-area", tr, result, err, pctx, out)
 	return code

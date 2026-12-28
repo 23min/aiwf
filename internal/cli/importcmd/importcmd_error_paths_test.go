@@ -77,7 +77,7 @@ func TestRun_ResolveActorFailure(t *testing.T) {
 	testutil.BrokenGitIdentity(t)
 	root := t.TempDir()
 	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "", "", "", true, cliutil.OutputFormat{})
+	rc := importcmd.Run(manifest, root, "", "", true, cliutil.OutputFormat{})
 	if rc != cliutil.ExitUsage {
 		t.Errorf("rc = %d, want ExitUsage", rc)
 	}
@@ -93,21 +93,9 @@ func TestRun_LoadTreeWithTrunkFailure(t *testing.T) {
 	root := t.TempDir()
 	writeAiwfYAML(t, root, "tdd: [unterminated\n")
 	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "human/test", "", "", true, cliutil.OutputFormat{})
+	rc := importcmd.Run(manifest, root, "human/test", "", true, cliutil.OutputFormat{})
 	if rc != cliutil.ExitInternal {
 		t.Errorf("rc = %d, want ExitInternal", rc)
-	}
-}
-
-// TestRun_PrincipalForbiddenForHumanActor covers the inverse guard: a
-// human --actor forbids --principal (humans act directly).
-func TestRun_PrincipalForbiddenForHumanActor(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "human/test", "human/other", "", true, cliutil.OutputFormat{})
-	if rc != cliutil.ExitUsage {
-		t.Errorf("rc = %d, want ExitUsage", rc)
 	}
 }
 
@@ -120,7 +108,7 @@ func TestRun_OnCollisionInvalidValue(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "human/test", "", "bogus", true, cliutil.OutputFormat{})
+	rc := importcmd.Run(manifest, root, "human/test", "bogus", true, cliutil.OutputFormat{})
 	if rc != cliutil.ExitUsage {
 		t.Errorf("rc = %d, want ExitUsage", rc)
 	}
@@ -139,7 +127,7 @@ func TestRun_FindingsTextAndJSON(t *testing.T) {
 		if jsonOut {
 			out.Format = "json"
 		}
-		rc := importcmd.Run(manifest, root, "human/test", "", "", true, out)
+		rc := importcmd.Run(manifest, root, "human/test", "", true, out)
 		if rc != cliutil.ExitFindings {
 			t.Errorf("jsonOut=%v: rc = %d, want ExitFindings", jsonOut, rc)
 		}
@@ -157,7 +145,7 @@ func TestRun_EmptyManifestTextAndJSON(t *testing.T) {
 		if jsonOut {
 			out.Format = "json"
 		}
-		rc := importcmd.Run(manifest, root, "human/test", "", "", true, out)
+		rc := importcmd.Run(manifest, root, "human/test", "", true, out)
 		if rc != cliutil.ExitOK {
 			t.Errorf("jsonOut=%v: rc = %d, want ExitOK", jsonOut, rc)
 		}
@@ -171,7 +159,7 @@ func TestRun_DryRunJSON(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "human/test", "", "", true, cliutil.OutputFormat{Format: "json"})
+	rc := importcmd.Run(manifest, root, "human/test", "", true, cliutil.OutputFormat{Format: "json"})
 	if rc != cliutil.ExitOK {
 		t.Errorf("rc = %d, want ExitOK", rc)
 	}
@@ -194,7 +182,7 @@ func TestRun_ApplyGitOperationInProgress(t *testing.T) {
 	}
 
 	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{})
+	rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitInternal {
 		t.Errorf("rc = %d, want ExitInternal", rc)
 	}

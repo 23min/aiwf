@@ -12,7 +12,7 @@ import (
 // M-0253/AC-1 backfill: update.Run's ResolveRoot fatal-IO branch is
 // `//coverage:ignore`d in update.go itself, mirroring the established
 // internal/cli/archive and wave-1/wave-2 precedent. update.Run's
-// signature carries no actor/principal params at all — it never
+// signature carries no actor param at all — it never
 // resolves an actor, so M-0252's BrokenGitIdentity fixture doesn't
 // apply to this verb. The one remaining flagged branch is update.go's
 // own hook-chain-collision guard (G-0045, `if conflict`), reached past a

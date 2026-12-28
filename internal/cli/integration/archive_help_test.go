@@ -41,12 +41,11 @@ func TestBinary_ArchiveHelp(t *testing.T) {
 	}
 
 	// Every operator-facing flag the verb declares must appear in
-	// the flag table with a description. The four flags are --apply,
-	// --kind, --actor, --principal (--root is included for parity
-	// with the other verbs). We assert presence by flag name; Cobra's
+	// the flag table with a description: --apply, --kind and --actor
+	// (--root is included for parity with the other verbs). We assert presence by flag name; Cobra's
 	// rendering always emits "--<name>" + the description on the
 	// same line.
-	requiredFlags := []string{"--apply", "--kind", "--actor", "--principal", "--root"}
+	requiredFlags := []string{"--apply", "--kind", "--actor", "--root"}
 	for _, flag := range requiredFlags {
 		if !strings.Contains(out, flag) {
 			t.Errorf("--help output missing flag %q:\n%s", flag, out)

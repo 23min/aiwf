@@ -15,7 +15,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "archive [--apply | --dry-run] [--kind <kind>]" {
 		t.Errorf("Use = %q", cmd.Use)
 	}
-	for _, flag := range []string{"actor", "principal", "root", "apply", "dry-run", "kind"} {
+	for _, flag := range []string{"actor", "root", "apply", "dry-run", "kind"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

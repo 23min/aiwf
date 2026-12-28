@@ -22,7 +22,7 @@ func TestRun_ResolveActorFailure(t *testing.T) {
 	testutil.BrokenGitIdentity(t)
 	root := t.TempDir()
 	var out cliutil.OutputFormat
-	rc := retitle.Run("E-0001", "New Title", "", "", root, "", out)
+	rc := retitle.Run("E-0001", "New Title", "", root, "", out)
 	if rc != cliutil.ExitUsage {
 		t.Errorf("rc = %d, want ExitUsage", rc)
 	}

@@ -21,7 +21,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "cancel <id>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "cancel <id>")
 	}
-	for _, flag := range []string{"actor", "principal", "root", "reason", "force", "audit-only"} {
+	for _, flag := range []string{"actor", "root", "reason", "force", "audit-only"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

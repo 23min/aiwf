@@ -4,7 +4,6 @@ package move
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -18,11 +17,10 @@ import (
 // milestone to a different epic in one commit.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		epic      string
-		out       *cliutil.OutputFormat
+		actor string
+		root  string
+		epic  string
+		out   *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "move <milestone-id> --epic <epic-id>",
@@ -51,11 +49,10 @@ its destination directory in the same write, so they keep naming the same files.
 				cliutil.Errorln("aiwf move: --epic <epic-id> is required")
 				return cliutil.WrapExitCode(cliutil.ExitUsage)
 			}
-			return cliutil.WrapExitCode(Run(args[0], epic, actor, principal, root, *out))
+			return cliutil.WrapExitCode(Run(args[0], epic, actor, root, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&epic, "epic", "", "target epic id (e.g., E-NNNN)")
 	out = cliutil.AddFormatFlags(cmd)
@@ -66,7 +63,7 @@ its destination directory in the same write, so they keep naming the same files.
 }
 
 // Run executes `aiwf move`. Returns one of the cliutil.Exit* codes.
-func Run(id, epic, actor, principal, root string, out cliutil.OutputFormat) (code int) {
+func Run(id, epic, actor, root string, out cliutil.OutputFormat) (code int) {
 	rootDir, actorStr, code, ok := cliutil.ResolvePrelude("aiwf move", root, actor)
 	if !ok { //coverage:ignore prelude resolution failure is covered by the shared helper's own tests; this per-verb short-circuit is not separately reproducible
 		return code
@@ -104,7 +101,6 @@ func Run(id, epic, actor, principal, root string, out cliutil.OutputFormat) (cod
 	result, err := verb.Move(ctx, tr, id, epic, actorStr)
 	pctx := cliutil.ProvenanceContext{
 		Actor:      actorStr,
-		Principal:  strings.TrimSpace(principal),
 		VerbKind:   verb.VerbMove,
 		TargetID:   epic,
 		MoveSource: moveSource,

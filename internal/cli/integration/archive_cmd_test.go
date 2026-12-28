@@ -429,16 +429,6 @@ func TestArchive_NoPositionalIDArg(t *testing.T) {
 	}
 }
 
-// TestArchive_HumanActorForbidsPrincipal — a human actor that
-// supplies --principal also fails fast.
-func TestArchive_HumanActorForbidsPrincipal(t *testing.T) {
-	t.Parallel()
-	root := setupCLITestRepo(t)
-	if rc := cli.Execute([]string{"archive", "--root", root, "--actor", "human/test", "--principal", "human/test"}); rc != cliutil.ExitUsage {
-		t.Errorf("expected cliutil.ExitUsage for human actor with --principal; got %d", rc)
-	}
-}
-
 // TestArchive_InvalidKindRejected — the --kind flag's closed-set
 // validation fires before the verb runs. A typo or an unknown kind
 // returns exit-usage with an actionable error message.

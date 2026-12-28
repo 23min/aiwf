@@ -4,7 +4,6 @@ package rename
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -18,10 +17,9 @@ import (
 // are untouched.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		out       *cliutil.OutputFormat
+		actor string
+		root  string
+		out   *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "rename <id> <new-slug>",
@@ -32,11 +30,10 @@ func NewCmd(correlationID string) *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], args[1], actor, principal, root, *out))
+			return cliutil.WrapExitCode(Run(args[0], args[1], actor, root, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	out = cliutil.AddFormatFlags(cmd)
 	out.CorrelationID = correlationID
@@ -45,7 +42,7 @@ func NewCmd(correlationID string) *cobra.Command {
 }
 
 // Run executes `aiwf rename`. Returns one of the cliutil.Exit* codes.
-func Run(id, newSlug, actor, principal, root string, out cliutil.OutputFormat) (code int) {
+func Run(id, newSlug, actor, root string, out cliutil.OutputFormat) (code int) {
 	rootDir, actorStr, code, ok := cliutil.ResolvePrelude("aiwf rename", root, actor)
 	if !ok {
 		return code
@@ -70,10 +67,9 @@ func Run(id, newSlug, actor, principal, root string, out cliutil.OutputFormat) (
 	}
 	result, err := verb.Rename(ctx, tr, id, newSlug, actorStr, cliutil.ConfiguredTitleMaxLength(rootDir))
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
+		TargetID: id,
 	}
 	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf rename", tr, result, err, pctx, out)
 	return code

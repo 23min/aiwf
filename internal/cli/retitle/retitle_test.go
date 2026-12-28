@@ -15,7 +15,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "retitle <id> <new-title>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "retitle <id> <new-title>")
 	}
-	for _, flag := range []string{"actor", "principal", "root", "reason"} {
+	for _, flag := range []string{"actor", "root", "reason"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

@@ -28,7 +28,6 @@ import (
 func NewCmd(correlationID string) *cobra.Command {
 	var (
 		actor        string
-		principal    string
 		root         string
 		reason       string
 		phase        string
@@ -59,12 +58,11 @@ omit --tests to converge, or supply metrics with a real phase change.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args, actor, principal, root, reason,
+			return cliutil.WrapExitCode(Run(args, actor, root, reason,
 				phase, tests, by, byCommit, supersededBy, force, auditOnly, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().StringVar(&phase, "phase", "", "advance an AC's tdd_phase (composite ids only; mutex with positional new-status)")
@@ -102,7 +100,7 @@ omit --tests to converge, or supply metrics with a real phase change.`,
 }
 
 // Run executes `aiwf promote`. Returns one of the cliutil.Exit* codes.
-func Run(args []string, actor, principal, root, reason,
+func Run(args []string, actor, root, reason,
 	phase, tests, by, byCommit, supersededBy string, force, auditOnly bool, out cliutil.OutputFormat,
 ) (code int) {
 	id := args[0]
@@ -172,10 +170,9 @@ func Run(args []string, actor, principal, root, reason,
 	}
 
 	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
+		Actor:    actorStr,
+		VerbKind: verb.VerbAct,
+		TargetID: id,
 	}
 
 	if phaseMode {
