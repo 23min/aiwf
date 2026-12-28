@@ -293,11 +293,7 @@ Verbs:
 
 Common flags:
   --root <path>                  consumer repo root (default: walk up looking for aiwf.yaml, else cwd)
-  --actor <role>/<identifier>    actor for the commit trailer (default: derived from git config user.email)
-  --principal human/<id>         the human accountable for the act; required when --actor is non-human (ai/..., bot/...), forbidden when --actor is human/...
-
-Provenance:
-  When the operator is non-human, --principal must be supplied; the kernel stamps aiwf-principal: on the commit. To delegate autonomous work, run 'aiwf authorize <id> --to <agent>' first; subsequent agent verbs match the active scope and the kernel adds aiwf-on-behalf-of: + aiwf-authorized-by: trailers automatically. See the aiwf-authorize skill.
+  --actor human/<id>             actor for the commit trailer (default: derived from git config user.email); any other role is refused
 
 Flags for 'add':
   --epic <id>                    parent epic id (milestone)

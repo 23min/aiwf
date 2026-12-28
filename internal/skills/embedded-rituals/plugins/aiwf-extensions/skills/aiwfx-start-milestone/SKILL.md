@@ -57,7 +57,7 @@ aiwf promote M-NNNN in_progress
 
 aiwf validates the transition (`draft → in_progress` is legal), rewrites frontmatter, produces one commit on the parent epic branch with `aiwf-verb: promote` trailers.
 
-If the promote needs to land via a sovereign-act override (e.g. a recovery flow after a half-applied prior promote, or a bot account ratification), the override path is:
+If the promote needs to land via a sovereign-act override (e.g. a recovery flow after a half-applied prior promote), the override path is:
 
 ```bash
 aiwf promote M-NNNN in_progress --force --reason "<one-sentence justification>"

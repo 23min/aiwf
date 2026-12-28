@@ -83,21 +83,29 @@ func runShippedBan(root string, bans []lineBan, newViolation func() Violation) (
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		for i, line := range strings.Split(string(b), "\n") {
-			ban, ok := firstBan(bans, line)
-			if !ok {
-				continue
-			}
-			v := newViolation()
-			v.File, v.Line, v.Detail = rel, i+1, ban.detail
-			vs = append(vs, v)
-		}
+		vs = append(vs, banLines(bans, rel, b, newViolation)...)
 		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("walking %s: %w", skillsDir, err)
 	}
 	return vs, nil
+}
+
+// banLines applies bans to every line of one file's contents and stamps each
+// violation with rel and the line's number, counted from one.
+func banLines(bans []lineBan, rel string, contents []byte, newViolation func() Violation) []Violation {
+	var vs []Violation
+	for i, line := range strings.Split(string(contents), "\n") {
+		ban, ok := firstBan(bans, line)
+		if !ok {
+			continue
+		}
+		v := newViolation()
+		v.File, v.Line, v.Detail = rel, i+1, ban.detail
+		vs = append(vs, v)
+	}
+	return vs
 }
 
 // firstBan returns the first rule in bans that catches line — one whose

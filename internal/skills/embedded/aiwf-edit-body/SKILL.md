@@ -87,10 +87,7 @@ Not directly supported. To update an AC body section, edit the prose under the `
 
 | Flag | When |
 |---|---|
-| `--actor <role>/<id>` | Override the runtime-derived identity (default: `human/<localpart-of-git-config-user.email>`). |
-| `--principal human/<id>` | **Required** when `--actor` is non-human (`ai/...`, `bot/...`); **forbidden** when `--actor` is `human/...`. |
-
-Agents acting under an active authorization scope get scope trailers stamped automatically; without an active scope, agent invocations refuse with `provenance-no-active-scope`.
+| `--actor human/<id>` | Override the runtime-derived identity (default: `human/<localpart-of-git-config-user.email>`). Any other role is refused. |
 
 ## Don't
 

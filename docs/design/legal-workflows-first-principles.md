@@ -307,16 +307,16 @@ These rules pin the principal × agent × scope provenance commitments. Codified
 
 | Rule id | Scope | Statement | Reasoning | Load-bearing? | Severity if violated |
 |---|---|---|---|---|---|
-| R-FP-0111 | identity | Operator identity is derived at runtime from `git config user.email` (or `--actor <role>/<id>` override), not stored in `aiwf.yaml`. | Codified in provenance-model.md. Per-checkout identity is required for the multi-clone case. | load-bearing | error |
+| R-FP-0111 | identity | Operator identity is derived at runtime from `git config user.email` (or `--actor human/<id>` override), not stored in `aiwf.yaml`. | Codified in provenance-model.md. Per-checkout identity is required for the multi-clone case. | load-bearing | error |
 | R-FP-0112 | identity | The `<role>/<id>` regex is `^[^\s/]+/[^\s/]+$` — exactly one `/`, no whitespace, both sides non-empty. | Codified in provenance-model.md. The parsed-shape rule is a precondition for the human-vs-non-human distinction. | load-bearing | error |
-| R-FP-0113 | identity | Roles starting with `human/` are humans; everything else is a non-human actor. The kernel makes one structural distinction. | Codified in provenance-model.md. The structural distinction is what gates `--force` and the principal trailer. | load-bearing | error |
+| R-FP-0113 | identity | An actor is `human/<id>`. Every verb refuses any other role before it writes. | Codified in ADR-0059 and provenance-model.md. Every act traces to a named human. | load-bearing | error |
 
 ### 6b. Trailer rules
 
 | Rule id | Scope | Statement | Reasoning | Load-bearing? | Severity if violated |
 |---|---|---|---|---|---|
 | R-FP-0114 | trailers | Every mutating verb writes `aiwf-verb:` + `aiwf-entity:` + `aiwf-actor:` trailers on its commit. | Codified in design-decisions.md §"Markdown is the source of truth" and CLAUDE.md §"Commit conventions." Without these the trailer-driven `aiwf history` is incomplete. | load-bearing | error |
-| R-FP-0115 | trailers | When `aiwf-actor:` is a non-human role, `aiwf-principal:` is required (and is a `human/...` role). | Codified in provenance-model.md. Non-human acts must be attributable. | load-bearing | error |
+| R-FP-0115 | trailers | In a commit an older release wrote, a non-human `aiwf-actor:` requires `aiwf-principal:`, itself a `human/...` role. No verb writes either. | Codified in provenance-model.md. Non-human acts must be attributable. | load-bearing | error |
 | R-FP-0116 | trailers | When `aiwf-actor:` is `human/...`, `aiwf-principal:` must be absent. | Codified in provenance-model.md. A direct human act has no second-actor split. | load-bearing | error |
 | R-FP-0117 | trailers | `aiwf-on-behalf-of:` and `aiwf-authorized-by:` are required-together: both present or both absent. | Codified in provenance-model.md. Either both signal scope membership, or neither does. | load-bearing | error |
 | R-FP-0118 | trailers | `aiwf-force:` requires `aiwf-actor: human/...`. The kernel refuses `--force` from non-human actors. | Codified in provenance-model.md §"The `--force` rule." Sovereign acts always trace to a named human. | load-bearing | error |
@@ -336,9 +336,9 @@ These rules pin the principal × agent × scope provenance commitments. Codified
 | R-FP-0127 | scope FSM | `paused → active` is legal via `aiwf authorize <id> --resume "<reason>"`. | Codified in provenance-model.md. | load-bearing | error |
 | R-FP-0128 | scope FSM | `active → ended` and `paused → ended` take either of two routes, both recorded by `aiwf-scope-ends: <auth-sha>`: automatic, when a promote or cancel takes the scope-entity to a terminal status, covering every non-ended scope on it; or deliberate, via `aiwf authorize <id> --end`. | Codified in provenance-model.md §"The `aiwf authorize` verb" and ADR-0047. | load-bearing | error |
 | R-FP-0129 | scope FSM | `ended` is terminal. Un-canceling the scope-entity does not resurrect the ended scope; the human issues a new authorization. | Codified in provenance-model.md ("Q3.5: strict end-on-terminal"). | load-bearing | error |
-| R-FP-0130 | scope FSM | A non-human actor's verb succeeds only if at least one active scope's reachability check passes (the verb's target entity reaches the scope-entity via the reference graph). | Codified in provenance-model.md §"Scope check." Without this, the gating function is trivially true and the scope concept is decorative. | load-bearing | error |
-| R-FP-0131 | scope FSM | Human actors with no `--principal` flag bypass the scope check. Humans need no authorization to act. | Codified in provenance-model.md. Scopes constrain agents-acting-for-humans; humans are sovereign by themselves. | load-bearing | error |
-| R-FP-0132 | scope FSM | When multiple active scopes match the same verb, the kernel picks the most-recently-opened scope deterministically. | Codified in provenance-model.md §"Multiple parallel scopes." Determinism is necessary for the recorded `aiwf-authorized-by:` to be reproducible. | load-bearing | error |
+| R-FP-0130 | scope FSM | In a commit an older release wrote, a non-human actor's act on an entity needs an active scope whose scope-entity the verb's target entity reaches via the reference graph. No verb gates on a scope. | Codified in provenance-model.md §"Scope check." | load-bearing | error |
+| R-FP-0131 | scope FSM | A human actor needs no scope to act. | Codified in provenance-model.md. Scopes constrained agents-acting-for-humans; humans are sovereign by themselves. | load-bearing | error |
+| R-FP-0132 | scope FSM | In a commit an older release wrote, `aiwf-authorized-by:` names the most-recently-opened of the active scopes that allowed the act. | Codified in provenance-model.md §"Multiple parallel scopes." Determinism made the recorded `aiwf-authorized-by:` reproducible. | load-bearing | error |
 
 ### 6d. Authorize verb
 
