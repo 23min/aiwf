@@ -22,7 +22,7 @@ import (
 // Flags:
 //
 //	--root           consumer repo root
-//	--actor          override the manifest's `actor` (and aiwf.yaml)
+//	--actor          override the manifest's `actor`
 //	--on-collision   fail (default) | skip | update
 //	--dry-run        validate the projection and print what would happen, no writes
 func NewCmd(correlationID string) *cobra.Command {
@@ -50,7 +50,7 @@ func NewCmd(correlationID string) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
-	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer (overrides manifest and aiwf.yaml)")
+	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer (overrides the manifest's actor; derived from git config if neither is set)")
 	cmd.Flags().StringVar(&principal, "principal", "", "the human/<id> the actor is acting on behalf of (required when --actor is non-human; import checks only that the principal is set coherently, not an authorization scope)")
 	cmd.Flags().StringVar(&onCollision, "on-collision", verb.OnCollisionFail, "behavior when an explicit id already exists: fail|skip|update")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "validate the projection and print the would-be plan without writing")
@@ -84,24 +84,21 @@ func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, 
 		return code
 	}
 
-	// Actor resolution: --actor wins, then manifest.actor, then
-	// aiwf.yaml derivation via cliutil.ResolveActor.
-	actorStr := actor
-	if actorStr != "" {
-		if aErr := cliutil.CheckHumanActor("--actor", actorStr); aErr != nil {
-			code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
-			return code
-		}
-	} else {
-		actorStr = m.Actor
-	}
+	// Actor resolution: --actor wins, then the manifest's actor:, then the git
+	// identity.
+	source, actorStr := "--actor", actor
 	if actorStr == "" {
-		resolved, aErr := cliutil.ResolveActor("", rootDir)
-		if aErr != nil {
-			code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
-			return code
-		}
-		actorStr = resolved
+		source, actorStr = "manifest actor", m.Actor
+	}
+	var aErr error
+	if actorStr == "" {
+		actorStr, aErr = cliutil.ResolveActor("", rootDir)
+	} else {
+		aErr = cliutil.CheckHumanActor(source, actorStr)
+	}
+	if aErr != nil {
+		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
+		return code
 	}
 
 	finish := cliutil.BeginVerbDiag(rootDir, "import", "", actorStr, out.CorrelationID)

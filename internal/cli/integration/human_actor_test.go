@@ -17,6 +17,7 @@ import (
 	"github.com/23min/aiwf/internal/cli"
 	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
+	"github.com/23min/aiwf/internal/gitops"
 )
 
 // actorCommandArgs gives, for each command that takes --actor, arguments its
@@ -155,4 +156,63 @@ func fileDigests(t *testing.T, root string) map[string]string {
 		t.Fatalf("reading %s: %v", root, err)
 	}
 	return digests
+}
+
+// TestImport_RecordsOnlyAHumanActor: the actor import would record is --actor,
+// else the manifest's actor:, else the git identity. One that is not human/<id>
+// is refused at exit 2 with nothing written, on a dry run as on a real one; a
+// manifest actor that --actor overrides is not judged.
+//
+// Serial: captures the process's stdout and stderr.
+func TestImport_RecordsOnlyAHumanActor(t *testing.T) {
+	const entities = "entities:\n  - kind: epic\n    id: auto\n    frontmatter: {title: An epic, status: proposed}\n"
+	for _, tc := range []struct {
+		name, manifestActor string
+		flags               []string
+		refused             string // the actor the refusal names; empty when import succeeds
+		recorded            string
+	}{
+		{name: "manifest agent", manifestActor: "ai/claude", refused: "ai/claude"},
+		{name: "manifest human role with no identifier", manifestActor: "human/", refused: "human/"},
+		{name: "manifest agent, dry run", manifestActor: "ai/claude", flags: []string{"--dry-run"}, refused: "ai/claude"},
+		{name: "human flag over manifest agent", manifestActor: "ai/claude", flags: []string{"--actor", "human/sam"}, recorded: "human/sam"},
+		{name: "manifest human", manifestActor: "human/kim", recorded: "human/kim"},
+		{name: "neither", recorded: "human/git-user"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := setupCLITestRepo(t)
+			mustRun(t, "init", "--root", root, "--skip-hook", "--no-prompt")
+			if err := osExec(t, root, "git", "config", "user.email", "git-user@example.com"); err != nil {
+				t.Fatal(err)
+			}
+			body := "version: 1\n"
+			if tc.manifestActor != "" {
+				body += "actor: " + tc.manifestActor + "\n"
+			}
+			argv := slices.Concat([]string{"import", writeManifest(t, root, body+entities), "--root", root}, tc.flags)
+			before := fileDigests(t, root)
+			rc, stdout, stderr := testutil.CaptureRun(t, func() int { return cli.Execute(argv) })
+
+			if tc.refused == "" {
+				if rc != cliutil.ExitOK {
+					t.Fatalf("aiwf %v: rc = %d, want %d\n%s%s", argv, rc, cliutil.ExitOK, stdout, stderr)
+				}
+				trailers, err := gitops.HeadTrailers(t.Context(), root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				hasTrailer(t, trailers, gitops.TrailerActor, tc.recorded)
+				return
+			}
+			if rc != cliutil.ExitUsage {
+				t.Errorf("aiwf %v: rc = %d, want %d", argv, rc, cliutil.ExitUsage)
+			}
+			if want := "manifest actor " + strconv.Quote(tc.refused) + " must match human/"; !strings.Contains(stderr, want) {
+				t.Errorf("aiwf %v: stderr does not say %q:\n%s", argv, want, stderr)
+			}
+			if diff := cmp.Diff(before, fileDigests(t, root)); diff != "" {
+				t.Errorf("aiwf %v wrote to the repository (-before +after):\n%s", argv, diff)
+			}
+		})
+	}
 }
