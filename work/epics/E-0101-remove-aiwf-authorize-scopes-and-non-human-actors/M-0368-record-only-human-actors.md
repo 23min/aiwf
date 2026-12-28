@@ -24,7 +24,7 @@ acs:
     - id: AC-5
       title: The legal-workflow spec has no sovereign-act actor rule
       status: open
-      tdd_phase: red
+      tdd_phase: green
     - id: AC-6
       title: No shipped skill, help text or design doc offers --principal
       status: open
