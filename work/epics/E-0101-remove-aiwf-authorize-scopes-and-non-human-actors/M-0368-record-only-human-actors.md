@@ -11,7 +11,7 @@ acs:
       tdd_phase: done
     - id: AC-2
       title: aiwf import refuses a non-human actor from its flag or its manifest
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-3
       title: No verb accepts --principal
