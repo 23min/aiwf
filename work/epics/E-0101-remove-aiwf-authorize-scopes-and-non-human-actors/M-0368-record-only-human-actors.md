@@ -12,7 +12,7 @@ acs:
     - id: AC-2
       title: aiwf import refuses a non-human actor from its flag or its manifest
       status: open
-      tdd_phase: red
+      tdd_phase: green
     - id: AC-3
       title: No verb accepts --principal
       status: open
