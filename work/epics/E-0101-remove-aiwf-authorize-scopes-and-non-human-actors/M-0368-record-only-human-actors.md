@@ -20,6 +20,7 @@ acs:
     - id: AC-4
       title: No verb writes the principal, on-behalf-of or authorized-by trailers
       status: open
+      tdd_phase: red
     - id: AC-5
       title: The legal-workflow spec has no sovereign-act actor rule
       status: open
