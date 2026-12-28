@@ -3,11 +3,14 @@ package integration
 import (
 	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/23min/aiwf/internal/cli"
+	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
 )
 
@@ -113,9 +116,7 @@ func TestClosureNotice_AbsentFromJSONOutput(t *testing.T) {
 }
 
 // TestClosureNotice_SilentOnNonTerminalPromote pins the guard that
-// scopes the notice to closures. Without it every verb routed through
-// the shared finish path — add, rename, retitle, move, reallocate,
-// edit-body and the rest — would print it.
+// scopes the notice to closures. Without it every promote would print it.
 func TestClosureNotice_SilentOnNonTerminalPromote(t *testing.T) {
 	// Serial by design — see the sibling test.
 	root := seedCiterFixture(t)
@@ -139,5 +140,57 @@ func TestClosureNotice_SilentOnNonTerminalPromote(t *testing.T) {
 	}
 	if row := citerRow.FindString(stdout); row != "" {
 		t.Errorf("a non-terminal promote printed a citer row: %q\nstdout:\n%s", row, stdout)
+	}
+}
+
+// TestClosureNotice_SilentWhenTheCommitIsRefused: a terminal promote whose
+// commit is refused leaves the entity open, so nothing says it is terminal. The
+// refusal has to come from the commit step, after the verb has planned the
+// closure; a merge in progress is refused there and nowhere earlier.
+func TestClosureNotice_SilentWhenTheCommitIsRefused(t *testing.T) {
+	// Serial by design — see the sibling test.
+	root := seedCiterFixture(t)
+	head := headSHA(t, root)
+	if err := os.WriteFile(filepath.Join(root, ".git", "MERGE_HEAD"), []byte(head+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rc, stdout, stderr := testutil.CaptureRun(t, func() int {
+		return cli.Execute([]string{
+			"promote", "G-0001", "addressed", "--by-commit", head,
+			"--actor", "human/test", "--root", root,
+		})
+	})
+	if rc == cliutil.ExitOK || !strings.Contains(stderr, "merge") {
+		t.Fatalf("promote exited %d, want a refusal over the merge in progress\n%s%s", rc, stdout, stderr)
+	}
+	if row := citerRow.FindString(stdout); row != "" {
+		t.Errorf("a refused closure printed a citer row: %q\nstdout:\n%s", row, stdout)
+	}
+}
+
+// TestClosureNotice_SilentWhenACriterionIsCancelled: the notice is about an
+// entity closing. Cancelling one acceptance criterion closes no entity, so it
+// prints nothing even when a live record cites that criterion.
+func TestClosureNotice_SilentWhenACriterionIsCancelled(t *testing.T) {
+	// Serial by design — see the sibling test.
+	root := setupCLITestRepo(t)
+	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
+	mustRun(t, "add", "epic", "--title", "An epic", "--actor", "human/test", "--root", root,
+		"--body", "## Goal\n\nA goal.\n\n## Scope\n\nA scope.\n\n## Out of scope\n\nThe rest.\n")
+	mustRun(t, "add", "milestone", "--epic", "E-0001", "--tdd", "none", "--title", "A milestone",
+		"--actor", "human/test", "--root", root)
+	mustRun(t, "add", "ac", "M-0001", "--title", "A criterion", "--actor", "human/test", "--root", root)
+	mustRun(t, "add", "gap", "--title", "Cites the criterion", "--actor", "human/test", "--root", root,
+		"--body", "## What's missing\n\nWaits on M-0001/AC-1.\n\n## Why it matters\n\nIt would go stale.\n")
+
+	rc, stdout, stderr := testutil.CaptureRun(t, func() int {
+		return cli.Execute([]string{"cancel", "M-0001/AC-1", "--actor", "human/test", "--root", root})
+	})
+	if rc != cliutil.ExitOK {
+		t.Fatalf("cancel exited %d, want 0\n%s%s", rc, stdout, stderr)
+	}
+	if row := citerRow.FindString(stdout); row != "" {
+		t.Errorf("cancelling a criterion printed a citer row: %q\nstdout:\n%s", row, stdout)
 	}
 }

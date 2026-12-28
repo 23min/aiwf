@@ -195,11 +195,7 @@ func TestCorrelationID_PresentOnUnloggedMutatingVerb(t *testing.T) {
 // remaining mechanically-edited mutating verbs beyond cancel/move/
 // promote: every one of these gained an identical `out.CorrelationID
 // = correlationID` line in its own NewCmd, added by the same
-// mechanical pass. rename and add exercise the DecorateAndFinish-
-// mediated path (same shape as promote); authorize exercises
-// FinishVerb directly (DecorateAndFinish only wraps FinishVerb when a
-// plan exists to gate, so this is a structurally distinct entry
-// point worth checking on its own).
+// mechanical pass.
 func TestCorrelationID_PresentAcrossMutatingVerbs(t *testing.T) {
 	envelopeCorrelationID := func(t *testing.T, args ...string) string {
 		t.Helper()

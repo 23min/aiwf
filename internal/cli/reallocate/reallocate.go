@@ -65,11 +65,6 @@ func Run(target, actor, root string, out cliutil.OutputFormat) (code int) {
 		return cliutil.ExitInternal
 	}
 	result, err := verb.Reallocate(ctx, tr, target, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: target,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf reallocate", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf reallocate", result, err, out)
 	return code
 }

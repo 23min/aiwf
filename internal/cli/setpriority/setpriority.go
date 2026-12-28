@@ -132,14 +132,6 @@ func Run(args []string, actor, root string, clearTag bool, out cliutil.OutputFor
 	}
 
 	result, vErr := verb.SetPriority(ctx, tr, id, level, clearTag, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		// Non-empty TargetID mirrors set-area's authorized-AI-eligible
-		// posture: a scoped ai/<id> agent whose scope reaches this
-		// entity may run set-priority.
-		TargetID: entity.Canonicalize(id),
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf set-priority", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf set-priority", result, vErr, out)
 	return code
 }

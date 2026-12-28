@@ -66,11 +66,6 @@ func Run(id, newSlug, actor, root string, out cliutil.OutputFormat) (code int) {
 		return cliutil.ExitInternal
 	}
 	result, err := verb.Rename(ctx, tr, id, newSlug, actorStr, cliutil.ConfiguredTitleMaxLength(rootDir))
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf rename", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf rename", result, err, out)
 	return code
 }

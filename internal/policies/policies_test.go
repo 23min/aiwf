@@ -148,14 +148,9 @@ func TestPolicy_RoleIDRegexCentralized(t *testing.T) {
 	runPolicy(t, PolicyRoleIDRegexCentralized)
 }
 
-func TestPolicy_PrincipalWriteSitesGuardHuman(t *testing.T) {
+func TestPolicy_NoDelegationTrailerWrites(t *testing.T) {
 	t.Parallel()
-	runPolicy(t, PolicyPrincipalWriteSitesGuardHuman)
-}
-
-func TestPolicy_AuthorizedByWriteSitesUseAllow(t *testing.T) {
-	t.Parallel()
-	runPolicy(t, PolicyAuthorizedByWriteSitesUseAllow)
+	runPolicy(t, PolicyNoDelegationTrailerWrites)
 }
 
 func TestPolicy_ApplyCallersAcquireLock(t *testing.T) {

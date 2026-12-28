@@ -93,11 +93,6 @@ func Run(id, newTitle, actor, root, reason string, out cliutil.OutputFormat) (co
 		return cliutil.ExitInternal
 	}
 	result, vErr := verb.Retitle(ctx, tr, id, newTitle, actorStr, reason, cliutil.ConfiguredTitleMaxLength(rootDir))
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf retitle", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf retitle", result, vErr, out)
 	return code
 }

@@ -14,7 +14,6 @@ import (
 var closedSetSwitchTypes = map[string]bool{
 	"Kind":          true,
 	"State":         true,
-	"VerbKind":      true,
 	"AuthorizeMode": true,
 	"OpType":        true,
 }

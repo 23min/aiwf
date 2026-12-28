@@ -294,12 +294,7 @@ func Run(k entity.Kind, title, actor, root,
 	}
 
 	result, err := verb.Add(ctx, tr, k, title, actorStr, opts)
-	pctx := cliutil.ProvenanceContext{
-		Actor:        actorStr,
-		VerbKind:     verb.VerbCreate,
-		CreationRefs: addCreationRefs(k, opts),
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf add", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf add", result, err, out)
 	return code
 }
 
@@ -413,31 +408,6 @@ func configuredAreaPaths(rootDir string) map[string][]string {
 		}
 	}
 	return areas
-}
-
-// addCreationRefs returns the new entity's outbound references for
-// the I2.5 allow-rule's VerbCreate reachability check. Each kind
-// names a different set of ref-bearing fields; the helper centralizes
-// the mapping so the cmd dispatcher doesn't duplicate the schema.
-//
-// An epic has no outbound references (root of the tree); an agent
-// authorizing the addition of a fresh epic must be scoped to that
-// epic's id, which doesn't yet exist — meaning agents cannot create
-// top-level epics under any active scope (intentional; new top-level
-// work is a human decision per the design).
-func addCreationRefs(k entity.Kind, opts verb.AddOptions) []string {
-	var refs []string
-	if opts.EpicID != "" {
-		refs = append(refs, opts.EpicID)
-	}
-	if opts.DiscoveredIn != "" {
-		refs = append(refs, opts.DiscoveredIn)
-	}
-	refs = append(refs, opts.RelatesTo...)
-	refs = append(refs, opts.LinkedADRs...)
-	refs = append(refs, opts.DependsOn...)
-	_ = k // reserved for future kind-specific ref derivation
-	return refs
 }
 
 // newACCmd builds `aiwf add ac <milestone-id> --title "..." [--title
@@ -556,13 +526,6 @@ func runAC(parentID string, titles, bodyFiles []string, actor, root string, out 
 		return cliutil.ExitInternal
 	}
 	result, err := verb.AddACBatch(ctx, tr, parentID, titles, bodies, actorStr)
-	// An AC is a sub-element of its parent milestone — its sole
-	// "outbound reference" for scope reachability is the parent id.
-	pctx := cliutil.ProvenanceContext{
-		Actor:        actorStr,
-		VerbKind:     verb.VerbCreate,
-		CreationRefs: []string{parentID},
-	}
-	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf add ac", tr, result, err, pctx, out)
+	code, _ = cliutil.FinishVerb(ctx, rootDir, "aiwf add ac", result, err, out)
 	return code
 }

@@ -91,20 +91,7 @@ func Run(id, epic, actor, root string, out cliutil.OutputFormat) (code int) {
 		cliutil.Errorf("aiwf move: loading tree: %v\n", err)
 		return cliutil.ExitInternal
 	}
-	// Move endpoints for the allow-rule are the source epic (the
-	// milestone's current parent) and the destination epic (--epic).
-	// Both must reach the scope-entity per the strict-move rule.
-	var moveSource string
-	if e := tr.ByID(id); e != nil {
-		moveSource = e.Parent
-	}
 	result, err := verb.Move(ctx, tr, id, epic, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:      actorStr,
-		VerbKind:   verb.VerbMove,
-		TargetID:   epic,
-		MoveSource: moveSource,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf move", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf move", result, err, out)
 	return code
 }

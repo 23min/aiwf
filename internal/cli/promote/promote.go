@@ -169,12 +169,6 @@ func Run(args []string, actor, root, reason,
 		return cliutil.ExitInternal
 	}
 
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
-
 	if phaseMode {
 		metrics, mErr := cliutil.ParseTestsFlag(tests, "aiwf promote")
 		if mErr != nil {
@@ -196,7 +190,7 @@ func Run(args []string, actor, root, reason,
 		} else {
 			result, vErr = verb.PromoteACPhase(ctx, tr, id, phase, actorStr, reason, force, metrics)
 		}
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+		code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf promote", result, vErr, out)
 		return code
 	}
 	if strings.TrimSpace(tests) != "" {
@@ -204,17 +198,18 @@ func Run(args []string, actor, root, reason,
 		return cliutil.ExitUsage
 	}
 	newStatus := args[1]
+	var closing string
 	if !entity.IsCompositeID(id) {
-		if e := tr.ByID(id); e != nil {
-			pctx.IsTerminalPromote = cliutil.IsTerminalPromote(e.Kind, newStatus)
+		if e := tr.ByID(id); e != nil && cliutil.IsTerminalPromote(e.Kind, newStatus) {
+			closing = id
 		}
 	}
 	if auditOnly {
 		result, vErr := verb.PromoteAuditOnly(ctx, tr, id, entity.Status(newStatus), actorStr, reason)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 		return code
 	}
 	result, vErr := verb.Promote(ctx, tr, id, entity.Status(newStatus), actorStr, reason, force, resolverOpts)
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 	return code
 }

@@ -453,18 +453,6 @@ func (t *Tree) ReachesScope(target, scopeEntity string) bool {
 	return false
 }
 
-// ReachesScopeAny reports whether any of `targets` is within the
-// scope-tree rooted at `scopeEntity` (the creation-act variant: a new
-// entity's proposed outbound references are evaluated as a set).
-func (t *Tree) ReachesScopeAny(targets []string, scopeEntity string) bool {
-	for _, target := range targets {
-		if t.ReachesScope(target, scopeEntity) {
-			return true
-		}
-	}
-	return false
-}
-
 // parentChainReaches climbs `from`'s parent chain — canonicalizing each
 // hop — and reports whether it reaches `to`. The visited guard
 // terminates on a malformed parent cycle: the loader tolerates invalid

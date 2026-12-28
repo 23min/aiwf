@@ -108,12 +108,7 @@ func Run(id, actor, root, reason, bodyFile string, out cliutil.OutputFormat) (co
 		return cliutil.ExitInternal
 	}
 
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
 	result, vErr := verb.EditBody(ctx, tr, id, body, actorStr, reason)
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf edit-body", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf edit-body", result, vErr, out)
 	return code
 }

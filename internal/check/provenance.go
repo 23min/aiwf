@@ -59,18 +59,14 @@ const (
 )
 
 // CodeProvenanceAuthorizationOutOfScope is the typed kernel-code
-// descriptor for the out-of-scope refusal: an authorized agent's verb is
-// refused when the target is not reachable from the active scope-entity
-// via D-0006's three edges. It declares [codes.ClassLegality] (D-0011 /
+// descriptor for the out-of-scope finding: a commit made under an authorize
+// scope whose entity does not reach the scope-entity via D-0006's three
+// edges. It declares [codes.ClassLegality] (D-0011 /
 // ADR-0012) — the marker the legality set is enumerated from — because
-// the refusal is a verb-time legality violation named by the global
-// scope-reach spec rule (ADR-0013, E-0037).
+// the global scope-reach spec rule names it (ADR-0013, E-0037).
 //
-// The code is dual-emitted: the verb-time gate ([verb.ScopeOutOfReachError])
-// and this package's check-time audit (below) raise the same code for the
-// same violation at two surfaces. Consumers read the [codes.Code.ID]
-// string; the .ID suffix at use sites is the only change from the prior
-// bare-string-const era.
+// No verb raises it, since none runs as an agent (ADR-0059). Consumers read
+// the [codes.Code.ID] string.
 var CodeProvenanceAuthorizationOutOfScope = codespkg.Code{ID: "provenance-authorization-out-of-scope", Class: codespkg.ClassLegality}
 
 // RunProvenance returns provenance findings for the given commit
@@ -276,12 +272,10 @@ func provenanceAuthorizationFindings(
 	var findings []Finding
 
 	// -no-active-scope: a non-human actor with no on-behalf-of trailer.
-	// Non-human is any actor that is not human/, the line verb.Allow
-	// draws when it refuses an actor with no active scope; a commit with
-	// no aiwf-actor is not an agent's and is left alone. Skipped on
+	// Non-human is any actor that is not human/; a commit with no
+	// aiwf-actor is not an agent's and is left alone. Skipped on
 	// aiwf-verb: authorize commits — those don't operate inside a scope
-	// (the scope is what they open). This surfaces the verb's refusal on
-	// hand-edited history.
+	// (the scope is what they open).
 	if actor != "" && !strings.HasPrefix(actor, "human/") && !hasOnBehalfOf && idx[gitops.TrailerVerb] != "authorize" {
 		findings = append(findings, Finding{
 			Code:     CodeProvenanceNoActiveScope,
@@ -356,9 +350,7 @@ func provenanceAuthorizationFindings(
 	// the scope-entity through D-0006's three-edge scope tree
 	// (parent-forward / composite-id containment / discovered_in-
 	// reverse) — NOT the full reference graph; governance edges do not
-	// cross a scope boundary. Same rule as verb.scopeAllowsAct (one
-	// predicate, two enforcement times). The scope-entity id is
-	// resolved through the rename chain so a reallocated entity keeps
+	// cross a scope boundary. The scope-entity id is resolved through the rename chain so a reallocated entity keeps
 	// its scopes valid.
 	openerIdx := indexCommitTrailersForProvenance(opener.Trailers)
 	scopeEntity := openerIdx[gitops.TrailerEntity]

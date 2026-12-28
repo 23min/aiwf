@@ -126,18 +126,16 @@ func Run(opts Options) (code int) {
 		cliutil.Errorf("aiwf cancel: loading tree: %v\n", err)
 		return cliutil.ExitInternal
 	}
-	pctx := cliutil.ProvenanceContext{
-		Actor:             actorStr,
-		VerbKind:          verb.VerbAct,
-		TargetID:          opts.ID,
-		IsTerminalPromote: !entity.IsCompositeID(opts.ID),
+	closing := opts.ID
+	if entity.IsCompositeID(closing) {
+		closing = ""
 	}
 	if opts.AuditOnly {
 		result, vErr := verb.CancelAuditOnly(ctx, tr, opts.ID, actorStr, opts.Reason)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, pctx, opts.Out)
+		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
 	} else {
 		result, vErr := verb.Cancel(ctx, tr, opts.ID, actorStr, opts.Reason, opts.Force)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, pctx, opts.Out)
+		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
 	}
 	return code
 }

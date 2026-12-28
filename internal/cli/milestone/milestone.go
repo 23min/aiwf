@@ -100,13 +100,8 @@ func runTDD(id, actor, root, reason, policy string, out cliutil.OutputFormat) in
 		return cliutil.ExitInternal
 	}
 
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
 	result, vErr := verb.MilestoneTDD(ctx, tr, id, policy, actorStr, reason)
-	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf milestone tdd", tr, result, vErr, pctx, out)
+	code, _ = cliutil.FinishVerb(ctx, rootDir, "aiwf milestone tdd", result, vErr, out)
 	return code
 }
 
@@ -188,12 +183,7 @@ func runDependsOn(id, actor, root, reason, on string, clearList bool, out cliuti
 	}
 
 	deps := cliutil.SplitCommaList(on)
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		TargetID: id,
-	}
 	result, vErr := verb.MilestoneDependsOn(ctx, tr, id, deps, clearList, actorStr, reason)
-	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf milestone depends-on", tr, result, vErr, pctx, out)
+	code, _ = cliutil.FinishVerb(ctx, rootDir, "aiwf milestone depends-on", result, vErr, out)
 	return code
 }

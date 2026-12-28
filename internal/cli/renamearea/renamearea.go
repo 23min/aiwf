@@ -103,10 +103,6 @@ func Run(oldName, newName, actor, root string, out cliutil.OutputFormat) (code i
 	}
 
 	result, err := verb.RenameArea(ctx, tr, doc, members, oldName, newName, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf rename-area", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf rename-area", result, err, out)
 	return code
 }

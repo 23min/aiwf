@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/23min/aiwf/internal/cli/cliutil"
-	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/verb"
 )
 
@@ -131,14 +130,6 @@ func Run(args []string, actor, root string, clearTag bool, out cliutil.OutputFor
 
 	members, _ := cliutil.ConfiguredAreas(rootDir)
 	result, vErr := verb.SetArea(ctx, tr, members, id, member, clearTag, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:    actorStr,
-		VerbKind: verb.VerbAct,
-		// Non-empty TargetID is what makes set-area authorized-AI-eligible
-		// (the inverse of rename-area's empty-target, human-only posture):
-		// a scoped ai/<id> agent whose scope reaches this entity may run it.
-		TargetID: entity.Canonicalize(id),
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf set-area", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf set-area", result, vErr, out)
 	return code
 }
