@@ -657,14 +657,9 @@ func revListAncestors(ctx context.Context, root, sha string) map[string]bool {
 //	"Subcode forced-untrailered — change matches a sovereign-act shape
 //	 (e.g., epic proposed → active) but lacks the force trailer"
 //
-// The spec body's framing is shorthand; the predicate mirrors M-0095's
-// verb gate (requireHumanActorForSovereignAct), which the kernel's
-// provenance doctrine ratifies via entity/sovereign.go's defining
-// comment: a sovereign-act-shape transition requires "a `human/` actor
-// by default, or `--force --reason \"...\"` from a non-human actor."
-// Either gesture satisfies the discipline; both gates exempt
-// accordingly. AC-3 is the tree-level audit chokepoint behind the
-// verb gate, so the predicates must agree.
+// The spec body's framing is shorthand: a human actor or a force trailer
+// each satisfies the rule. No verb records a non-human actor (ADR-0059),
+// so what the predicate reports is a commit no current verb wrote.
 //
 // Per D-0010 (supersedes D-0009), the predicate SKIPS merge-commit
 // observations. The rationale carries over from AC-2: merges produce

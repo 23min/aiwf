@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -130,4 +131,49 @@ func TestAuthorizeEnd_WritesTheFullAuthSHA(t *testing.T) {
 	if _, after := showScopes(t, root, binDir, "E-0001"); after[0].State != "ended" {
 		t.Errorf("scope replays as %q after an end naming its prefix, want \"ended\"", after[0].State)
 	}
+}
+
+// sovereignScopedRepo builds a repo holding E-0001 and M-0001, with HEAD on
+// the epic's ritual branch and an active scope on E-0001. onMain (if any) runs
+// after the entities exist and before that branch is cut: ADR-0010 expects an
+// epic activation on trunk, and requireExpectedBranchForActivatingTransition
+// refuses it anywhere else, so a caller wanting an active epic promotes there.
+func sovereignScopedRepo(t *testing.T, onMain [][]string) (root, binDir string) {
+	t.Helper()
+	bin := testutil.AiwfBinary(t)
+	binDir = filepath.Dir(bin)
+	root = t.TempDir()
+	if out, err := testutil.RunGit(root, "init", "-q", "-b", "main"); err != nil {
+		t.Fatalf("git init: %v\n%s", err, out)
+	}
+	for _, args := range [][]string{
+		{"config", "user.email", "peter@example.com"},
+		{"config", "user.name", "Peter Test"},
+	} {
+		if out, err := testutil.RunGit(root, args...); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	for _, args := range [][]string{
+		{"init"},
+		{"add", "epic", "--title", "Platform"},
+		{"add", "milestone", "--epic", "E-0001", "--title", "First milestone", "--tdd", "required"},
+	} {
+		if out, err := testutil.RunBin(t, root, binDir, nil, args...); err != nil {
+			t.Fatalf("aiwf %v: %v\n%s", args, err, out)
+		}
+	}
+	for _, args := range onMain {
+		if out, err := testutil.RunBin(t, root, binDir, nil, args...); err != nil {
+			t.Fatalf("on-main setup aiwf %v: %v\n%s", args, err, out)
+		}
+	}
+	if out, err := testutil.RunGit(root, "checkout", "-q", "-b", "epic/E-0001-platform"); err != nil {
+		t.Fatalf("git checkout -b: %v\n%s", err, out)
+	}
+	if out, err := testutil.RunBin(t, root, binDir, nil,
+		"authorize", "E-0001", "--to", "ai/claude", "--reason", "implement E-0001"); err != nil {
+		t.Fatalf("aiwf authorize: %v\n%s", err, out)
+	}
+	return root, binDir
 }

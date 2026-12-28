@@ -87,7 +87,12 @@ func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, 
 	// Actor resolution: --actor wins, then manifest.actor, then
 	// aiwf.yaml derivation via cliutil.ResolveActor.
 	actorStr := actor
-	if actorStr == "" {
+	if actorStr != "" {
+		if aErr := cliutil.CheckHumanActor("--actor", actorStr); aErr != nil {
+			code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
+			return code
+		}
+	} else {
 		actorStr = m.Actor
 	}
 	if actorStr == "" {

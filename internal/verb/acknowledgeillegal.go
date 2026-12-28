@@ -41,8 +41,6 @@ import (
 // Constraints (M-0136/AC-1, extended by G-0231 item 3):
 //   - reason must be non-empty after trim (sovereign acts require a
 //     written rationale).
-//   - actor must be `human/...` (sovereign acts trace to a named
-//     human; no LLM / bot ack).
 //   - sha must match the 7-40-hex SHA pattern (the trailer's value
 //     constraint, enforced via gitops.ValidateTrailer).
 //   - forEntity is OPTIONAL. When empty, the ack is per-SHA blanket
@@ -71,9 +69,6 @@ import (
 func AcknowledgeIllegal(ctx context.Context, root, sha, forEntity, actor, reason string) (*Result, error) {
 	if strings.TrimSpace(reason) == "" {
 		return nil, fmt.Errorf("aiwf acknowledge illegal: --reason is required (non-empty after trim)")
-	}
-	if !strings.HasPrefix(actor, "human/") {
-		return nil, fmt.Errorf("aiwf acknowledge illegal: --actor must be human/<name> (got %q; sovereign acts trace to a named human)", actor)
 	}
 	cleanedReason := strings.TrimSpace(reason)
 	cleanedEntity := strings.TrimSpace(forEntity)

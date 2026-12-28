@@ -103,6 +103,12 @@ func Run(root, actor string, dryRun, skipHook, statusline bool, scope string, wi
 		cliutil.Errorf("aiwf init: %v\n", err)
 		return cliutil.ExitUsage
 	}
+	if actor != "" {
+		if actorErr := cliutil.CheckHumanActor("--actor", actor); actorErr != nil {
+			cliutil.Errorf("aiwf init: %v\n", actorErr)
+			return cliutil.ExitUsage
+		}
+	}
 
 	if !dryRun {
 		release, rc := cliutil.AcquireRepoLock(rootDir, "aiwf init", cliutil.OutputFormat{})

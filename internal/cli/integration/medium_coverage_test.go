@@ -94,12 +94,13 @@ func TestShow_CompositeIdWithScopes(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
 		t.Fatalf("authorize: %v\n%s", err, out)
 	}
+	authSHA := mustHeadSHA(t, root)
 	// Agent acts on the AC inside the scope (status transition).
 	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001/AC-1", "met",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
+		"promote", "M-0001/AC-1", "met"); err != nil {
 		t.Fatalf("promote AC: %v\n%s", err, out)
 	}
+	amendAsAgent(t, root, authSHA)
 
 	out, err := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "M-0001/AC-1")
 	if err != nil {

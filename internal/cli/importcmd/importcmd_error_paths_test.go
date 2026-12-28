@@ -99,18 +99,6 @@ func TestRun_LoadTreeWithTrunkFailure(t *testing.T) {
 	}
 }
 
-// TestRun_PrincipalRequiredForNonHumanActor covers the provenance-
-// coherence guard: a non-human --actor requires --principal.
-func TestRun_PrincipalRequiredForNonHumanActor(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	manifest := writeManifest(t, root, singleEntityManifest)
-	rc := importcmd.Run(manifest, root, "ai/claude", "", "", true, cliutil.OutputFormat{})
-	if rc != cliutil.ExitUsage {
-		t.Errorf("rc = %d, want ExitUsage", rc)
-	}
-}
-
 // TestRun_PrincipalForbiddenForHumanActor covers the inverse guard: a
 // human --actor forbids --principal (humans act directly).
 func TestRun_PrincipalForbiddenForHumanActor(t *testing.T) {

@@ -172,6 +172,12 @@ func SortedTrailers(trailers []Trailer) []Trailer {
 // whitespace, neither side empty, slash-free either side.
 var roleIDPattern = regexp.MustCompile(`^[^\s/]+/[^\s/]+$`)
 
+// IsHumanActor reports whether actor is human/<id>, the only actor a verb
+// records (ADR-0059).
+func IsHumanActor(actor string) bool {
+	return roleIDPattern.MatchString(actor) && strings.HasPrefix(actor, "human/")
+}
+
 // shaPattern matches a 7–40 hex string — the shape `git rev-parse`
 // produces and what aiwf-authorized-by / aiwf-scope-ends reference.
 var shaPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)

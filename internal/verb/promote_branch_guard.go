@@ -25,9 +25,7 @@ import (
 // silently landing on the wrong branch.
 //
 // Caller has already verified !force; this helper does not re-check
-// that. --force is the explicit override (already human-only via the
-// existing provenance coherence rule), matching
-// requireHumanActorForSovereignAct's own contract — no new flag.
+// that. --force is the explicit override.
 //
 // Silent (no error) for any (kind, newStatus) outside the two
 // activating transitions, and when the expected branch can't be

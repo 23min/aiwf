@@ -530,18 +530,36 @@ func TestInit_OverwritesOwnHook(t *testing.T) {
 	}
 }
 
-// TestInit_RejectsBadActorOverride catches malformed --actor values
-// before any disk writes (aiwf.yaml shouldn't be created when it
-// would be invalid).
-func TestInit_RejectsBadActorOverride(t *testing.T) {
-	t.Parallel()
-	root := freshGitRepo(t)
-	_, err := Init(context.Background(), root, Options{ActorOverride: "no slashes here"})
-	if err == nil {
-		t.Fatal("expected error from malformed --actor")
-	}
-	if _, sErr := os.Stat(filepath.Join(root, config.FileName)); !os.IsNotExist(sErr) {
-		t.Errorf("aiwf.yaml should not exist after a rejected actor; stat err=%v", sErr)
+// TestInit_RefusesIdentityThatYieldsNoHumanActor: with no --actor, a git
+// identity init cannot turn into human/<id> is refused before anything is
+// written, and the refusal names the flag that supplies one.
+//
+// Serial: isolates the machine's global git identity.
+func TestInit_RefusesIdentityThatYieldsNoHumanActor(t *testing.T) {
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	for _, tc := range []struct{ name, email string }{
+		{"no email", ""},
+		{"no local part", "@example.com"},
+		{"whitespace in the local part", "peter sam@example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := freshGitRepo(t)
+			args := []string{"-C", root, "config", "user.email", tc.email}
+			if tc.email == "" {
+				args = []string{"-C", root, "config", "--unset", "user.email"}
+			}
+			if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+				t.Fatalf("git %v: %v\n%s", args, err, out)
+			}
+			_, err := Init(context.Background(), root, Options{})
+			if err == nil || !strings.Contains(err.Error(), "pass --actor") {
+				t.Errorf("Init error = %v, want one that says to pass --actor", err)
+			}
+			if _, sErr := os.Stat(filepath.Join(root, config.FileName)); !os.IsNotExist(sErr) {
+				t.Errorf("aiwf.yaml exists after a refused init; stat err=%v", sErr)
+			}
+		})
 	}
 }
 

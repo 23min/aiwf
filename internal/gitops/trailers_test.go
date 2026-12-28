@@ -10,6 +10,27 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+// TestIsHumanActor: the role is human, exactly one slash separates it from an
+// identifier, and neither side holds whitespace.
+func TestIsHumanActor(t *testing.T) {
+	t.Parallel()
+	for actor, want := range map[string]bool{
+		"human/peter":     true,
+		"ai/claude":       false,
+		"bot/ci":          false,
+		"humanoid/peter":  false,
+		"human/":          false,
+		"human/peter/x":   false,
+		"human/peter sam": false,
+		"nonsense":        false,
+		"":                false,
+	} {
+		if got := IsHumanActor(actor); got != want {
+			t.Errorf("IsHumanActor(%q) = %v, want %v", actor, got, want)
+		}
+	}
+}
+
 func TestValidateTrailer_KnownKeys(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

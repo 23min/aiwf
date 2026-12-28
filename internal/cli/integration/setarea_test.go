@@ -455,48 +455,6 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	}
 }
 
-// TestSetArea_AuthorizedAIWithinScope is the POSITIVE inverse of
-// TestRenameArea_AuthorizedAIRefused: a scoped ai/claude agent whose
-// ACTIVE scope reaches the target entity is ALLOWED to run `set-area`
-// because the verb carries a non-empty TargetID (VerbAct reachability is
-// satisfiable). The retag lands, exits 0, and the entity's area changes.
-//
-// REGRESSION GUARD: if a future change clears the ProvenanceContext
-// TargetID in setarea.go's Run (mirroring rename-area's human-only
-// posture), the scoped AI would no longer reach the scope and would be
-// refused — this test would then go red.
-func TestSetArea_AuthorizedAIWithinScope(t *testing.T) {
-	t.Parallel()
-	testutil.SkipIfShortOrUnsupported(t)
-	root, bin := setupAreaScopeRepo(t)
-
-	stdout, stderr, code := runSplit(t, root, bin,
-		"set-area", "E-0001", "billing",
-		"--actor", "ai/claude", "--principal", "human/peter", "--format=json")
-	if code != 0 {
-		t.Fatalf("authorized-AI set-area exit = %d, want 0 (allowed)\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-	}
-	if stderr != "" {
-		t.Errorf("JSON mode must write nothing to stderr; got:\n%s", stderr)
-	}
-	var env codedEnvelope
-	if jerr := json.Unmarshal([]byte(stdout), &env); jerr != nil {
-		t.Fatalf("stdout is not a single JSON envelope: %v\nstdout:\n%s", jerr, stdout)
-	}
-	if env.Status != "ok" {
-		t.Errorf("status = %q, want \"ok\" (the scoped AI is allowed)", env.Status)
-	}
-	if env.Error != nil {
-		t.Errorf("allowed verb must carry no error object; got %+v", env.Error)
-	}
-
-	// The retag actually landed: E-0001 now reads area: billing.
-	fm := frontmatterOf(epicFile(t, root, "E-0001"))
-	if !strings.Contains(fm, "area: billing") {
-		t.Errorf("E-0001 not retagged to billing by the authorized AI:\n%s", fm)
-	}
-}
-
 // cobraNoFileComp is cobra.ShellCompDirectiveNoFileComp (4), inlined to
 // avoid importing cobra just for the constant in assertions.
 const cobraNoFileComp = 4

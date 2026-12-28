@@ -47,6 +47,7 @@ func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
 		t.Fatalf("authorize: %v\n%s", err, out)
 	}
+	authSHA := mustHeadSHA(t, root)
 	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
 	// milestone; seed one so the promote below exercises the scopes
 	// view, not the AC-completeness guard.
@@ -56,10 +57,10 @@ func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 		t.Fatalf("aiwf add ac M-001: %v\n%s", err, out)
 	}
 	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001", "in_progress",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
+		"promote", "M-0001", "in_progress"); err != nil {
 		t.Fatalf("promote M-001: %v\n%s", err, out)
 	}
+	amendAsAgent(t, root, authSHA)
 
 	// JSON show on E-01: scopes block has one entry, state=active.
 	out, err := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "E-0001")
@@ -138,13 +139,11 @@ func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 	// that guard. The milestone-done-incomplete-acs guard requires the
 	// seeded AC-1 to be disposed first.
 	if pOut, pErr := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001/AC-1", "met",
-		"--actor", "ai/claude", "--principal", "human/peter"); pErr != nil {
+		"promote", "M-0001/AC-1", "met"); pErr != nil {
 		t.Fatalf("promote M-001/AC-1 met: %v\n%s", pErr, pOut)
 	}
 	if pOut, pErr := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001", "done",
-		"--actor", "ai/claude", "--principal", "human/peter"); pErr != nil {
+		"promote", "M-0001", "done"); pErr != nil {
 		t.Fatalf("promote M-001 done: %v\n%s", pErr, pOut)
 	}
 	if pOut, pErr := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "done"); pErr != nil {

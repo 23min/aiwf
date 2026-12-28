@@ -391,44 +391,23 @@ func OpenBoundScope(t *testing.T, env *ScenarioEnv, entityID, boundBranch string
 	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
 }
 
-// AICommit runs `aiwf edit-body <entityID> --body-file -` with
-// `--actor ai/claude --principal human/peter`, replacing the
-// entity's body with bodyText. The resulting commit carries
-// aiwf-actor: ai/claude and aiwf-entity: <entityID>. Returns the
-// commit SHA.
+// AICommit replaces entityID's body with bodyText and records the commit as
+// ai/claude's, acting under the scope opened last: HumanCommit, then
+// amendAsAgent. Returns the commit SHA.
 //
-// Used as the canonical "AI does work on the BOUND branch" shape
-// in scenarios that exercise the rule's silent path. The verb's
-// own provenance check refuses if the caller is off the active
-// scope's bound branch — that refusal IS the M-0103-era verb-time
-// enforcement. For scenarios that simulate an AI escaping the
-// verb path (subagent worktree confusion, raw git from a confused
-// subagent), use SimulateAIEscape instead.
+// This is the shape of agent work done under a scope. SimulateAIEscape is the
+// agent commit that names no scope.
 //
-// The entity must exist (call env.MustRunBin("add", ...) in Setup
-// first) and an active scope must be open authorizing ai/claude
-// on the bound branch HEAD currently points to.
+// The entity must exist and a scope must have been opened on the branch HEAD
+// points to.
 func AICommit(t *testing.T, env *ScenarioEnv, entityID, bodyText string) string {
 	t.Helper()
-	// The verb refuses a body omitting a section the entity's kind requires.
-	// These scenarios drive edit-body to produce a commit with particular
-	// provenance; the body's content is not their subject, so the caller's
-	// text is carried into a body that carries every required heading.
-	body := bodyText
-	if kind, ok := entity.KindFromID(entity.CompositeRoot(entityID)); ok {
-		body = string(entity.BodyWithSectionText(kind, bodyText))
+	opener := strings.TrimSpace(env.MustRunGit("log", "-1", "--format=%H", "--grep", "^aiwf-scope: opened$"))
+	if opener == "" {
+		t.Fatalf("AICommit %s: no opened scope in HEAD's history", entityID)
 	}
-	out, err := testutil.RunBinStdin(t, env.Root, env.BinDir,
-		strings.NewReader(body),
-		"edit-body", entityID,
-		"--body-file", "-",
-		"--actor", "ai/claude",
-		"--principal", "human/peter",
-		"--reason", "AI work commit on scoped entity (M-0159/AC-1 scenario)")
-	if err != nil {
-		t.Fatalf("aiwf edit-body %s: %v\n%s", entityID, err, out)
-	}
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
+	HumanCommit(t, env, entityID, bodyText)
+	return amendAsAgent(t, env.Root, opener)
 }
 
 // SimulateAIEscape constructs a raw git commit on the current
@@ -815,11 +794,10 @@ func CherryPick(t *testing.T, env *ScenarioEnv, sourceSHA, committerEmail, commi
 // sovereign-act-shape transition by a non-human actor without
 // the override trailer.
 //
-// The verb path (aiwf promote) would refuse this shape per the
-// M-0095 verb-time gate ("requireHumanActorForSovereignAct" or
-// --force --reason). Only a raw-git fabrication can reach the
-// rule's predicate end-to-end; this helper produces that
-// fabrication for AC-4's forced-untrailered scenarios.
+// No verb records a non-human actor, so only a raw-git
+// fabrication can reach the rule's predicate end-to-end; this
+// helper produces that fabrication for AC-4's forced-untrailered
+// scenarios.
 //
 // Returns the commit SHA. The entity must already exist at
 // status=proposed (call env.MustRunBin("add", "epic", ...)
