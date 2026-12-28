@@ -28,7 +28,7 @@ acs:
     - id: AC-6
       title: No shipped skill, help text or design doc offers --principal
       status: open
-      tdd_phase: green
+      tdd_phase: done
 ---
 
 ## Goal
