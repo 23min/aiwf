@@ -1,7 +1,7 @@
 ---
 id: E-0101
 title: Remove aiwf authorize, scopes and non-human actors
-status: proposed
+status: active
 ---
 
 ## Goal
