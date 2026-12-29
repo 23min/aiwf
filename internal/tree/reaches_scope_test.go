@@ -91,23 +91,6 @@ func TestReachesScope(t *testing.T) {
 	}
 }
 
-// TestReachesScopeAny is the multi-target creation-act variant: at least
-// one proposed outbound reference must reach the scope-entity.
-func TestReachesScopeAny(t *testing.T) {
-	t.Parallel()
-	tr := scopeFixture(t)
-
-	if !tr.ReachesScopeAny([]string{"M-0001", "X-0099"}, "E-0001") {
-		t.Error("ReachesScopeAny([M-0001 X-0099], E-0001) = false; want true (M-0001 reaches E-0001 via parent)")
-	}
-	if tr.ReachesScopeAny([]string{"M-0002"}, "M-0001") {
-		t.Error("ReachesScopeAny([M-0002], M-0001) = true; want false (depends_on excluded)")
-	}
-	if tr.ReachesScopeAny(nil, "E-0001") {
-		t.Error("ReachesScopeAny(nil, E-0001) = true; want false (no targets)")
-	}
-}
-
 // TestReachesScope_ParentCycleTerminates exercises the parent-climb
 // visited guard: a malformed tree with a parent cycle (the loader
 // tolerates invalid parent kinds per errors-are-findings) must not hang

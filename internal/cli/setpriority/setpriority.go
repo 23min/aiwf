@@ -10,7 +10,6 @@ package setpriority
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -25,11 +24,10 @@ import (
 // it, in one trailered commit.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		clearTag  bool
-		out       *cliutil.OutputFormat
+		actor    string
+		root     string
+		clearTag bool
+		out      *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "set-priority <id> <level>",
@@ -66,11 +64,10 @@ verb: a set reverses with --clear, a reset with the prior level.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args, actor, principal, root, clearTag, *out))
+			return cliutil.WrapExitCode(Run(args, actor, root, clearTag, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().BoolVar(&clearTag, "clear", false, "clear the entity's priority tag (mutually exclusive with <level>)")
 	out = cliutil.AddFormatFlags(cmd)
@@ -92,7 +89,7 @@ verb: a set reverses with --clear, a reset with the prior level.`,
 }
 
 // Run executes `aiwf set-priority`. Returns one of the cliutil.Exit* codes.
-func Run(args []string, actor, principal, root string, clearTag bool, out cliutil.OutputFormat) (code int) {
+func Run(args []string, actor, root string, clearTag bool, out cliutil.OutputFormat) (code int) {
 	id := args[0]
 	level := ""
 	if len(args) == 2 {
@@ -135,15 +132,6 @@ func Run(args []string, actor, principal, root string, clearTag bool, out cliuti
 	}
 
 	result, vErr := verb.SetPriority(ctx, tr, id, level, clearTag, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		// Non-empty TargetID mirrors set-area's authorized-AI-eligible
-		// posture: a scoped ai/<id> agent whose scope reaches this
-		// entity may run set-priority.
-		TargetID: entity.Canonicalize(id),
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf set-priority", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf set-priority", result, vErr, out)
 	return code
 }

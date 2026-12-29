@@ -102,14 +102,7 @@ func TestRunWhoami_NoActorAvailable(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if rc := cli.Execute([]string{"whoami"}); rc != cliutil.ExitFindings {
-		t.Errorf("rc = %d, want %d", rc, cliutil.ExitFindings)
-	}
-}
-
-func TestRunWhoami_InvalidActorFlag(t *testing.T) {
-	t.Parallel()
-	if rc := cli.Execute([]string{"whoami", "--actor", "no-slash"}); rc != cliutil.ExitFindings {
-		t.Errorf("rc = %d, want %d", rc, cliutil.ExitFindings)
+	if rc := cli.Execute([]string{"whoami"}); rc != cliutil.ExitUsage {
+		t.Errorf("rc = %d, want %d", rc, cliutil.ExitUsage)
 	}
 }

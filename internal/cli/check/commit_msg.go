@@ -402,11 +402,10 @@ func checkShippedSurfaceOwner(root string, block []byte, stderr io.Writer) int {
 // checkRefusedCoauthor refuses a commit message whose `Co-Authored-By:` trailer
 // names an address the repo declared it does not record.
 //
-// The kernel records the agent that ran a verb in `aiwf-actor:` and keeps the
-// principal — always human — separate from it. Whether a non-human agent also
-// belongs in git's co-author namespace is a project's call rather than the
-// kernel's, so the addresses come from aiwf.yaml and a repo that names none is
-// untouched. Refusing at composition costs a retype; the CI-tier backstop that
+// The kernel records the human who acted, in `aiwf-actor:`, and no agent.
+// Whether an agent belongs in git's co-author namespace is a project's call
+// rather than the kernel's, so the addresses come from aiwf.yaml and a repo that
+// names none is untouched. Refusing at composition costs a retype; the CI-tier backstop that
 // judges landed commits costs an amend or a rebase.
 func checkRefusedCoauthor(root string, block []byte, stderr io.Writer) int {
 	cfg, err := config.Load(root)

@@ -17,7 +17,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "edit-body <id>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "edit-body <id>")
 	}
-	for _, flag := range []string{"actor", "principal", "root", "reason", "body-file"} {
+	for _, flag := range []string{"actor", "root", "reason", "body-file"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

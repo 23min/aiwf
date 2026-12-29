@@ -115,7 +115,7 @@ the help and doctor text need a check of their own. **Code references**:
 
 ### AC-7 — README and the design docs name the removed surface only as history
 
-A search of `README.md`, `docs/design/` and `CLAUDE.md` for `authorize`, `--principal`
+A search of `README.md`, `docs/design/`, `docs/initiatives/` and `CLAUDE.md` for `authorize`, `--principal`
 and `aiwf-on-behalf-of` finds them only where an old commit's format is described.
 **Edge cases**: `docs/design/provenance-model.md`, which keeps the removed trailers as
 the format of old commits; `docs/design/performance.md`, whose dated measurements stay;
@@ -167,6 +167,7 @@ record exercises today is exercised on the operation records, or is named as dro
 
 - D-0113: `GlobalRules()` goes with its last rule, ADR-0013 is superseded by ADR-0059, and ADR-0059 and D-0077 get their notes.
 - The records that wait for the removal are settled here: ADR-0057 and ADR-0058 are revised to drop the dependencies ADR-0059 names, and E-0074 is narrowed. A gap closes in the milestone that ends the behaviour it describes, named in that milestone's `## Closes` when it starts.
+- `gitops.ValidateTrailer` loses its cases for the trailers no verb writes: principal, on-behalf-of and authorized-by, which M-0368 stopped writing, and the scope and branch ones this milestone stops.
 - The spec deletion (M-0369/AC-11) depends on nothing else here and can be done first or last.
 
 ## Surfaces touched

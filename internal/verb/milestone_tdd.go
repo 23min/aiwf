@@ -17,10 +17,8 @@ import (
 //
 // Gating is uniform-ordinary (D-0048): the verb carries no directional
 // or sovereign carve-out — weakening (`required -> none`) takes the
-// identical path as strengthening. The provenance/allow-rule gating
-// that governs every ordinary mutation applies through the caller's
-// ProvenanceContext; this verb adds no status-edge entry to the
-// sovereign-act tier.
+// identical path as strengthening, and the verb adds no status-edge
+// entry to the sovereign-act tier.
 //
 // Emits one OpWrite with `aiwf-verb: milestone-tdd` trailers, producing
 // the kernel's per-mutation atomicity guarantee. reason is optional

@@ -28,7 +28,6 @@ import (
 type runArgs struct {
 	args         []string
 	actor        string
-	principal    string
 	root         string
 	reason       string
 	phase        string
@@ -42,7 +41,7 @@ type runArgs struct {
 }
 
 func (a runArgs) run() int {
-	return promote.Run(a.args, a.actor, a.principal, a.root, a.reason,
+	return promote.Run(a.args, a.actor, a.root, a.reason,
 		a.phase, a.tests, a.by, a.byCommit, a.supersededBy, a.force, a.auditOnly, a.out)
 }
 

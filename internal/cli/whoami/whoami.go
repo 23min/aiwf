@@ -22,7 +22,7 @@ func NewCmd() *cobra.Command {
 		Example: `  # Show the actor derived from git config user.email
   aiwf whoami
 
-  # Echo back an explicit actor (validates the role/identifier shape)
+  # Echo back an explicit actor (validates the human/<id> shape)
   aiwf whoami --actor human/peter`,
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
@@ -47,7 +47,7 @@ func Run(root, actor string) int {
 	resolved, source, err := cliutil.ResolveActorWithSource(actor, rootDir)
 	if err != nil {
 		cliutil.Errorf("aiwf whoami: %v\n", err)
-		return cliutil.ExitFindings
+		return cliutil.ExitUsage
 	}
 	cliutil.Printf("%s (source: %s)\n", resolved, source)
 	return cliutil.ExitOK

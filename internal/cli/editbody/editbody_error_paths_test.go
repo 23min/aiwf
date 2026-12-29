@@ -24,7 +24,7 @@ func TestRun_BodyFileReadFailure(t *testing.T) {
 	t.Parallel()
 	missing := filepath.Join(t.TempDir(), "does-not-exist.md")
 	var out cliutil.OutputFormat
-	rc := editbody.Run("G-0001", "", "", "", "", missing, out)
+	rc := editbody.Run("G-0001", "", "", "", missing, out)
 	if rc != cliutil.ExitUsage {
 		t.Errorf("rc = %d, want ExitUsage", rc)
 	}
@@ -37,7 +37,7 @@ func TestRun_ResolveActorFailure(t *testing.T) {
 	testutil.BrokenGitIdentity(t)
 	root := t.TempDir()
 	var out cliutil.OutputFormat
-	rc := editbody.Run("G-0001", "", "", root, "", "", out)
+	rc := editbody.Run("G-0001", "", root, "", "", out)
 	if rc != cliutil.ExitUsage {
 		t.Errorf("rc = %d, want ExitUsage", rc)
 	}
@@ -58,7 +58,7 @@ func TestRun_LoadTreeWithTrunkConfigParseFailure(t *testing.T) {
 		t.Fatalf("write aiwf.yaml: %v", err)
 	}
 	var out cliutil.OutputFormat
-	rc := editbody.Run("G-0001", "human/test", "", root, "", "", out)
+	rc := editbody.Run("G-0001", "human/test", root, "", "", out)
 	if rc != cliutil.ExitInternal {
 		t.Errorf("rc = %d, want ExitInternal", rc)
 	}

@@ -206,8 +206,6 @@ which also reveals the engine's shape and its build order.
   capture counts.
 - **ADRs**: long-lived architectural choices visible in history with no
   ADR/`D-NNNN` entity → record them.
-- **Authorize / provenance**: non-human actors committing without an `authorize`
-  scope → open one for cleaner delegation trailers.
 - **Gaps**: TODO/FIXME density in code with no matching gap entities → file gaps
   so they are tracked in the planning tree.
 - **`depends_on`**: milestones that plainly sequence but carry no edges → make the

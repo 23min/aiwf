@@ -33,7 +33,7 @@ import (
 //     no func is bound; explicit opt-out makes that intent visible.
 //   - Free-form text: --reason, --title, --tests carry user prose
 //     or structured tokens with no closed set worth enumerating.
-//   - Identity: --actor / --principal are role/email-shaped strings;
+//   - Identity: --actor is a human/<id> string;
 //     git-config-derived completion is YAGNI for the PoC.
 //   - Reserved: --scope on render is documented as not-yet-implemented.
 //
@@ -78,8 +78,7 @@ func TestPolicy_FlagsHaveCompletion(t *testing.T) {
 		{cmd: "aiwf show", flag: "history"}: "integer event-count cap (0=none, -1=all); no closed set",
 
 		// Identity (could complete from git history, but YAGNI for the PoC).
-		{flag: "actor"}:     "role/identifier; free-form identity string",
-		{flag: "principal"}: "human/<id>; free-form identity string",
+		{flag: "actor"}: "human/<id>; free-form identifier",
 
 		// `aiwf authorize` flags carry free-form prose (--reason, --pause,
 		// --resume) or an agent identifier whose closed set isn't yet

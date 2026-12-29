@@ -96,7 +96,7 @@ Same leading-`---` rejection as the whole-entity flag. AC-specific rules:
 2. Writes the new entity file with proper frontmatter (`id`, `title`, `status` set to the kind's initial status). For ACs, appends to the parent milestone's `acs[]` and scaffolds the body heading.
 3. A new AC is seeded at the pre-cycle empty phase (`tdd_phase` absent) regardless of the parent's tdd policy — `red` means "a failing test exists," which a just-created AC has not written. The live red promote (`aiwf promote <milestone-id>/AC-N --phase red`) records the failing test.
 4. Validates the projected tree before touching disk; if a finding would be introduced, aborts with no changes.
-5. Creates one commit carrying `aiwf-verb: add`, `aiwf-entity: <id>` (composite `M-NNNN/AC-N` for ACs), `aiwf-actor: <actor>` trailers. When the operator is non-human (`ai/<id>`, `bot/<id>`), the kernel additionally requires a `--principal human/<id>` flag and stamps `aiwf-principal:` on the commit. If an active authorization scope (see `aiwf-authorize`) covers the new entity's parent / references, `aiwf-on-behalf-of:` and `aiwf-authorized-by:` are added too.
+5. Creates one commit carrying `aiwf-verb: add`, `aiwf-entity: <id>` (composite `M-NNNN/AC-N` for ACs), `aiwf-actor: <actor>` trailers.
 6. **Refuses a body omitting a required section, for every kind; refuses an empty one for the born-complete kinds.** A supplied body must carry every `## <Section>` its kind requires — a heading that is absent is refused whatever the kind, because the scaffold writes every one, so only an explicit `--body`/`--body-file` can drop it. Emptiness is the narrower rule: `gap`, `decision`, `adr`, and `contract` have no draft phase — they're live and referenceable the instant this commit lands — so `aiwf add` refuses to create one whose load-bearing `## <Section>` content is empty, unless `--force --reason "<text>"` overrides it (see *"Empty-body gate for born-complete kinds"* below). Epic, milestone, and AC bodies keep the placeholder-then-fill workflow: `aiwf check` reports `entity-body-empty` for any of those sections that ships empty (warning by default; error under `aiwf.yaml: tdd.strict: true`). Fill the body before declaring the entity complete — see *"After `aiwf add <kind>`: fill in the body"* below.
 
 ## Empty-body gate for born-complete kinds (`gap`, `decision`, `adr`, `contract`)
@@ -220,17 +220,15 @@ Skip the prose and `aiwf check` reports the omission. Don't ship a half-written 
 
 | Flag | When |
 |---|---|
-| `--actor <role>/<id>` | Override the runtime-derived identity (default: `human/<localpart-of-git-config-user.email>`). Rarely needed by hand. |
-| `--principal human/<id>` | **Required** when `--actor` is non-human (`ai/...`, `bot/...`); **forbidden** when `--actor` is `human/...`. The principal is who is accountable. |
+| `--actor human/<id>` | Override the runtime-derived identity (default: `human/<localpart-of-git-config-user.email>`). Rarely needed by hand. Any other role is refused. |
 
-If the LLM is invoked turn-by-turn by a human (HITL / tool mode), pass `--actor ai/<id> --principal human/<id>`. For autonomous work, the human first runs `aiwf authorize <scope-entity> --to ai/<id>`; then agent verbs work the same way and the kernel matches the scope automatically.
+The actor is the human you work for, also when you run the verb yourself.
 
 ## Don't
 
 - Don't hand-edit frontmatter to "skip allocation" — the id allocator + commit trailer chain is what makes history queryable.
 - Don't pre-create the directory; `aiwf add` does that.
 - Don't pass `--actor` unless the user asked for a specific actor; the default (derived from git config user.email) is correct.
-- Don't omit `--principal` when invoking as a non-human actor — the verb refuses with a `provenance-trailer-incoherent` finding.
 - Don't manually edit the milestone's `acs[]` to "fix" a gap from a cancelled AC — AC ids are position-stable. After cancelling AC-2, the next `aiwf add ac` allocates AC-3, not a recycled AC-2.
 - Don't leave load-bearing body sections empty for any entity kind — the title is a label, not a spec. For `gap`/`decision`/`adr`/`contract` this is refused at creation (see *"Empty-body gate for born-complete kinds"* above); for epic and milestone, a section left present and empty is surfaced by `aiwf check` as `entity-body-empty` (warning by default; error under `aiwf.yaml: tdd.strict: true`), and a heading deleted rather than left empty is refused at the write and at the push. An acceptance criterion has no required section set of its own: its `### AC-N` body left empty is reported as `milestone-draft-incomplete-acs` while the milestone is a draft and as `acs-empty-body` at error severity once it is in progress, and the heading deleted is accepted at the write and reported as `acs-body-coherence`. The body is the spec — write the prose detail before declaring the entity complete. See *"After `aiwf add <kind>`: fill in the body"* above for where each kind's shape is stated.
 

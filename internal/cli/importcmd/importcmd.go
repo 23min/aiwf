@@ -5,7 +5,6 @@ package importcmd
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -22,14 +21,13 @@ import (
 // Flags:
 //
 //	--root           consumer repo root
-//	--actor          override the manifest's `actor` (and aiwf.yaml)
+//	--actor          override the manifest's `actor`
 //	--on-collision   fail (default) | skip | update
 //	--dry-run        validate the projection and print what would happen, no writes
 func NewCmd(correlationID string) *cobra.Command {
 	var (
 		root        string
 		actor       string
-		principal   string
 		onCollision string
 		dryRun      bool
 		out         *cliutil.OutputFormat
@@ -46,12 +44,11 @@ func NewCmd(correlationID string) *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], root, actor, principal, onCollision, dryRun, *out))
+			return cliutil.WrapExitCode(Run(args[0], root, actor, onCollision, dryRun, *out))
 		},
 	}
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
-	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer (overrides manifest and aiwf.yaml)")
-	cmd.Flags().StringVar(&principal, "principal", "", "the human/<id> the actor is acting on behalf of (required when --actor is non-human; import checks only that the principal is set coherently, not an authorization scope)")
+	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer (overrides the manifest's actor; derived from git config if neither is set)")
 	cmd.Flags().StringVar(&onCollision, "on-collision", verb.OnCollisionFail, "behavior when an explicit id already exists: fail|skip|update")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "validate the projection and print the would-be plan without writing")
 	_ = cmd.RegisterFlagCompletionFunc("on-collision", cobra.FixedCompletions(
@@ -64,7 +61,7 @@ func NewCmd(correlationID string) *cobra.Command {
 }
 
 // Run executes `aiwf import`. Returns one of the cliutil.Exit* codes.
-func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, out cliutil.OutputFormat) (code int) {
+func Run(manifestPath, root, actor, onCollision string, dryRun bool, out cliutil.OutputFormat) (code int) {
 	ctx := context.Background()
 
 	// Intentional non-member of the shared ResolveRoot → ResolveActor prelude
@@ -84,19 +81,15 @@ func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, 
 		return code
 	}
 
-	// Actor resolution: --actor wins, then manifest.actor, then
-	// aiwf.yaml derivation via cliutil.ResolveActor.
-	actorStr := actor
-	if actorStr == "" {
-		actorStr = m.Actor
+	// Actor resolution: --actor wins, then the manifest's actor:, then the git
+	// identity.
+	actorStr, aErr := m.Actor, cliutil.CheckHumanActor("manifest actor", m.Actor)
+	if actor != "" || m.Actor == "" {
+		actorStr, aErr = cliutil.ResolveActor(actor, rootDir)
 	}
-	if actorStr == "" {
-		resolved, aErr := cliutil.ResolveActor("", rootDir)
-		if aErr != nil {
-			code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
-			return code
-		}
-		actorStr = resolved
+	if aErr != nil {
+		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)
+		return code
 	}
 
 	finish := cliutil.BeginVerbDiag(rootDir, "import", "", actorStr, out.CorrelationID)
@@ -120,21 +113,6 @@ func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, 
 	tr, _, err := cliutil.LoadTreeWithTrunk(ctx, rootDir)
 	if err != nil {
 		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, cliutil.ErrInternal(fmt.Errorf("loading tree: %w", err)), out)
-		return code
-	}
-
-	// Provenance coherence: when the operator is non-human, a principal
-	// is required (the I2.5 trailer-coherence rule). Per-entity scope
-	// gating (running Allow against each plan's CreationRefs) is
-	// deferred to G22; bulk-import attribution lives there.
-	principalStr := strings.TrimSpace(principal)
-	actorIsNonHuman := actorStr != "" && !strings.HasPrefix(actorStr, "human/")
-	if actorIsNonHuman && principalStr == "" {
-		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, fmt.Errorf("--principal human/<id> is required when --actor is non-human (got actor=%q)", actorStr), out)
-		return code
-	}
-	if !actorIsNonHuman && principalStr != "" {
-		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, fmt.Errorf("--principal is forbidden when --actor is human/ (humans act directly)"), out)
 		return code
 	}
 
@@ -165,21 +143,6 @@ func Run(manifestPath, root, actor, principal, onCollision string, dryRun bool, 
 	// entities" independent of how they're grouped into commits.
 	entityIDs := importedEntityIDs(res.Plans)
 	batchMetadata := map[string]any{"imported_count": len(entityIDs), "entity_ids": entityIDs}
-
-	if !dryRun {
-		// Stamp the principal trailer on every per-entity plan so the
-		// resulting commits satisfy CheckTrailerCoherence (non-human
-		// actor requires a principal). Per-entity scope authorization
-		// (aiwf-on-behalf-of / aiwf-authorized-by) is G22.
-		if actorIsNonHuman {
-			for _, p := range res.Plans {
-				p.Trailers = append(p.Trailers, gitops.Trailer{
-					Key:   gitops.TrailerPrincipal,
-					Value: principalStr,
-				})
-			}
-		}
-	}
 
 	outcome := &cliutil.Outcome{
 		Findings: res.Findings,

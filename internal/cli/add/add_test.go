@@ -17,7 +17,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "add <kind> [...]" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "add <kind> [...]")
 	}
-	for _, flag := range []string{"title", "actor", "principal", "root", "epic", "tdd", "depends-on", "discovered-in", "relates-to", "linked-adr", "validator", "schema", "fixtures", "body-file"} {
+	for _, flag := range []string{"title", "actor", "root", "epic", "tdd", "depends-on", "discovered-in", "relates-to", "linked-adr", "validator", "schema", "fixtures", "body-file"} {
 		if cmd.PersistentFlags().Lookup(flag) == nil && cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag (persistent or local)", flag)
 		}

@@ -1,7 +1,6 @@
 package importcmd_test
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -10,7 +9,6 @@ import (
 	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
 	"github.com/23min/aiwf/internal/cli/importcmd"
-	"github.com/23min/aiwf/internal/gitops"
 )
 
 // seedGitRoot git-inits t.TempDir() so a real `--apply` invocation
@@ -63,7 +61,7 @@ func TestImport_TextApply_BatchedSinglePlan_OneSubjectLine(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, singleEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -82,7 +80,7 @@ func TestImport_TextApply_PerEntityMultiPlan_OneLinePerPlan(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, twoEntityPerEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -101,7 +99,7 @@ func TestImport_JSONApply_AggregateSubjectAndLastPlanSHA(t *testing.T) {
 	root := seedGitRoot(t)
 	manifest := writeManifest(t, root, twoEntityPerEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", false, cliutil.OutputFormat{Format: "json"})
+		rc := importcmd.Run(manifest, root, "human/test", "", false, cliutil.OutputFormat{Format: "json"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -135,36 +133,6 @@ func TestImport_JSONApply_AggregateSubjectAndLastPlanSHA(t *testing.T) {
 	}
 }
 
-// TestImport_NonHumanActorWithPrincipal_StampsTrailer — when a
-// non-human actor supplies a valid --principal, the apply path runs
-// and stamps aiwf-principal on every resulting commit. Mirrors
-// archive/rewidth's same-shape test
-// (TestArchive_NonHumanActorWithPrincipal_StampsTrailer). Uses the
-// per-entity manifest so both of the batch's two commits are checked,
-// not just the last one.
-func TestImport_NonHumanActorWithPrincipal_StampsTrailer(t *testing.T) {
-	root := seedGitRoot(t)
-	manifest := writeManifest(t, root, twoEntityPerEntityManifest)
-	rc := importcmd.Run(manifest, root, "ai/claude", "human/test", "", false, cliutil.OutputFormat{})
-	if rc != cliutil.ExitOK {
-		t.Fatalf("import (non-human + principal) rc = %d, want cliutil.ExitOK", rc)
-	}
-
-	tr, err := gitops.HeadTrailers(context.Background(), root)
-	if err != nil {
-		t.Fatalf("HeadTrailers: %v", err)
-	}
-	hasPrincipal := false
-	for _, e := range tr {
-		if e.Key == gitops.TrailerPrincipal && e.Value == "human/test" {
-			hasPrincipal = true
-		}
-	}
-	if !hasPrincipal {
-		t.Errorf("aiwf-principal trailer missing on non-human-actor commit (provenance model violation):\n  trailers: %+v", tr)
-	}
-}
-
 // TestImport_TextDryRun_ExactPreview pins the dry-run text preview
 // verbatim: the per-plan subject and write-op lines, plus the trailing
 // completion hint.
@@ -172,7 +140,7 @@ func TestImport_TextDryRun_ExactPreview(t *testing.T) {
 	root := t.TempDir()
 	manifest := writeManifest(t, root, singleEntityManifest)
 	out := testutil.CaptureStdout(t, func() {
-		rc := importcmd.Run(manifest, root, "human/test", "", "", true, cliutil.OutputFormat{Format: "text"})
+		rc := importcmd.Run(manifest, root, "human/test", "", true, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}

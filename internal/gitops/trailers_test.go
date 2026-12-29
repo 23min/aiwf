@@ -10,6 +10,32 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+// TestIsHumanActor: the role is human, exactly one slash separates it from an
+// identifier, and neither side holds whitespace or a control character. Unicode
+// whitespace counts: a reader that trims it finds an actor with no identifier.
+// A joiner, which some names are written with, is neither.
+func TestIsHumanActor(t *testing.T) {
+	t.Parallel()
+	for actor, want := range map[string]bool{
+		"human/peter":         true,
+		"human/ali\u200creza": true,
+		"ai/claude":           false,
+		"bot/ci":              false,
+		"humanoid/peter":      false,
+		"human/":              false,
+		"human/peter/x":       false,
+		"human/peter sam":     false,
+		"human/\u00a0":        false,
+		"human/pe\x1fter":     false,
+		"nonsense":            false,
+		"":                    false,
+	} {
+		if got := IsHumanActor(actor); got != want {
+			t.Errorf("IsHumanActor(%q) = %v, want %v", actor, got, want)
+		}
+	}
+}
+
 func TestValidateTrailer_KnownKeys(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

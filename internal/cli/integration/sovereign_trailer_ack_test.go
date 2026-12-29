@@ -10,7 +10,6 @@ import (
 
 	"github.com/23min/aiwf/internal/check"
 	"github.com/23min/aiwf/internal/cli"
-	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/render"
@@ -350,27 +349,6 @@ func commitTrailers(t *testing.T, root, sha string) map[string]string {
 		out[tr.Key] = tr.Value
 	}
 	return out
-}
-
-// TestAcknowledgeIllegal_NonHumanActor_IsRefused pins the human-only
-// half of AC-2's constraint at the CLI seam: the ratification path
-// cannot itself be walked by the actor whose act it would ratify.
-func TestAcknowledgeIllegal_NonHumanActor_IsRefused(t *testing.T) {
-	// Serial by design — see the skip-list note above.
-	root := setupCLITestRepo(t)
-	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
-	target := forcedCommit(t, root, "target", "aiwf-force")
-
-	rc := cli.Execute([]string{
-		"acknowledge", "illegal", target,
-		"--reason", "self-ratification attempt", "--actor", "ai/claude", "--root", root,
-	})
-	if rc == cliutil.ExitOK {
-		t.Fatal("acknowledge illegal accepted a non-human actor; the ratification path is human-only")
-	}
-	if got := checkFindingsWithCode(t, root, check.CodeProvenanceForceNonHuman); len(got) != 1 {
-		t.Errorf("after the refused ack: got %d findings, want 1 — a refused ack must clear nothing: %+v", len(got), got)
-	}
 }
 
 // revListHead returns every commit reachable from HEAD, oldest first.

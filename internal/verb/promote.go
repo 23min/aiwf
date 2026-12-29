@@ -161,16 +161,6 @@ func Promote(ctx context.Context, t *tree.Tree, id string, newStatus entity.Stat
 		if err := validateAddressedByCommit(ctx, t.Root, opts); err != nil {
 			return nil, err
 		}
-		// Sovereign-act-shape transitions are human-only by default
-		// (the closed-set list lives at entity.IsSovereignActShape;
-		// M-0095 is the first entry — epic proposed → active per
-		// G-0063). --force is the explicit override (and itself
-		// enforces human-only via the existing provenance coherence
-		// rule, so non-human + --force already fails at the coherence
-		// chokepoint).
-		if err := requireHumanActorForSovereignAct("promote", e.Kind, e.Status, newStatus, actor); err != nil {
-			return nil, err
-		}
 		// G-0269: an epic proposed → active or milestone → in_progress
 		// promote is a sovereign activating act that must land on
 		// ADR-0010's expected parent branch. A concurrent session

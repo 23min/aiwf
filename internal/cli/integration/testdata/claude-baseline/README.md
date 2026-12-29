@@ -473,3 +473,29 @@ inventories were sorted again.
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwf-check/SKILL.md` | `68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` |
+
+## Human-only actors
+
+M-0368 removes `--principal` and refuses every actor but a human. The skills listed below
+drop the flag, the non-human actor and the claim that a verb checks a scope. The six
+inventories change only their records; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-12-29 without the renderer.
+The start-epic, start-milestone and wf-patch adapters are rendered from fragments: `init
+--no-prompt` with a binary built from `cf2f03b2f` reproduced their frozen records, and the
+source edit applied to those bytes gave the updated ones. For each other artifact, the embedded source at
+`cf2f03b2f`, with any `{{aiwf:templates_dir}}` token replaced by `.claude/templates` and any
+`{{aiwf:host_label}}` token by `Claude Code`, reproduces its frozen record, and the changed
+source, treated alike, gives the updated one. The candidate binary's materialized files
+matched every updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-add/SKILL.md` | `0c8260c422311c32bf0a45956ca92592bd11607c309819226373af30b9d34f81` | `a745818d1d35b97c05f30ab8306a44ec5b01dbbf319efc2a6e185eb33e0840b3` |
+| `aiwf-edit-body/SKILL.md` | `1bc22d4a869d966be826649b1329b3321ffe2931982e56c559142c020feb930b` | `9fcdae72a5de60ee11baf4e68961b5b5c8da9fe2cee5ffdba4759de666081ef2` |
+| `aiwf-promote/SKILL.md` | `2ad3e3a3bab577564134739741d0b6d924a7fc6a9730b70c642d7c3edef350c1` | `38334a1187d8dbeb47e2aa10d7b816b501f33b168a5630f811bbe6fd42dfba23` |
+| `aiwfx-start-epic/SKILL.md` | `1cb7d5c6aa3e93b23aa4069a20bb5a2989755f87eed1ddd7438d091fca8751ec` | `bc621275db18763a0bc2c9cd8e4b1cc1f3f070a12c2f446f30b32a20ea432b72` |
+| `aiwfx-start-milestone/SKILL.md` | `d70711d2376991ba8324f2db06b0a9af2877637a5909f40b52adb022f8ec8848` | `a468660323e607cd303ab68005d686b89d2dc680e8ca605ae3e17d047b9c8d5d` |
+| `aiwfx-wrap-epic/SKILL.md` | `401ea9f2e66bee3f57f197e11dae70018eadd329748d8a7be73da66ceaac202e` | `7f047a4eaf675b558458d4084f8e345696dcc64ce166b08449949125fb96e209` |
+| `aiwfx-wrap-milestone/SKILL.md` | `dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` |
+| `wf-patch/SKILL.md` | `0460911f5b4b9ce7c02464c1d8ded8e4393d1468d570525d328d5835aa5e3e8c` | `6f0bbddb8c23339a4d9eb263c64db75a200d80942d322d7a741eda78562b3276` |

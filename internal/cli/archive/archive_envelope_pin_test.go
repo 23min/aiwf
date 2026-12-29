@@ -59,7 +59,7 @@ func seedOneTerminalGap(t *testing.T) string {
 func TestArchive_TextDryRun_ExactMoveListing(t *testing.T) {
 	root := seedOneTerminalGap(t)
 	out := testutil.CaptureStdout(t, func() {
-		rc := archive.Run("human/test", "", root, "", false, cliutil.OutputFormat{Format: "text"})
+		rc := archive.Run("human/test", root, "", false, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -80,7 +80,7 @@ func TestArchive_TextDryRun_ExactMoveListing(t *testing.T) {
 func TestArchive_TextApply_ExactSubjectLine(t *testing.T) {
 	root := seedOneTerminalGap(t)
 	out := testutil.CaptureStdout(t, func() {
-		rc := archive.Run("human/test", "", root, "", true, cliutil.OutputFormat{Format: "text"})
+		rc := archive.Run("human/test", root, "", true, cliutil.OutputFormat{Format: "text"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}
@@ -99,7 +99,7 @@ func TestArchive_TextApply_ExactSubjectLine(t *testing.T) {
 func TestArchive_JSONApply_CarriesCommitSHA(t *testing.T) {
 	root := seedOneTerminalGap(t)
 	out := testutil.CaptureStdout(t, func() {
-		rc := archive.Run("human/test", "", root, "", true, cliutil.OutputFormat{Format: "json"})
+		rc := archive.Run("human/test", root, "", true, cliutil.OutputFormat{Format: "json"})
 		if rc != cliutil.ExitOK {
 			t.Errorf("rc = %d, want ExitOK", rc)
 		}

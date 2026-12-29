@@ -17,7 +17,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "reallocate <id-or-path>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "reallocate <id-or-path>")
 	}
-	for _, flag := range []string{"actor", "principal", "root"} {
+	for _, flag := range []string{"actor", "root"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

@@ -22,6 +22,7 @@ import (
 // TestProjectGuidance_ReportsOutcome, and
 // TestProjectGuidanceAdoption_RecordsSelectionOnlyWithInstallation isolate
 // personal-guidance environment variables. Other tests own separate repositories.
+// TestInit_RefusesIdentityThatYieldsNoHumanActor isolates the global git identity.
 // TestProjectGuidanceRefresh_RoutesOnlySelectedWiredHosts stays serial: isolates process environment.
 func TestMain(m *testing.M) {
 	os.Setenv("GIT_AUTHOR_NAME", "aiwf-test")

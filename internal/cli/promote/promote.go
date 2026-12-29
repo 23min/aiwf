@@ -28,7 +28,6 @@ import (
 func NewCmd(correlationID string) *cobra.Command {
 	var (
 		actor        string
-		principal    string
 		root         string
 		reason       string
 		phase        string
@@ -59,12 +58,11 @@ omit --tests to converge, or supply metrics with a real phase change.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args, actor, principal, root, reason,
+			return cliutil.WrapExitCode(Run(args, actor, root, reason,
 				phase, tests, by, byCommit, supersededBy, force, auditOnly, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	cmd.Flags().StringVar(&phase, "phase", "", "advance an AC's tdd_phase (composite ids only; mutex with positional new-status)")
@@ -102,7 +100,7 @@ omit --tests to converge, or supply metrics with a real phase change.`,
 }
 
 // Run executes `aiwf promote`. Returns one of the cliutil.Exit* codes.
-func Run(args []string, actor, principal, root, reason,
+func Run(args []string, actor, root, reason,
 	phase, tests, by, byCommit, supersededBy string, force, auditOnly bool, out cliutil.OutputFormat,
 ) (code int) {
 	id := args[0]
@@ -171,13 +169,6 @@ func Run(args []string, actor, principal, root, reason,
 		return cliutil.ExitInternal
 	}
 
-	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
-	}
-
 	if phaseMode {
 		metrics, mErr := cliutil.ParseTestsFlag(tests, "aiwf promote")
 		if mErr != nil {
@@ -199,7 +190,7 @@ func Run(args []string, actor, principal, root, reason,
 		} else {
 			result, vErr = verb.PromoteACPhase(ctx, tr, id, phase, actorStr, reason, force, metrics)
 		}
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+		code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf promote", result, vErr, out)
 		return code
 	}
 	if strings.TrimSpace(tests) != "" {
@@ -207,17 +198,16 @@ func Run(args []string, actor, principal, root, reason,
 		return cliutil.ExitUsage
 	}
 	newStatus := args[1]
-	if !entity.IsCompositeID(id) {
-		if e := tr.ByID(id); e != nil {
-			pctx.IsTerminalPromote = cliutil.IsTerminalPromote(e.Kind, newStatus)
-		}
+	var closing string
+	if e := tr.ByID(id); e != nil && entity.IsTerminal(e.Kind, entity.Status(newStatus)) {
+		closing = id
 	}
 	if auditOnly {
 		result, vErr := verb.PromoteAuditOnly(ctx, tr, id, entity.Status(newStatus), actorStr, reason)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 		return code
 	}
 	result, vErr := verb.Promote(ctx, tr, id, entity.Status(newStatus), actorStr, reason, force, resolverOpts)
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, pctx, out)
+	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 	return code
 }

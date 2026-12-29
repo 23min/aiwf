@@ -979,28 +979,6 @@ func TestStripLegacyAiwfVersion_IgnoresIndentedField(t *testing.T) {
 	}
 }
 
-func TestActorPattern(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		s    string
-		want bool
-	}{
-		{"human/peter", true},
-		{"claude/opus-4.7", true},
-		{"foo/bar/baz", false},
-		{"human:peter", false},
-		{"human / peter", false},
-		{"/peter", false},
-		{"peter/", false},
-		{"", false},
-	}
-	for _, tt := range tests {
-		if got := ActorPattern.MatchString(tt.s); got != tt.want {
-			t.Errorf("%q: got %v, want %v", tt.s, got, tt.want)
-		}
-	}
-}
-
 // M-0088 AC-1 — archive.sweep_threshold schema.
 //
 // The knob is the consumer-controlled drift escalation per ADR-0004

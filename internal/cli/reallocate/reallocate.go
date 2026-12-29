@@ -4,7 +4,6 @@ package reallocate
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -17,10 +16,9 @@ import (
 // Standard resolution path for an `ids-unique` finding from `aiwf check`.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		out       *cliutil.OutputFormat
+		actor string
+		root  string
+		out   *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "reallocate <id-or-path>",
@@ -31,11 +29,10 @@ func NewCmd(correlationID string) *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], actor, principal, root, *out))
+			return cliutil.WrapExitCode(Run(args[0], actor, root, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	out = cliutil.AddFormatFlags(cmd)
 	out.CorrelationID = correlationID
@@ -44,7 +41,7 @@ func NewCmd(correlationID string) *cobra.Command {
 }
 
 // Run executes `aiwf reallocate`. Returns one of the cliutil.Exit* codes.
-func Run(target, actor, principal, root string, out cliutil.OutputFormat) (code int) {
+func Run(target, actor, root string, out cliutil.OutputFormat) (code int) {
 	rootDir, actorStr, code, ok := cliutil.ResolvePrelude("aiwf reallocate", root, actor)
 	if !ok {
 		return code
@@ -68,12 +65,6 @@ func Run(target, actor, principal, root string, out cliutil.OutputFormat) (code 
 		return cliutil.ExitInternal
 	}
 	result, err := verb.Reallocate(ctx, tr, target, actorStr)
-	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  target,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf reallocate", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf reallocate", result, err, out)
 	return code
 }

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -101,6 +102,18 @@ func Run(root, actor string, dryRun, skipHook, statusline bool, scope string, wi
 	rootDir, err := resolveInitRoot(root)
 	if err != nil { //coverage:ignore resolveInitRoot only wraps filepath.Abs (explicit --root) or os.Getwd (no --root) — neither fails in a healthy test harness
 		cliutil.Errorf("aiwf init: %v\n", err)
+		return cliutil.ExitUsage
+	}
+	// initrepo.Init refuses to create aiwf.yaml without an identity. Asking first,
+	// before the lock is taken, keeps that refusal from writing anything.
+	var actorErr error
+	if actor != "" {
+		actorErr = cliutil.CheckHumanActor("--actor", actor)
+	} else if _, statErr := os.Stat(filepath.Join(rootDir, config.FileName)); errors.Is(statErr, fs.ErrNotExist) {
+		_, actorErr = initrepo.DeriveActor("", rootDir)
+	}
+	if actorErr != nil {
+		cliutil.Errorf("aiwf init: %v\n", actorErr)
 		return cliutil.ExitUsage
 	}
 

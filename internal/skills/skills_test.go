@@ -111,18 +111,9 @@ func TestList_I2_5ContentMarkers(t *testing.T) {
 			},
 		},
 		{
-			skill: "aiwf-add",
-			markers: []string{
-				"--principal human/<id>",
-				"`provenance-trailer-incoherent`",
-			},
-		},
-		{
 			skill: "aiwf-promote",
 			markers: []string{
 				"--audit-only",
-				"--principal human/<id>",
-				"`provenance-no-active-scope`",
 				"aiwf-scope-ends",
 			},
 		},

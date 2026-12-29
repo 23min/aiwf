@@ -70,11 +70,6 @@ func TestFiringFixtures_SingleSite(t *testing.T) {
 			files: map[string]string{"internal/cli/foo/foo.go": "package foo\n\nfunc Run() { verb.Apply() }\n"},
 		},
 		{
-			id:     "authorized-by-via-allow",
-			policy: PolicyAuthorizedByWriteSitesUseAllow,
-			files:  map[string]string{"internal/foo/a.go": "package foo\n\nfunc F() { _ = T{Key: gitops.TrailerAuthorizedBy} }\n"},
-		},
-		{
 			id:     "cli-helper-locations",
 			policy: PolicyCLIHelperLocations,
 			files:  map[string]string{"cmd/aiwf/h.go": "package main\n\nfunc resolveRoot() {}\n"},
@@ -148,11 +143,6 @@ func TestFiringFixtures_SingleSite(t *testing.T) {
 			id:     "no-trailer-string-composition",
 			policy: PolicyNoTrailerStringComposition,
 			files:  map[string]string{"internal/foo/tc.go": "package foo\n\nimport \"fmt\"\n\nvar _ = fmt.Sprintf(\"aiwf-verb: %s\", \"x\")\n"},
-		},
-		{
-			id:     "principal-write-sites-guard-human",
-			policy: PolicyPrincipalWriteSitesGuardHuman,
-			files:  map[string]string{"internal/foo/p.go": "package foo\n\nfunc F() { _ = T{Key: gitops.TrailerPrincipal} }\n"},
 		},
 		{
 			id:     "role-id-regex-centralized",

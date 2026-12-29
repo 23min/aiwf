@@ -38,7 +38,7 @@ func TestDependsOnCmd_FlagShape(t *testing.T) {
 	_ = dependsOn
 	for _, c := range cmd.Commands() {
 		if c.Use == "depends-on <milestone-id>" {
-			for _, flag := range []string{"actor", "principal", "root", "reason", "on", "clear"} {
+			for _, flag := range []string{"actor", "root", "reason", "on", "clear"} {
 				if c.Flags().Lookup(flag) == nil {
 					t.Errorf("depends-on missing --%s flag", flag)
 				}
@@ -83,7 +83,7 @@ func tddCmd(t *testing.T) *cobra.Command {
 func TestTDDCmd_FlagShape(t *testing.T) {
 	t.Parallel()
 	cmd := tddCmd(t)
-	for _, flag := range []string{"actor", "principal", "root", "reason", "policy"} {
+	for _, flag := range []string{"actor", "root", "reason", "policy"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("tdd missing --%s flag", flag)
 		}

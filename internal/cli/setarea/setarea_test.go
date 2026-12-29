@@ -22,14 +22,14 @@ func TestRun_ErrorExits(t *testing.T) {
 	t.Parallel()
 	var out cliutil.OutputFormat
 
-	if rc := setarea.Run([]string{"G-0001"}, "human/test", "", t.TempDir(), false, out); rc != cliutil.ExitUsage {
+	if rc := setarea.Run([]string{"G-0001"}, "human/test", t.TempDir(), false, out); rc != cliutil.ExitUsage {
 		t.Errorf("no member + no --clear: rc = %d, want ExitUsage", rc)
 	}
-	if rc := setarea.Run([]string{"G-0001", "app-a"}, "notanactor", "", t.TempDir(), false, out); rc != cliutil.ExitUsage {
+	if rc := setarea.Run([]string{"G-0001", "app-a"}, "notanactor", t.TempDir(), false, out); rc != cliutil.ExitUsage {
 		t.Errorf("malformed actor: rc = %d, want ExitUsage", rc)
 	}
 	bad := filepath.Join(t.TempDir(), "does-not-exist")
-	if rc := setarea.Run([]string{"G-0001", "app-a"}, "human/test", "", bad, false, out); rc == cliutil.ExitOK {
+	if rc := setarea.Run([]string{"G-0001", "app-a"}, "human/test", bad, false, out); rc == cliutil.ExitOK {
 		t.Errorf("non-existent root (lock should fail): rc = %d, want non-OK", rc)
 	}
 }

@@ -29,8 +29,6 @@ import (
 // Constraints (mirroring acknowledge-illegal):
 //   - reason must be non-empty after trim (sovereign acts require a written
 //     rationale);
-//   - actor must be `human/...` (no LLM / bot ack — the cross-cutting judgment
-//     is the human's);
 //   - the id must resolve to a real entity (composite AC ids roll up to their
 //     milestone); a typo is refused rather than recording a no-op ack that
 //     silently suppresses nothing.
@@ -43,9 +41,6 @@ func AcknowledgeMistag(ctx context.Context, t *tree.Tree, id, actor, reason stri
 	_ = ctx
 	if strings.TrimSpace(reason) == "" {
 		return nil, fmt.Errorf("aiwf acknowledge mistag: --reason is required (non-empty after trim)")
-	}
-	if !strings.HasPrefix(actor, "human/") {
-		return nil, fmt.Errorf("aiwf acknowledge mistag: --actor must be human/<name> (got %q; sovereign acts trace to a named human)", actor)
 	}
 	canonID := entity.Canonicalize(entity.CompositeRoot(id))
 	if t.ByID(canonID) == nil {
@@ -60,7 +55,7 @@ func AcknowledgeMistag(ctx context.Context, t *tree.Tree, id, actor, reason stri
 	}
 	for _, tr := range trailers {
 		if err := gitops.ValidateTrailer(tr.Key, tr.Value); err != nil {
-			//coverage:ignore defense-in-depth mirroring acknowledge-illegal: every trailer value here is already validated upstream — canonID by t.ByID, and the actor by cliutil.ResolveActor's actorPattern at the CLI boundary (the verb's own human/ prefix check is necessary but not sufficient) — so this cannot fire via the public API; kept to catch a future malformed-trailer regression.
+			//coverage:ignore defense-in-depth mirroring acknowledge-illegal: every trailer value here is already validated upstream — canonID by t.ByID, and the actor by cliutil.ResolveActor at the CLI boundary — so this cannot fire via the public API; kept to catch a future malformed-trailer regression.
 			return nil, fmt.Errorf("aiwf acknowledge mistag: %w", err)
 		}
 	}

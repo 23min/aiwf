@@ -429,27 +429,6 @@ func TestArchive_NoPositionalIDArg(t *testing.T) {
 	}
 }
 
-// TestArchive_NonHumanActorRequiresPrincipal — a non-human actor
-// without --principal fails fast with exit-usage (mirrors rewidth's
-// shape). Covers the principal-coherence guard.
-func TestArchive_NonHumanActorRequiresPrincipal(t *testing.T) {
-	t.Parallel()
-	root := setupCLITestRepo(t)
-	if rc := cli.Execute([]string{"archive", "--root", root, "--actor", "ai/claude"}); rc != cliutil.ExitUsage {
-		t.Errorf("expected cliutil.ExitUsage for non-human actor without --principal; got %d", rc)
-	}
-}
-
-// TestArchive_HumanActorForbidsPrincipal — a human actor that
-// supplies --principal also fails fast.
-func TestArchive_HumanActorForbidsPrincipal(t *testing.T) {
-	t.Parallel()
-	root := setupCLITestRepo(t)
-	if rc := cli.Execute([]string{"archive", "--root", root, "--actor", "human/test", "--principal", "human/test"}); rc != cliutil.ExitUsage {
-		t.Errorf("expected cliutil.ExitUsage for human actor with --principal; got %d", rc)
-	}
-}
-
 // TestArchive_InvalidKindRejected — the --kind flag's closed-set
 // validation fires before the verb runs. A typo or an unknown kind
 // returns exit-usage with an actionable error message.
@@ -458,38 +437,6 @@ func TestArchive_InvalidKindRejected(t *testing.T) {
 	root := setupCLITestRepo(t)
 	if rc := cli.Execute([]string{"archive", "--kind", "widget", "--root", root, "--actor", "human/test"}); rc != cliutil.ExitUsage {
 		t.Errorf("expected cliutil.ExitUsage for invalid --kind; got %d", rc)
-	}
-}
-
-// TestArchive_NonHumanActorWithPrincipal_StampsTrailer — when a
-// non-human actor supplies a valid --principal, the apply path runs
-// and stamps aiwf-principal on the commit. Mirrors rewidth's same-
-// shape test.
-func TestArchive_NonHumanActorWithPrincipal_StampsTrailer(t *testing.T) {
-	t.Parallel()
-	root := setupCLITestRepo(t)
-	seedArchiveFixture(t, root)
-	commitArchiveFixture(t, root, "seed archive fixture")
-
-	if rc := cli.Execute([]string{
-		"archive", "--apply", "--root", root,
-		"--actor", "ai/claude", "--principal", "human/test",
-	}); rc != cliutil.ExitOK {
-		t.Fatalf("archive --apply (non-human + principal) rc = %d, want cliutil.ExitOK", rc)
-	}
-
-	tr, err := gitops.HeadTrailers(context.Background(), root)
-	if err != nil {
-		t.Fatalf("HeadTrailers: %v", err)
-	}
-	hasPrincipal := false
-	for _, e := range tr {
-		if e.Key == gitops.TrailerPrincipal && e.Value == "human/test" {
-			hasPrincipal = true
-		}
-	}
-	if !hasPrincipal {
-		t.Errorf("aiwf-principal trailer missing on non-human-actor commit (provenance model violation):\n  trailers: %+v", tr)
 	}
 }
 

@@ -237,9 +237,8 @@ func TestRunProvenance_NoActiveScope(t *testing.T) {
 	}
 }
 
-// TestRunProvenance_NoActiveScope_AnyNonHumanActor pins the rule to the
-// verb gate's: verb.Allow refuses every actor that is not human/ when it
-// has no active scope, bot/... included. Roles are an open set, so the
+// TestRunProvenance_NoActiveScope_AnyNonHumanActor: the rule covers every
+// actor that is not human/, bot/... included. Roles are an open set, so the
 // actor here is neither ai/ nor bot/: a rule that lists known roles
 // instead of excluding human/ fails it.
 func TestRunProvenance_NoActiveScope_AnyNonHumanActor(t *testing.T) {
@@ -1513,8 +1512,8 @@ func findingCodes(fs []Finding) []string {
 	return out
 }
 
-// buildProvenanceTree mirrors buildAllowTree from verb/allow_test.go
-// but lives here so the check package can stay self-contained.
+// buildProvenanceTree loads a small tree of entities for the provenance rules
+// to resolve scopes and targets against.
 func buildProvenanceTree(t *testing.T) *tree.Tree {
 	t.Helper()
 	root := t.TempDir()

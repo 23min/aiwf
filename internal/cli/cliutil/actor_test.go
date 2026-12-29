@@ -8,33 +8,6 @@ import (
 	"testing"
 )
 
-func TestActorPattern(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		s    string
-		want bool
-	}{
-		{"human/peter", true},
-		{"claude/opus-4.7", true},
-		{"gpt/4o", true},
-		{"foo/bar/baz", false},   // multiple slashes -> two slashes; \S+/\S+ matches "foo/bar" + "/baz" not whole-string anchor
-		{"human:peter", false},   // no slash
-		{"human / peter", false}, // whitespace
-		{"/peter", false},        // empty role
-		{"peter/", false},        // empty identifier
-		{"", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.s, func(t *testing.T) {
-			t.Parallel()
-			got := actorPattern.MatchString(tt.s)
-			if got != tt.want {
-				t.Errorf("actorPattern.Match(%q) = %v, want %v", tt.s, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestResolveActor_ExplicitValid(t *testing.T) {
 	t.Parallel()
 	got, err := ResolveActor("human/peter", "")
@@ -43,23 +16,6 @@ func TestResolveActor_ExplicitValid(t *testing.T) {
 	}
 	if got != "human/peter" {
 		t.Errorf("got %q", got)
-	}
-}
-
-func TestResolveActor_ExplicitInvalid(t *testing.T) {
-	t.Parallel()
-	for _, bad := range []string{"human:peter", "human / peter", "no-slash", ""} {
-		t.Run(bad, func(t *testing.T) {
-			t.Parallel()
-			_, err := ResolveActor(bad, "")
-			if bad == "" {
-				// Empty falls through to git-config derivation; not an "invalid" path.
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), "must match") {
-				t.Errorf("expected format error for %q, got %v", bad, err)
-			}
-		})
 	}
 }
 
@@ -116,9 +72,7 @@ func TestResolveActor_DerivedFromGitConfig(t *testing.T) {
 }
 
 // TestResolveActor_FlagOverridesGitConfig: --actor wins over git
-// config user.email. This is the load-bearing precedence rule;
-// without it, an LLM harness can never act as `ai/claude` from a
-// developer machine where git is configured for the human.
+// config user.email.
 func TestResolveActor_FlagOverridesGitConfig(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -129,32 +83,31 @@ func TestResolveActor_FlagOverridesGitConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := ResolveActor("ai/claude", "")
+	got, err := ResolveActor("human/sam", "")
 	if err != nil {
 		t.Fatalf("ResolveActor: %v", err)
 	}
-	if got != "ai/claude" {
-		t.Errorf("got %q, want ai/claude (--actor must override git config)", got)
+	if got != "human/sam" {
+		t.Errorf("got %q, want human/sam (--actor must override git config)", got)
 	}
 }
 
-// TestResolveActor_MalformedGitEmail: git config user.email is set
-// but has no @ separator (a degenerate but technically allowed git
-// state). Falls through to the no-actor error rather than producing
-// a malformed `human/<entire-string>` identity.
+// TestResolveActor_MalformedGitEmail: a git user.email that does not yield
+// human/<id> falls through to the no-actor error rather than producing a
+// malformed identity.
 func TestResolveActor_MalformedGitEmail(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", home)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	if err := os.WriteFile(filepath.Join(home, ".gitconfig"),
-		[]byte("[user]\n\temail = no-at-sign\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	_, err := ResolveActor("", "")
-	if err == nil {
-		t.Fatal("expected error from malformed git config user.email, got nil")
+	for _, email := range []string{"no-at-sign", "peter sam@example.com"} {
+		if err := os.WriteFile(filepath.Join(home, ".gitconfig"),
+			[]byte("[user]\n\temail = "+email+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if actor, err := ResolveActor("", ""); err == nil || !strings.Contains(err.Error(), "no actor") {
+			t.Errorf("user.email %q: got (%q, %v), want the no-actor error", email, actor, err)
+		}
 	}
 }
 
@@ -212,8 +165,8 @@ func TestResolveActorWithSource_TargetRepository(t *testing.T) {
 		{"target inherits global", unconfiguredRepo, "", "human/global-user", ActorSourceGitConfig, true},
 		{"target local beats global", targetRepo, "", "human/target-user", ActorSourceGitConfig, true},
 		{"target lacks identity", unconfiguredRepo, "", "", "", false},
-		{"explicit beats target", targetRepo, "ai/codex", "ai/codex", ActorSourceFlag, false},
-		{"explicit needs no repository", filepath.Join(base, "missing"), "ai/codex", "ai/codex", ActorSourceFlag, false},
+		{"explicit beats target", targetRepo, "human/sam", "human/sam", ActorSourceFlag, false},
+		{"explicit needs no repository", filepath.Join(base, "missing"), "human/sam", "human/sam", ActorSourceFlag, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.global {

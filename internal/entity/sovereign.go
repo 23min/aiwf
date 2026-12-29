@@ -2,12 +2,10 @@ package entity
 
 // SovereignActShape names a (kind, from, to) tuple that is FSM-legal
 // but treated by the kernel as requiring an explicit sovereign-act
-// gesture: a `human/` actor. `--force --reason "..."` does not stand in
-// for one — it relaxes this gate rather than the FSM (these tuples are
-// FSM-legal, and a human reaches them with no flag at all), and a force
-// trailer from a non-human actor is itself refused at the apply seam,
-// so both routes into these transitions require a human. Exported so
-// policy-layer code (which lives outside the entity package) can build
+// gesture: a `human/` actor. Every verb refuses any other actor, so a
+// verb needs no gate of its own here; what reads the set is the audit of
+// commits and scripts that reached a transition some other way. Exported
+// so policy-layer code (which lives outside the entity package) can build
 // per-entry regexes or other derived structures against the closed set.
 type SovereignActShape struct {
 	Kind Kind
@@ -22,11 +20,6 @@ type SovereignActShape struct {
 // New entries land when an ADR or kernel-spec ratifies a transition
 // as sovereign-act-shape. The list is consulted by:
 //
-//   - `requireHumanActorForSovereignAct` (internal/verb/
-//     promote_sovereign_act.go) — runtime verb gate, refuses a non-
-//     human actor before anything is written. Called from both
-//     `Promote` and `Cancel`, since a transition is named by the
-//     state it reaches rather than by the verb that reaches it.
 //   - `forcedUntraileredFindings` (internal/check/
 //     fsm_history_consistent.go, M-0130/AC-3) — historical audit,
 //     emits the `fsm-history-consistent/forced-untrailered` subcode
@@ -62,8 +55,7 @@ var sovereignActShapes = []SovereignActShape{
 	// proposed epic as the lesser act: discarding a plan that never
 	// became work invites that reading, but `cancelled` is terminal
 	// whatever state it is reached from, so the two are equally
-	// unrecoverable. Both are reached by `aiwf cancel` rather than by
-	// promote, which is why that verb consults this set too.
+	// unrecoverable.
 	{KindEpic, StatusActive, StatusCancelled},
 	{KindEpic, StatusProposed, StatusCancelled},
 }

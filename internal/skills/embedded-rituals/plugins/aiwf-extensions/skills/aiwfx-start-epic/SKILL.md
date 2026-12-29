@@ -1,6 +1,6 @@
 ---
 name: aiwfx-start-epic
-description: Activates an aiwf epic — runs the preflight checks (epic body complete, drafted-milestone present, kernel `aiwf check` clean), defaults the worktree placement to in-repo (overridable) and cuts the epic branch, optionally opens an `aiwf authorize` delegation scope, and lands the sovereign `aiwf promote E-NNNN active` commit. Use when the user says "start E-NNNN", "activate the auth epic", or "let's begin work on the auth epic". The promote step requires a `human/` actor unless `--force --reason "..."` is used; commit and any agent delegation require explicit human approval.
+description: Activates an aiwf epic — runs the preflight checks (epic body complete, drafted-milestone present, kernel `aiwf check` clean), defaults the worktree placement to in-repo (overridable) and cuts the epic branch, optionally opens an `aiwf authorize` delegation scope, and lands the sovereign `aiwf promote E-NNNN active` commit. Use when the user says "start E-NNNN", "activate the auth epic", or "let's begin work on the auth epic". The promote step, the commit and any agent delegation each require explicit human approval.
 ---
 
 # aiwfx-start-epic
@@ -9,7 +9,7 @@ Activates an epic. Activation is a sovereign moment — the kernel treats `aiwf 
 
 ## Principles
 
-- **Activation is sovereign.** The kernel refuses `aiwf promote E-NNNN active` from a non-`human/` actor unless `--force --reason "..."` is used. The sovereign act is the operator's explicit approval, not who types the command: the skill presents the exact command as an approve/deny gate, and the AI assistant orchestrating the conversation runs it directly once the operator approves — no `--actor` override, so the commit resolves to the operator's own identity exactly as if they had typed it.
+- **Activation is sovereign.** The sovereign act is the operator's explicit approval, not who types the command: the skill presents the exact command as an approve/deny gate, and the AI assistant orchestrating the conversation runs it directly once the operator approves — no `--actor` override, so the commit resolves to the operator's own identity exactly as if they had typed it.
 - **Sovereign acts on `main`; branch cut afterwards.** State-announcement commits (the promote at step 6 and, if delegating, the authorize at step 7) land on `main` BEFORE the epic branch is cut at step 8. The chokepoint behind this sequencing is the kernel's AI-target preflight on `aiwf authorize` — without ritual branch context the preflight refuses. The from-main `--branch` carve-out makes the `--branch epic/E-NNNN-<slug>` future-binding from `main` accept (the named branch is cut at step 8). The `isolation-escape` kernel finding provides post-hoc detection at `aiwf check` (warning severity) for branch-binding drift that escapes both the session-layer hook and the kernel's at-dispatch refusal.
 - **Preflight uses kernel signals.** Body completeness, drafted-milestone presence, and `aiwf check` cleanliness all surface through existing kernel rules (`entity-body-empty`, `epic-active-no-drafted-milestones`, the standard refusal-severity findings). The skill reads — it does not duplicate the rule.
 - **Worktree placement defaults to in-repo.** The recommended placement is in-repo under the configured `worktree.dir` — reachable as a sandboxed devcontainer session's cwd and persistent under the mounted workspace. The default is a recommendation, not a lock: the per-invocation override (main-checkout / sibling) stays a Q&A choice, since each option still trades off parallel work, IDE state, and `aiwf check` blast radius.
@@ -70,9 +70,9 @@ aiwf promote E-NNNN active
 
 > Promote `E-NNNN` to active? (Y/n)
 
-On approval, run it directly with no `--actor` override. The bare command resolves the actor from the operator's own `git config user.email`, exactly as if they had typed it themselves — the kernel's sovereignty rule (which refuses any actor not prefixed `human/`) passes transparently. Don't pass `--actor ai/<id>` for this ordinary case; that would deliberately trip the refusal for no reason. A general "go ahead" from earlier in the conversation is not this gate — ask again, right before running it.
+On approval, run it directly with no `--actor` override. The bare command resolves the actor from the operator's own `git config user.email`, exactly as if they had typed it themselves. A general "go ahead" from earlier in the conversation is not this gate — ask again, right before running it.
 
-The override path exists for genuine sovereign-act-shaped exceptions (a ratification run by a bot account, a recovery flow after a half-applied prior promote) — not for the ordinary gated case above, which never needs it:
+The override path exists for genuine sovereign-act-shaped exceptions (a recovery flow after a half-applied prior promote) — not for the ordinary gated case above, which never needs it:
 
 ```bash
 aiwf promote E-NNNN active --force --reason "<one-sentence justification>"
@@ -127,7 +127,7 @@ If a delegation scope was opened in step 7, the hand-off is to the named agent (
 ## Constraints
 
 - 🛑 **Never commit or push without explicit human approval.** Step 6's promotion and step 7's authorize each require human confirmation.
-- 🛑 **Sovereign promotion requires the operator's explicit per-invocation approval.** Per the kernel's sovereignty rule, `aiwf promote E-NNNN active` from a non-human actor is refused unless `--force --reason "..."` is used. Present the exact command as an approve/deny gate; run it directly on approval with no `--actor` override — never on a standing "go ahead" from earlier in the conversation.
+- 🛑 **Sovereign promotion requires the operator's explicit per-invocation approval.** Present the exact command as an approve/deny gate; run it directly on approval with no `--actor` override — never on a standing "go ahead" from earlier in the conversation.
 - 🛑 **Sovereign acts land on `main` before the branch cut.** Steps 6 and 7 run with HEAD on `main`; step 8 cuts the epic branch afterwards. The kernel's preflight enforces this for the authorize commit (the from-main `--branch` carve-out allows the `--branch <future>` form from `main`).
 - The promotion commit and any authorize commit are separate. One verb = one commit.
 - Worktree placement defaults to in-repo under the configured `worktree.dir` (the in-repo placement convention), but the default is a recommendation, not a lock — the per-invocation override (main-checkout / sibling) stays a Q&A choice. The branch shape follows the branch model — `epic/E-NNNN-<slug>` — and is not surfaced as a prompt.
@@ -136,7 +136,7 @@ If a delegation scope was opened in step 7, the hand-off is to the named agent (
 
 - *Skipping the drafted-milestone check.* The epic activates with nothing queued; the next thing that happens is friction.
 - *Running `aiwf promote E-NNNN active` without the operator's explicit per-invocation approval.* The approve/deny gate is the sovereign act; treating an earlier "go ahead" as standing approval defeats the point.
-- *Passing `--actor ai/<id>` on the ordinary gated path.* That deliberately trips the kernel's sovereignty refusal for no reason; the bare command already resolves to the operator's own identity. Reserve a non-human actor for the genuine delegated/recovery exceptions the `--force --reason` override path covers.
+- *Passing `--actor` on the gated path.* The bare command already resolves to the operator's own identity, and every verb refuses an actor that is not `human/<id>`, whatever its flags.
 - *Bundling the promote and authorize commits.* One verb = one commit. A combined commit is two acts at one timestamp and breaks `aiwf history`.
 - *Hardcoding the worktree directory instead of reading `worktree.dir`.* The default is in-repo (the in-repo placement convention), but the resolved directory comes from the `worktree.dir` knob via `aiwf doctor` — baking `.claude/worktrees` into the prompt silently ignores a consumer's override.
 - *Dropping the override to force in-repo.* In-repo is the default, not a lock; the sibling and main-checkout placements stay selectable (a bare host with no sandbox confinement may legitimately prefer a sibling).

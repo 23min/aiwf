@@ -195,11 +195,7 @@ func TestCorrelationID_PresentOnUnloggedMutatingVerb(t *testing.T) {
 // remaining mechanically-edited mutating verbs beyond cancel/move/
 // promote: every one of these gained an identical `out.CorrelationID
 // = correlationID` line in its own NewCmd, added by the same
-// mechanical pass. rename and add exercise the DecorateAndFinish-
-// mediated path (same shape as promote); authorize exercises
-// FinishVerb directly (DecorateAndFinish only wraps FinishVerb when a
-// plan exists to gate, so this is a structurally distinct entry
-// point worth checking on its own).
+// mechanical pass.
 func TestCorrelationID_PresentAcrossMutatingVerbs(t *testing.T) {
 	envelopeCorrelationID := func(t *testing.T, args ...string) string {
 		t.Helper()
@@ -344,7 +340,7 @@ func TestCorrelationID_MoveFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := move.Run("M-0001", "E-0002", "human/test", "", root, cliutil.OutputFormat{})
+	rc := move.Run("M-0001", "E-0002", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("move.Run: rc=%d", rc)
 	}
@@ -386,7 +382,7 @@ func TestCorrelationID_AddFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := add.Run(entity.KindGap, "Fallback probe", "human/test", "", root,
+	rc := add.Run(entity.KindGap, "Fallback probe", "human/test", root,
 		"", "", "", "", "", "", "", "", "",
 		"", "", "", "", "## What's missing\n\nFixture.\n\n## Why it matters\n\nFixture.\n", "",
 		false, false, cliutil.OutputFormat{})
@@ -419,7 +415,7 @@ func TestCorrelationID_PromoteFallsBackWhenOutputFormatCarriesNone(t *testing.T)
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := promote.Run([]string{"G-0001", "wontfix"}, "human/test", "", root, "", "", "", "", "", "", false, false, cliutil.OutputFormat{})
+	rc := promote.Run([]string{"G-0001", "wontfix"}, "human/test", root, "", "", "", "", "", "", false, false, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("promote.Run: rc=%d", rc)
 	}
@@ -449,7 +445,7 @@ func TestCorrelationID_ReallocateFallsBackWhenOutputFormatCarriesNone(t *testing
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := reallocate.Run("G-0001", "human/test", "", root, cliutil.OutputFormat{})
+	rc := reallocate.Run("G-0001", "human/test", root, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("reallocate.Run: rc=%d", rc)
 	}
@@ -484,7 +480,7 @@ func TestCorrelationID_EditBodyFallsBackWhenOutputFormatCarriesNone(t *testing.T
 	t.Setenv("AIWF_LOG_FORMAT", "json")
 	t.Setenv("AIWF_LOG_FILE", logPath)
 
-	rc := editbody.Run("G-0001", "human/test", "", root, "fallback probe", bodyFile, cliutil.OutputFormat{})
+	rc := editbody.Run("G-0001", "human/test", root, "fallback probe", bodyFile, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("editbody.Run: rc=%d", rc)
 	}

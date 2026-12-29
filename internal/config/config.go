@@ -8,7 +8,7 @@
 //	  auto_update: false      # default true — see StatusMdAutoUpdate
 //
 // Identity is runtime-derived (per `provenance-model.md`):
-//   - `--actor <role>/<id>` flag on the verb wins.
+//   - `--actor human/<id>` flag on the verb wins.
 //   - else `git config user.email` → `human/<localpart>`.
 //   - else verb refuses with a usage error.
 //
@@ -18,10 +18,6 @@
 //   - `aiwf_version:` (pre-G47) — captured into LegacyAiwfVersion; was a
 //     set-once pin that never auto-maintained itself, producing chronic
 //     doctor noise. Stripped on `aiwf update`. See StripLegacyAiwfVersion.
-//
-// Validation rules:
-//   - ActorPattern is the published regex for `<role>/<id>`; callers
-//     that resolve identity at runtime (cmd/aiwf, initrepo) consult it.
 package config
 
 import (
@@ -30,7 +26,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -54,11 +49,6 @@ const ExampleFileName = "aiwf.example.yaml"
 // directory. Callers (notably resolveActor) handle this gracefully,
 // since the file is optional pre-`aiwf init`.
 var ErrNotFound = errors.New("aiwf.yaml not found")
-
-// ActorPattern enforces the actor format documented in
-// docs/design/design-decisions.md: `<role>/<identifier>`, exactly one '/',
-// no whitespace, neither side empty.
-var ActorPattern = regexp.MustCompile(`^[^\s/]+/[^\s/]+$`)
 
 // Config is the in-memory shape of aiwf.yaml. A nil Hosts means automatic
 // detection; a pointer to an empty list explicitly selects no hosts.
@@ -566,9 +556,8 @@ type HTML struct {
 // about who produced it.
 //
 // RefuseCoauthors lists the addresses the commit-msg hook refuses in a
-// `Co-Authored-By:` trailer. The kernel separates the principal, who is
-// accountable, from the agent that ran the verb, and records the agent in
-// `aiwf-actor:`; whether a non-human agent also belongs in git's co-author
+// `Co-Authored-By:` trailer. The kernel records the human who acted, in
+// `aiwf-actor:`, and no agent; whether an agent belongs in git's co-author
 // namespace is a project's call rather than the kernel's, so nothing is
 // refused until a repo names an address here.
 //

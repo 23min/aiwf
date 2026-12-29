@@ -10,9 +10,9 @@ import (
 )
 
 // auditUnforcedSovereignActPromote is the static chokepoint
-// complementing the runtime sovereign-act rule (`internal/verb/
-// promote_sovereign_act.go`). Where the runtime gate refuses non-
-// `human/` actors at verb invocation time, this audit refuses
+// complementing the runtime refusal of a non-`human/` actor
+// (`cliutil.CheckHumanActor`). Where that refuses the actor at verb
+// invocation time, this audit refuses
 // *automation-shaped source* — CI workflow files, scripts, Makefiles
 // — that statically invoke `aiwf promote <prefix>-<id> <to>` against
 // any sovereign-act-shape transition without the `--force --reason

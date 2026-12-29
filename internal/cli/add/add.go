@@ -32,7 +32,6 @@ func NewCmd(correlationID string) *cobra.Command {
 	var (
 		titles        []string
 		actor         string
-		principal     string
 		root          string
 		epicID        string
 		tddPolicy     string
@@ -89,17 +88,16 @@ func NewCmd(correlationID string) *cobra.Command {
 			if len(titles) == 1 {
 				title = titles[0]
 			}
-			return cliutil.WrapExitCode(Run(k, title, actor, principal, root,
+			return cliutil.WrapExitCode(Run(k, title, actor, root,
 				epicID, tddPolicy, dependsOn, discoveredIn, area, priority, pathHint, relatesTo, linkedADRs,
 				bindValidator, bindSchema, bindFixtures, bodyFile, bodyText, reason, fetch, force, *out))
 		},
 	}
 	// PersistentFlags are inherited by the `add ac` child so the shared
-	// `--title`, `--actor`, `--principal`, `--root` work uniformly on
+	// `--title`, `--actor`, `--root` work uniformly on
 	// both `aiwf add <kind>` and `aiwf add ac <milestone-id>`.
 	cmd.PersistentFlags().StringArrayVar(&titles, "title", nil, "entity title (required; a single line — a line break is refused, since the title becomes a YAML scalar, a body H1 and a commit subject; for `aiwf add ac` may repeat to create multiple ACs in one atomic commit)")
 	cmd.PersistentFlags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.PersistentFlags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.PersistentFlags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&epicID, "epic", "", "parent epic id (milestone only)")
 	cmd.Flags().StringVar(&tddPolicy, "tdd", "", "milestone TDD policy: required|advisory|none — required at creation time for kind=milestone")
@@ -138,12 +136,12 @@ func NewCmd(correlationID string) *cobra.Command {
 	_ = cmd.RegisterFlagCompletionFunc("relates-to", cliutil.CompleteEntityIDFlag(""))
 	_ = cmd.RegisterFlagCompletionFunc("linked-adr", cliutil.CompleteEntityIDFlag(entity.KindADR))
 
-	cmd.AddCommand(newACCmd(&titles, &actor, &principal, &root, correlationID))
+	cmd.AddCommand(newACCmd(&titles, &actor, &root, correlationID))
 	return cmd
 }
 
 // Run executes `aiwf add <kind>`. Returns one of the cliutil.Exit* codes.
-func Run(k entity.Kind, title, actor, principal, root,
+func Run(k entity.Kind, title, actor, root,
 	epicID, tddPolicy, dependsOn, discoveredIn, area, priority, pathHint, relatesTo, linkedADRs,
 	bindValidator, bindSchema, bindFixtures, bodyFile, bodyText, reason string, fetch, force bool, out cliutil.OutputFormat,
 ) (code int) {
@@ -296,13 +294,7 @@ func Run(k entity.Kind, title, actor, principal, root,
 	}
 
 	result, err := verb.Add(ctx, tr, k, title, actorStr, opts)
-	pctx := cliutil.ProvenanceContext{
-		Actor:        actorStr,
-		Principal:    strings.TrimSpace(principal),
-		VerbKind:     verb.VerbCreate,
-		CreationRefs: addCreationRefs(k, opts),
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf add", tr, result, err, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf add", result, err, out)
 	return code
 }
 
@@ -418,31 +410,6 @@ func configuredAreaPaths(rootDir string) map[string][]string {
 	return areas
 }
 
-// addCreationRefs returns the new entity's outbound references for
-// the I2.5 allow-rule's VerbCreate reachability check. Each kind
-// names a different set of ref-bearing fields; the helper centralizes
-// the mapping so the cmd dispatcher doesn't duplicate the schema.
-//
-// An epic has no outbound references (root of the tree); an agent
-// authorizing the addition of a fresh epic must be scoped to that
-// epic's id, which doesn't yet exist — meaning agents cannot create
-// top-level epics under any active scope (intentional; new top-level
-// work is a human decision per the design).
-func addCreationRefs(k entity.Kind, opts verb.AddOptions) []string {
-	var refs []string
-	if opts.EpicID != "" {
-		refs = append(refs, opts.EpicID)
-	}
-	if opts.DiscoveredIn != "" {
-		refs = append(refs, opts.DiscoveredIn)
-	}
-	refs = append(refs, opts.RelatesTo...)
-	refs = append(refs, opts.LinkedADRs...)
-	refs = append(refs, opts.DependsOn...)
-	_ = k // reserved for future kind-specific ref derivation
-	return refs
-}
-
 // newACCmd builds `aiwf add ac <milestone-id> --title "..." [--title
 // "..."] [--body-file <path>] [--body-file <path>]`. ACs are sub-elements
 // (composite id M-NNN/AC-N), not a kind in the schema sense, so they're
@@ -451,7 +418,7 @@ func addCreationRefs(k entity.Kind, opts verb.AddOptions) []string {
 // typical pattern with cobra child cmds). --body-file is a separate
 // repeatable flag local to the ac subcommand: positional pairing with
 // --title (the Nth --body-file populates the body of the Nth AC).
-func newACCmd(titles *[]string, actor, principal, root *string, correlationID string) *cobra.Command {
+func newACCmd(titles *[]string, actor, root *string, correlationID string) *cobra.Command {
 	var (
 		bodyFiles []string
 		out       *cliutil.OutputFormat
@@ -473,7 +440,7 @@ func newACCmd(titles *[]string, actor, principal, root *string, correlationID st
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(runAC(args[0], *titles, bodyFiles, *actor, *principal, *root, *out))
+			return cliutil.WrapExitCode(runAC(args[0], *titles, bodyFiles, *actor, *root, *out))
 		},
 	}
 	cmd.Flags().StringArrayVar(&bodyFiles, "body-file", nil, `path to a file whose content becomes the AC body section under "### AC-N — <title>" (use "-" to read from stdin; only valid with single --title); positionally paired with --title — the Nth --body-file populates the Nth AC; the file must contain body content only — leading "---" is refused`)
@@ -483,7 +450,7 @@ func newACCmd(titles *[]string, actor, principal, root *string, correlationID st
 	return cmd
 }
 
-func runAC(parentID string, titles, bodyFiles []string, actor, principal, root string, out cliutil.OutputFormat) int {
+func runAC(parentID string, titles, bodyFiles []string, actor, root string, out cliutil.OutputFormat) int {
 	if len(titles) == 0 {
 		cliutil.Errorln("aiwf add ac: --title \"...\" is required (pass --title once per AC; repeat for batch)")
 		return cliutil.ExitUsage
@@ -559,14 +526,6 @@ func runAC(parentID string, titles, bodyFiles []string, actor, principal, root s
 		return cliutil.ExitInternal
 	}
 	result, err := verb.AddACBatch(ctx, tr, parentID, titles, bodies, actorStr)
-	// An AC is a sub-element of its parent milestone — its sole
-	// "outbound reference" for scope reachability is the parent id.
-	pctx := cliutil.ProvenanceContext{
-		Actor:        actorStr,
-		Principal:    strings.TrimSpace(principal),
-		VerbKind:     verb.VerbCreate,
-		CreationRefs: []string{parentID},
-	}
-	code, _ = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf add ac", tr, result, err, pctx, out)
+	code, _ = cliutil.FinishVerb(ctx, rootDir, "aiwf add ac", result, err, out)
 	return code
 }

@@ -197,4 +197,3 @@ for the project's commitments.
 |  |  | scope-reach == false | Illegal | verb-time | true | provenance-authorization-out-of-scope |
 |  | authorize | target-agent-role == ai AND ritual-branch-context-present == false AND force == false | Illegal | verb-time | true | branch-context-required |
 |  | authorize | target-agent-role == ai AND rung-pair-legal == false AND force == false | Illegal | verb-time | true | rung-pair-illegal |
-|  |  | sovereign-act-shape == true AND actor-role != human AND force == false | Illegal | verb-time | true |  |

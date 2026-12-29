@@ -20,7 +20,7 @@ func TestNewCmd_SmokeShape(t *testing.T) {
 	if cmd.Use != "move <milestone-id> --epic <epic-id>" {
 		t.Errorf("Use = %q; want %q", cmd.Use, "move <milestone-id> --epic <epic-id>")
 	}
-	for _, flag := range []string{"actor", "principal", "root", "epic"} {
+	for _, flag := range []string{"actor", "root", "epic"} {
 		if cmd.Flags().Lookup(flag) == nil {
 			t.Errorf("missing --%s flag", flag)
 		}

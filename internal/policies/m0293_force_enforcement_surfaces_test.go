@@ -445,29 +445,14 @@ func TestM0293_SovereignForceFlagHelpStatesTheActorConstraint(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------
-// Rows 9-10 — the two verb-layer comments that contradicted each other.
+// Row 10 — add's force branch.
 // ---------------------------------------------------------------------
 
-// TestM0293_VerbCommentsNameTheSeamTheyHandOffTo covers the pair the
-// epic's Context singled out: one comment reasoned its way to stepping
-// aside for a guard its own verb never called, and the other asserted
-// the opposite stance one package away.
-func TestM0293_VerbCommentsNameTheSeamTheyHandOffTo(t *testing.T) {
+// TestM0293_AddForceCommentNamesTheSeam: the comment beside add's force
+// trailer says which seam refuses a non-human actor.
+func TestM0293_AddForceCommentNamesTheSeam(t *testing.T) {
 	t.Parallel()
 
-	// Row 9 — the sovereign-act gate's handoff. It steps aside for
-	// --force, so its doc comment is where a reader learns what catches
-	// the case it declined. Scoped to the doc comment: the function's
-	// body already names verb.Apply in the comment above its error
-	// message, so a file-wide assertion would pass on a stale doc.
-	sovereignGate := goDeclDoc(t, "internal/verb/promote_sovereign_act.go", "requireHumanActorForSovereignAct")
-	sovereignGate.mustSay(t, "verb.Apply",
-		"the gate hands off to the coherence guard for --force; naming no seam is what let the "+
-			"handoff point at a guard that was never called")
-
-	// Row 10 — add's force branch, which asserted the opposite: that a
-	// check-time audit was the only backstop and no verb-time gate
-	// existed. It is the same package as row 9.
 	addForce := goFuncBody(t, "internal/verb/add.go", "Add")
 	addForce.mustNotSay(t, "rather than a verb-time human-actor gate here",
 		"a verb-time gate now runs at the apply seam, so this reads as a live design stance "+

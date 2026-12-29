@@ -4,7 +4,6 @@ package retitle
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -29,11 +28,10 @@ import (
 // pattern from `aiwf promote`/`cancel`/`authorize`/`edit-body`.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
-		actor     string
-		principal string
-		root      string
-		reason    string
-		out       *cliutil.OutputFormat
+		actor  string
+		root   string
+		reason string
+		out    *cliutil.OutputFormat
 	)
 	cmd := &cobra.Command{
 		Use:   "retitle <id> <new-title>",
@@ -58,11 +56,10 @@ tracks the title; one set deliberately with aiwf rename is preserved.`,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(c *cobra.Command, args []string) error {
-			return cliutil.WrapExitCode(Run(args[0], args[1], actor, principal, root, reason, *out))
+			return cliutil.WrapExitCode(Run(args[0], args[1], actor, root, reason, *out))
 		},
 	}
 	cmd.Flags().StringVar(&actor, "actor", "", "actor for the commit trailer")
-	cmd.Flags().StringVar(&principal, "principal", "", cliutil.PrincipalFlagUsage)
 	cmd.Flags().StringVar(&root, "root", "", "consumer repo root")
 	cmd.Flags().StringVar(&reason, "reason", "", "free-form prose explaining why; lands in the commit body, surfaces in `aiwf history`")
 	out = cliutil.AddFormatFlags(cmd)
@@ -72,7 +69,7 @@ tracks the title; one set deliberately with aiwf rename is preserved.`,
 }
 
 // Run executes `aiwf retitle`. Returns one of the cliutil.Exit* codes.
-func Run(id, newTitle, actor, principal, root, reason string, out cliutil.OutputFormat) (code int) {
+func Run(id, newTitle, actor, root, reason string, out cliutil.OutputFormat) (code int) {
 	rootDir, actorStr, code, ok := cliutil.ResolvePrelude("aiwf retitle", root, actor)
 	if !ok {
 		return code
@@ -96,12 +93,6 @@ func Run(id, newTitle, actor, principal, root, reason string, out cliutil.Output
 		return cliutil.ExitInternal
 	}
 	result, vErr := verb.Retitle(ctx, tr, id, newTitle, actorStr, reason, cliutil.ConfiguredTitleMaxLength(rootDir))
-	pctx := cliutil.ProvenanceContext{
-		Actor:     actorStr,
-		Principal: strings.TrimSpace(principal),
-		VerbKind:  verb.VerbAct,
-		TargetID:  id,
-	}
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf retitle", tr, result, vErr, pctx, out)
+	code, sha = cliutil.FinishVerb(ctx, rootDir, "aiwf retitle", result, vErr, out)
 	return code
 }

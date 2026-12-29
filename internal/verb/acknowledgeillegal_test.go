@@ -68,33 +68,6 @@ func TestAcknowledgeIllegal_RequiresReason(t *testing.T) {
 	}
 }
 
-// TestAcknowledgeIllegal_RequiresHumanActor pins M-0136/AC-1's
-// sovereign-actor gate: only `human/...` actors can acknowledge
-// historical illegal commits. Non-human actors (ai/, bot/) are
-// rejected.
-func TestAcknowledgeIllegal_RequiresHumanActor(t *testing.T) {
-	t.Parallel()
-	r := newRunner(t)
-	historicalSHA := commitOne(t, r.root, "alpha.md", "alpha v1\n", "historical illegal flip")
-
-	cases := []struct{ name, actor string }{
-		{"ai actor", "ai/claude"},
-		{"bot actor", "bot/dependabot"},
-		{"empty actor", ""},
-		{"malformed actor", "claude"},
-	}
-	for _, c := range cases {
-		c := c
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := verb.AcknowledgeIllegal(r.ctx, r.root, historicalSHA, "", c.actor, "squash-merge fixup")
-			if err == nil || !strings.Contains(err.Error(), "human/") {
-				t.Errorf("expected error mentioning human/ requirement for actor=%q; got %v", c.actor, err)
-			}
-		})
-	}
-}
-
 // TestAcknowledgeIllegal_RejectsMalformedSHAShape pins the trailer-validator
 // gate: a value that doesn't match the 7-40-hex aiwf-force-for shape is refused
 // by gitops.ValidateTrailer (before the shaAckable reachability check runs), so
@@ -440,9 +413,8 @@ func gitMoveCommit(t *testing.T, root, from, to, subject string) string {
 // a belt-and-braces guard against a future refactor that splits
 // orphan-ack into a parallel code path bypassing the sovereign gate.
 //
-// Today the gate (reason + human/ actor) runs before shaAckable in
-// the single AcknowledgeIllegal entry point — RequiresReason /
-// RequiresHumanActor already cover the gate under that structure.
+// The gate (a non-empty reason) runs before shaAckable in the single
+// AcknowledgeIllegal entry point, and RequiresReason covers it there.
 // This test adds the orphan-SHA variant so a future refactor that
 // adds a separate orphan entry point sees an explicit named
 // regression instead of relying on reviewer vigilance to notice the
@@ -468,13 +440,5 @@ func TestAcknowledgeIllegal_G0226_OrphanAckPreservesSovereignGate(t *testing.T) 
 	// Whitespace-only reason against orphan SHA.
 	if _, err := verb.AcknowledgeIllegal(r.ctx, r.root, headB, "", testActor, "   \t\n"); err == nil || !strings.Contains(err.Error(), "reason") {
 		t.Errorf("orphan ack with whitespace-only --reason must refuse with reason-gate error; got %v", err)
-	}
-	// Non-human actor against orphan SHA.
-	if _, err := verb.AcknowledgeIllegal(r.ctx, r.root, headB, "", "ai/claude", "rebase cleanup"); err == nil || !strings.Contains(err.Error(), "human/") {
-		t.Errorf("orphan ack with non-human actor must refuse with human/ gate error; got %v", err)
-	}
-	// Empty actor against orphan SHA.
-	if _, err := verb.AcknowledgeIllegal(r.ctx, r.root, headB, "", "", "rebase cleanup"); err == nil || !strings.Contains(err.Error(), "human/") {
-		t.Errorf("orphan ack with empty actor must refuse with human/ gate error; got %v", err)
 	}
 }

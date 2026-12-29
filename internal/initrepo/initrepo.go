@@ -385,7 +385,8 @@ type Result struct {
 }
 
 // Options carries init-time inputs that override or supplement the
-// defaults. ActorOverride bypasses git-config derivation when set.
+// defaults. ActorOverride bypasses git-config derivation when set; the
+// caller has checked that it is human/<id>.
 //
 // DryRun computes the would-be ledger without performing any
 // filesystem mutations. SkipHook omits *both* the pre-push and the
@@ -762,7 +763,7 @@ func ensureConfig(root string, opts Options) (StepResult, error) {
 	// Init still validates that an identity is resolvable so the first
 	// mutating verb after init doesn't surprise-fail; we just don't
 	// persist the result.
-	actor, err := deriveActor(opts.ActorOverride, root)
+	actor, err := DeriveActor(opts.ActorOverride, root)
 	if err != nil {
 		return StepResult{}, err
 	}
@@ -786,35 +787,32 @@ func ensureConfig(root string, opts Options) (StepResult, error) {
 	}, nil
 }
 
-// deriveActor follows the documented precedence: explicit > git
+// DeriveActor follows the documented precedence: explicit > git
 // config user.email derivation. The git lookup runs inside root so
 // the consumer repo's local config wins over the host's global.
 // Errors if neither yields a valid actor — init refuses to scaffold a
 // repo whose first verb would fail to resolve identity.
 //
-// The result is no longer persisted to aiwf.yaml (identity is runtime-
-// derived); deriveActor exists only as init's pre-flight refusal gate.
-func deriveActor(override, root string) (string, error) {
+// The result is not stored in aiwf.yaml: identity is derived at each run, and
+// init asks for one only to refuse early.
+func DeriveActor(override, root string) (string, error) {
 	if override != "" {
-		if !config.ActorPattern.MatchString(override) {
-			return "", fmt.Errorf("--actor %q must match <role>/<identifier> (single '/', no whitespace)", override)
-		}
 		return override, nil
 	}
 	cmd := exec.Command("git", "config", "user.email")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
-		return "", errors.New("no actor: pass --actor <role>/<identifier> or set git config user.email")
+		return "", errors.New("no actor: pass --actor human/<id> or set git config user.email")
 	}
 	email := strings.TrimSpace(string(out))
 	at := strings.IndexByte(email, '@')
 	if at <= 0 {
-		return "", fmt.Errorf("git config user.email %q has no local part; pass --actor <role>/<identifier>", email)
+		return "", fmt.Errorf("git config user.email %q has no local part; pass --actor human/<id>", email)
 	}
 	candidate := "human/" + email[:at]
-	if !config.ActorPattern.MatchString(candidate) {
-		return "", fmt.Errorf("derived actor %q is not in <role>/<identifier> form; pass --actor explicitly", candidate)
+	if !gitops.IsHumanActor(candidate) {
+		return "", fmt.Errorf("derived actor %q is not in human/<id> form; pass --actor explicitly", candidate)
 	}
 	return candidate, nil
 }

@@ -475,8 +475,7 @@ The output is a pure function of the planning tree: render twice into separate d
 | Flag | Verbs | Default |
 |---|---|---|
 | `--root <path>` | every verb | walk up from cwd looking for `aiwf.yaml`, else cwd |
-| `--actor <role>/<id>` | mutating verbs | derived from `git config user.email` localpart (e.g., `human/peter`); flag overrides per invocation |
-| `--principal human/<id>` | mutating verbs | required when `--actor` is non-human (`ai/…`, `bot/…`); forbidden when `--actor` is `human/…` |
+| `--actor human/<id>` | mutating verbs | derived from `git config user.email` localpart (e.g., `human/peter`); flag overrides per invocation; any other role is refused |
 | `--reason "<text>"` | `promote`, `cancel` | optional rationale, recorded as `aiwf-reason:` trailer |
 | `--force --reason "<text>"` | `promote`, `cancel` | bypass the FSM transition rule; human-only; reason required |
 | `--audit-only --reason "<text>"` | `promote`, `cancel` | record an empty-diff commit when the entity is already at the target state (G24 recovery); human-only |

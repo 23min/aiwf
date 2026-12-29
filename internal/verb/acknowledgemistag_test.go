@@ -41,13 +41,6 @@ func TestAcknowledgeMistag(t *testing.T) {
 		}
 	})
 
-	t.Run("non-human actor refused", func(t *testing.T) {
-		t.Parallel()
-		if _, err := verb.AcknowledgeMistag(context.Background(), tr, "G-0001", "ai/claude", "real reason"); err == nil {
-			t.Error("want error for non-human actor")
-		}
-	})
-
 	t.Run("unknown entity refused", func(t *testing.T) {
 		t.Parallel()
 		if _, err := verb.AcknowledgeMistag(context.Background(), tr, "G-9999", "human/peter", "real reason"); err == nil {

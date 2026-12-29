@@ -10,6 +10,7 @@ import (
 	"github.com/23min/aiwf/internal/cli"
 	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
+	"github.com/23min/aiwf/internal/gitops"
 )
 
 // fakeValidatorCLI writes the same fake validator the contractverify
@@ -522,6 +523,53 @@ args: ["{{fixture}}"]
 	})
 	if !strings.Contains(string(captured), "C-0001") {
 		t.Errorf("remove error did not name the binding:\n%s", captured)
+	}
+}
+
+// TestRun_ContractBindForceReplacesABinding: binding a contract that is already
+// bound to something else is refused, and --force replaces the binding in one
+// commit. Here --force means overwrite, not a sovereign act, so the commit
+// carries no aiwf-force trailer.
+func TestRun_ContractBindForceReplacesABinding(t *testing.T) {
+	root := setupCLITestRepo(t)
+	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
+	mustRun(t, "contract", "recipe", "install", "jsonschema", "--root", root, "--actor", "human/test")
+	mustRun(t, "add", "contract", "--title", "API", "--root", root, "--actor", "human/test",
+		"--body", "## Purpose\n\nPin the shape.\n\n## Stability\n\nStable.\n")
+	mustWriteFile(t, filepath.Join(root, "schema.json"), "{}")
+	writeFixtureFile(t, root, "first/v1/valid/a.json", "{}")
+	writeFixtureFile(t, root, "second/v1/valid/a.json", "{}")
+	bind := func(fixtures string, extra ...string) []string {
+		return append([]string{
+			"contract", "bind", "C-0001", "--root", root, "--actor", "human/test",
+			"--validator", "jsonschema", "--schema", "schema.json", "--fixtures", fixtures,
+		}, extra...)
+	}
+	mustRun(t, bind("first")...)
+
+	before := headSHA(t, root)
+	if rc := cli.Execute(bind("second")); rc != cliutil.ExitUsage || headSHA(t, root) != before {
+		t.Fatalf("rebinding without --force: rc = %d, want %d and no commit", rc, cliutil.ExitUsage)
+	}
+	mustRun(t, bind("second", "--force")...)
+	if parent := strings.TrimSpace(gitOutput(t, root, "rev-parse", "HEAD~1")); parent != before {
+		t.Errorf("bind --force made more or less than one commit: parent of HEAD is %s, want %s", parent, before)
+	}
+	cfg, err := os.ReadFile(filepath.Join(root, "aiwf.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(cfg); !strings.Contains(got, "fixtures: second") || strings.Contains(got, "fixtures: first") {
+		t.Errorf("bind --force did not replace the binding; aiwf.yaml:\n%s", got)
+	}
+	trailers, err := gitops.HeadTrailers(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tr := range trailers {
+		if tr.Key == gitops.TrailerForce {
+			t.Errorf("bind --force recorded a sovereign act: %+v", tr)
+		}
 	}
 }
 

@@ -142,101 +142,6 @@ func TestScenario_TerminalPromoteEndsMultipleParallelScopes(t *testing.T) {
 	}
 }
 
-// TestScenario_PivotMidFlight covers plan §4 #4: pause E-01, open
-// E-02, work on E-02, pause E-02, resume E-01. Each scoped commit
-// references the right authorize SHA.
-func TestScenario_PivotMidFlight(t *testing.T) {
-	t.Parallel()
-	root, binDir := initRepoFor(t, "peter@example.com")
-	for _, args := range [][]string{
-		{"add", "epic", "--title", "Engine"},
-		{"add", "epic", "--title", "Pipeline"},
-		{"add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Cache"},
-		{"add", "milestone", "--tdd", "none", "--epic", "E-0002", "--title", "Sink"},
-	} {
-		if out, err := testutil.RunBin(t, root, binDir, nil, args...); err != nil {
-			t.Fatalf("setup %v: %v\n%s", args, err, out)
-		}
-	}
-	// M-0103: move HEAD to a ritual-shape branch so the implicit-current
-	// signal passes the AI-target preflight.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
-		t.Fatalf("git checkout -b epic/E-0001-engine: %v\n%s", err, out)
-	}
-	// Open scope on E-01 and capture its SHA before any pivot.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize E-01: %v\n%s", err, out)
-	}
-	e01AuthSHA := mustHeadSHA(t, root)
-	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
-	// milestone; seed one so the promote below exercises the pivot
-	// scenario's scope-SHA tracking, not the AC-completeness guard.
-	// M-0268/AC-2: draft -> in_progress also refuses an empty AC
-	// body; give it real prose.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "ac", "M-0001", "--title", "Cache warmup AC", "--body-file", acBodyFixturePath(t, root)); err != nil {
-		t.Fatalf("aiwf add ac M-001: %v\n%s", err, out)
-	}
-	// Agent acts under E-01 scope.
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001", "in_progress",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
-		t.Fatalf("agent on M-001 (under E-01): %v\n%s", err, out)
-	}
-	if got := authorizedByOf(t, root, "HEAD"); got != e01AuthSHA {
-		t.Errorf("M-001 promote (under E-01) aiwf-authorized-by = %s, want %s", got, e01AuthSHA)
-	}
-	// Pause E-01, open E-02 (capture E-02's auth SHA before agent acts).
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--pause", "switching focus"); err != nil {
-		t.Fatalf("pause E-01: %v\n%s", err, out)
-	}
-	// M-0103: move to E-02's ritual branch for the second open.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0002-pipeline"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0002", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize E-02: %v\n%s", err, out)
-	}
-	e02AuthSHA := mustHeadSHA(t, root)
-	// M-0268/AC-1: seed an AC on M-002 too — same zero-AC guard as
-	// M-001 above. M-0268/AC-2: give it real body prose too.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "ac", "M-0002", "--title", "Sink flush AC", "--body-file", acBodyFixturePath(t, root)); err != nil {
-		t.Fatalf("aiwf add ac M-002: %v\n%s", err, out)
-	}
-	// Agent acts under E-02 scope; the commit must reference E-02's SHA.
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0002", "in_progress",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
-		t.Fatalf("agent on M-002 (under E-02): %v\n%s", err, out)
-	}
-	if got := authorizedByOf(t, root, "HEAD"); got != e02AuthSHA {
-		t.Errorf("M-002 promote (under E-02) aiwf-authorized-by = %s, want %s", got, e02AuthSHA)
-	}
-	// Pause E-02, resume E-01.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0002", "--pause", "back to E-01"); err != nil {
-		t.Fatalf("pause E-02: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--resume", "continuing E-01 work"); err != nil {
-		t.Fatalf("resume E-01: %v\n%s", err, out)
-	}
-	// The milestone-cancel-non-terminal-acs guard requires AC-1
-	// (seeded above for M-0268/AC-1) disposed before the milestone
-	// itself can be cancelled.
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001/AC-1", "cancelled",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
-		t.Fatalf("cancel M-001/AC-1: %v\n%s", err, out)
-	}
-	// Cancel M-001 under the resumed E-01 scope; commit must reference E-01's SHA again.
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"cancel", "M-0001",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
-		t.Fatalf("cancel M-001 under resumed E-01: %v\n%s", err, out)
-	}
-	if got := authorizedByOf(t, root, "HEAD"); got != e01AuthSHA {
-		t.Errorf("cancel M-001 (resumed E-01) aiwf-authorized-by = %s, want %s", got, e01AuthSHA)
-	}
-}
-
 // mustHeadSHA returns the full SHA of HEAD in root, t.Fatal'ing on
 // failure. Helper for tests that need to capture an authorize
 // commit's SHA right after `aiwf authorize`.
@@ -249,23 +154,10 @@ func mustHeadSHA(t *testing.T, root string) string {
 	return strings.TrimSpace(out)
 }
 
-// authorizedByOf returns the value of the aiwf-authorized-by:
-// trailer on the commit named by `rev`, or "" when absent. Used to
-// verify scoped commits reference the right authorize SHA.
-func authorizedByOf(t *testing.T, root, rev string) string {
-	t.Helper()
-	out, err := testutil.RunGit(root, "log", rev, "-1",
-		"--pretty=tformat:%(trailers:key=aiwf-authorized-by,valueonly=true,unfold=true)")
-	if err != nil {
-		t.Fatalf("git log %s: %v\n%s", rev, err, out)
-	}
-	return strings.TrimSpace(out)
-}
-
 // TestScenario_ReallocatePreservesAuthorization covers plan §4 #8:
-// open scope on E-01, reallocate E-01 → E-02, agent acts on a child
-// under what's now E-02. The standing rules must NOT fire
-// out-of-scope (the rename chain resolves) and the verb succeeds.
+// open scope on E-01, reallocate E-01 → E-02, and an agent commit on a
+// child under what's now E-02 names the scope. The standing rules must
+// NOT fire out-of-scope (the rename chain resolves).
 func TestScenario_ReallocatePreservesAuthorization(t *testing.T) {
 	t.Parallel()
 	root, binDir := initRepoFor(t, "peter@example.com")
@@ -283,8 +175,7 @@ func TestScenario_ReallocatePreservesAuthorization(t *testing.T) {
 		t.Fatalf("git checkout -b: %v\n%s", err, out)
 	}
 	// Open scope on E-02 (the soon-to-be-reallocated epic) and capture
-	// the auth SHA so we can later verify the post-reallocate commit
-	// continues to reference it.
+	// the auth SHA for the post-reallocate commit to name.
 	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0002", "--to", "ai/claude"); err != nil {
 		t.Fatalf("authorize: %v\n%s", err, out)
 	}
@@ -331,19 +222,12 @@ func TestScenario_ReallocatePreservesAuthorization(t *testing.T) {
 		t.Fatalf("aiwf add ac M-001: %v\n%s", err, out)
 	}
 	// Agent acts on M-001 (still its child). The chain E-02 → newEpicID
-	// must resolve so the act is allowed.
+	// must resolve so the commit is judged in scope.
 	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001", "in_progress",
-		"--actor", "ai/claude", "--principal", "human/peter"); err != nil {
-		t.Fatalf("agent verb after reallocate failed: %v\n%s", err, out)
+		"promote", "M-0001", "in_progress"); err != nil {
+		t.Fatalf("promote after reallocate failed: %v\n%s", err, out)
 	}
-	// The post-reallocate agent commit's aiwf-authorized-by: must
-	// still be the original scope's SHA — a successful verb here
-	// could otherwise be a false pass (e.g., scope failed to load
-	// and the commit landed without provenance trailers).
-	if got := authorizedByOf(t, root, "HEAD"); got != authSHA {
-		t.Errorf("post-reallocate agent commit aiwf-authorized-by = %s, want original scope SHA %s", got, authSHA)
-	}
+	amendAsAgent(t, root, authSHA)
 
 	// `aiwf check` must NOT fire out-of-scope.
 	out, _ := testutil.RunBin(t, root, binDir, nil, "check")

@@ -1,15 +1,9 @@
 package policies
 
 import (
-	"context"
-	"strings"
 	"testing"
 
-	"github.com/23min/aiwf/internal/cellcoverage"
-	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
 	"github.com/23min/aiwf/internal/codes"
-	"github.com/23min/aiwf/internal/entity"
-	"github.com/23min/aiwf/internal/verb"
 	"github.com/23min/aiwf/internal/workflows/spec"
 )
 
@@ -95,78 +89,5 @@ func TestM0147_AC2_CodeIsLegality(t *testing.T) {
 	}
 	if !specIllegalErrorCodes()[code] {
 		t.Errorf("%s is ClassLegality but named by no illegal spec rule — AC-5 fourth arm would fail", code)
-	}
-}
-
-// TestM0147_AC3_GlobalRuleExercised is the spec↔runtime tie: the global
-// rule's ExpectedErrorCode (read from spec.Rules()) is exactly the code
-// the runtime refuses an out-of-scope agent with, and an in-scope agent
-// succeeds — exercised through the M-0146 authorized-scope machinery
-// (full integration; the per-cell m0124/m0125 drivers skip the global
-// rule, which has no cell coordinate).
-func TestM0147_AC3_GlobalRuleExercised(t *testing.T) {
-	t.Parallel()
-	code := globalScopeReachRule(t).ExpectedErrorCode
-
-	f := cellcoverage.NewCellFixture(t)
-	ctx := context.Background()
-	const human = "human/test"
-	f.Must(verb.Add(ctx, f.Tree(), entity.KindEpic, "In-scope Epic", human, verb.AddOptions{}))
-	f.Must(verb.Promote(ctx, f.Tree(), "E-0001", entity.StatusActive, human, "", false, verb.PromoteOptions{}))
-	f.Must(verb.Add(ctx, f.Tree(), entity.KindMilestone, "In-scope MS", human, verb.AddOptions{EpicID: "E-0001", TDD: "none"}))
-	// M-0268/AC-1+AC-2: draft -> in_progress now refuses a zero-AC
-	// milestone, or one with an empty AC body; seed a real one so the
-	// positive arm below exercises the scope machinery, not the
-	// AC-completeness guards.
-	f.Must(verb.AddACBatch(ctx, f.Tree(), "M-0001", []string{"Does the thing"}, [][]byte{[]byte("Real prose.")}, human))
-	f.Must(verb.Add(ctx, f.Tree(), entity.KindEpic, "Out-of-scope Epic", human, verb.AddOptions{}))
-	f.Must(verb.Promote(ctx, f.Tree(), "E-0002", entity.StatusActive, human, "", false, verb.PromoteOptions{}))
-	f.Must(verb.Add(ctx, f.Tree(), entity.KindMilestone, "Out-of-scope MS", human, verb.AddOptions{EpicID: "E-0002", TDD: "none"}))
-	// Same seeding on the negative-arm target: the out-of-scope
-	// refusal under test must fire before the AC-completeness guards
-	// would, not be masked by them.
-	f.Must(verb.AddACBatch(ctx, f.Tree(), "M-0002", []string{"Does the other thing"}, [][]byte{[]byte("Real prose.")}, human))
-	f.AuthorizeScope(t, "E-0001", "ai/claude")
-
-	agentArgs := func(target string) []string {
-		return []string{"promote", target, "in_progress", "--actor", "ai/claude", "--principal", human}
-	}
-
-	// M-0001 -> in_progress is an activating transition the G-0269
-	// guard polices; check out its parent epic's ritual branch first,
-	// matching the real ritual (this fixture never cuts one —
-	// AuthorizeScope's own branch ref, above, is a differently-named
-	// ref for the authorize verb's own branch-trailer preflight).
-	checkoutEpicRitualBranch(t, f, "E-0001")
-
-	// Positive: in-scope agent promote succeeds.
-	if out, err := testutil.RunBin(t, f.Root, "", nil, agentArgs("M-0001")...); err != nil {
-		t.Fatalf("in-scope agent promote should succeed: %v\n%s", err, out)
-	}
-
-	// Negative: out-of-scope agent promote refused with the global
-	// rule's code. Check out M-0002's own correct ritual branch first
-	// — isolating the scope violation under test from the unrelated
-	// G-0269 branch guard, which would otherwise ALSO refuse here
-	// (HEAD is still on E-0001's branch from the positive arm above)
-	// and mask which check actually fired.
-	checkoutEpicRitualBranch(t, f, "E-0002")
-	headBefore, err := testutil.RunGit(f.Root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatalf("rev-parse: %v", err)
-	}
-	out, runErr := testutil.RunBin(t, f.Root, "", nil, agentArgs("M-0002")...)
-	if runErr == nil {
-		t.Fatalf("out-of-scope agent promote should be refused:\n%s", out)
-	}
-	if !strings.Contains(out, code) {
-		t.Errorf("refusal should cite the global rule's ExpectedErrorCode %q; got:\n%s", code, out)
-	}
-	headAfter, err := testutil.RunGit(f.Root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatalf("rev-parse: %v", err)
-	}
-	if headBefore != headAfter {
-		t.Errorf("refused verb must not commit: HEAD moved %s → %s", headBefore, headAfter)
 	}
 }

@@ -205,7 +205,7 @@ Standing in the right place also fixes what the guard proves. The closure is mec
 
 The promote lists the live records whose bodies still name the item you just closed; where none do, it prints nothing. Read what it prints before moving on — this is the one moment anyone holds both the closure and its consequences. Open each record named and look for a sentence that *depends* on that item being live: work sequenced on it, a premise resting on it, something deferred to it. A record that merely mentions it in passing needs nothing. A record whose claim the closure just falsified needs `aiwf edit-body`, and the correction states what is so now — it does not add a paragraph saying the old claim was wrong.
 
-Those edits are not on the wrap gate's list. Finish the enumerated actions (step 14), then present the edits as their own gate, before the push (step 15) ships a body the closure just made stale. `aiwf edit-body` needs an active scope that reaches the record, and a citing record can sit anywhere in the tree, so a delegated actor may be refused; where it is, the human runs the correction. If nothing needs an edit, say so — an unremarked notice reads as unread.
+Those edits are not on the wrap gate's list. Finish the enumerated actions (step 14), then present the edits as their own gate, before the push (step 15) ships a body the closure just made stale. If nothing needs an edit, say so — an unremarked notice reads as unread.
 
 ### 14. Cleanup
 
