@@ -1,7 +1,7 @@
 ---
 id: M-0368
 title: Record only human actors
-status: in_progress
+status: done
 parent: E-0101
 tdd: required
 acs:
