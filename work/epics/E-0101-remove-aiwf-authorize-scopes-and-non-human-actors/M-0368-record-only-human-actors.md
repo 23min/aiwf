@@ -38,7 +38,12 @@ writes a principal.
 
 ## Closes
 
-- (none)
+- G-0544: the four contract verbs refuse a non-human actor, so none commits an agent's
+  act with no human named (M-0368/AC-1).
+- G-0766: `aiwf add` refuses a non-human actor, so it no longer admits a create that
+  `aiwf check` reports as out of scope (M-0368/AC-1).
+- G-0796: no verb takes `--principal` or writes `aiwf-principal`, so none writes a
+  malformed one (M-0368/AC-3, M-0368/AC-4).
 
 ## Context
 
@@ -60,7 +65,7 @@ verbs; the contract verbs, which skip the provenance layer; `--force` and
 `--audit-only`, which do not get past the refusal; `--format=json`. The actor derived
 from `git config user.email` still works. The test takes its verbs from the command
 tree, every one that registers `--actor`, so a new verb is covered. **Code references**: `ResolveActor` in
-`internal/cli/cliutil/actor.go`, `deriveActor` in `internal/initrepo/initrepo.go`.
+`internal/cli/cliutil/actor.go`, `DeriveActor` in `internal/initrepo/initrepo.go`.
 
 ### AC-2 — aiwf import refuses a non-human actor from its flag or its manifest
 
@@ -153,19 +158,20 @@ D-0102 bars evidencing a criterion with a sentence pinned there. **Code referenc
 `human/<id>` and refuses any other role, such as `ai/claude` or `bot/ci`, before it
 writes anything. `aiwf import` applies the same rule to the manifest's `actor:`, unless
 `--actor` overrides it. `--principal` is gone from every command, and no command writes
-`aiwf-principal`, `aiwf-on-behalf-of` or `aiwf-authorized-by`. `aiwf authorize` still
-opens a scope, but a scope no longer lets an agent act.
+`aiwf-principal`, `aiwf-on-behalf-of` or `aiwf-authorized-by`. An open `aiwf authorize`
+scope no longer lets an agent act.
 
 **To migrate:** an assistant that passed `--actor ai/<id> --principal human/<you>` drops
 both flags, and the actor comes from `git config user.email`. A CI job that passed
 `--actor bot/<id>` sets that email, or passes `--actor human/<id>` for the person who
 answers for the job.
 
-**For scripts:** a refused actor exits 2, where a missing principal or scope exited 1. The
-refusal is plain text on stderr for several commands, `aiwf promote` and `aiwf retitle`
-among them, even under `--format=json`. With no usable git identity, `aiwf whoami` exits
-2 instead of 1, and a first `aiwf init` exits 2 instead of 3. An id that holds a
-no-break space, any other Unicode space or a control character is refused.
+**For scripts:** a refused actor exits 2, where most commands exited 1 for a missing
+principal or scope. The refusal is plain text on stderr even under `--format=json`, as it
+already was for a malformed actor; only `aiwf archive` and `aiwf import` print a JSON
+envelope. With no usable git identity, `aiwf whoami` exits 2 instead of 1, and a first
+`aiwf init` exits 2 instead of 3. An id that holds a no-break space, any other Unicode
+space or a control character is refused.
 
 Commits that already carry the three trailers still show in `aiwf history`, and
 `aiwf check` still reads them.
@@ -186,14 +192,46 @@ expected to exit 0, and did, unless its line says otherwise.
   since it measures time.
 - `aiwf check --since cf2f03b2f`, built from this branch, where `cf2f03b2f` is the commit
   the branch starts from: 0 errors. Without `--since`, a branch that has no upstream skips
-  the rules that read commits.
+  every check of the commits a push would carry, the instruction-file fence among them.
 - Commitment 9 in `CLAUDE.md` (M-0368/AC-6): `grep -niE 'principal|authorize|may be an
   LLM|\bbot\b' CLAUDE.md`, expected no match, observed none (exit 1).
 
 ## Deferrals
 
-- (none)
+- G-0800: the policy against a second identity regex misses most copies. It predates this
+  milestone.
 
 ## Reviewer notes
 
-- (none)
+The deciding review read `ff080f447` and found no code defect in the change. Everything
+committed after it is text: planning records, design docs, initiatives and the README of the
+Claude baseline.
+
+What this milestone obliges a later change to do:
+
+- **A new command that takes `--actor` needs an entry in `actorCommandArgs`**
+  (`internal/cli/integration/human_actor_test.go`). Owner: whoever adds the command.
+  Retires with the flag.
+- **No command registers `--principal`** (`TestNoCommand_AcceptsPrincipal`). Owner: whoever
+  adds a command. Retires if a decision brings principals back.
+- **No code outside tests writes the three trailers** (`PolicyNoDelegationTrailerWrites`).
+  Owner: M-0369, which extends it to the scope and branch trailers. Retires with the constants.
+- **No shipped text offers `--principal` or a non-human actor**
+  (`PolicyNoNonHumanActorOffers`). Owner: whoever edits a skill, the help or a design doc.
+  M-0369 removes its exemption for the `aiwf-authorize` skill. Retires if a decision admits
+  other actors.
+- **No sovereign-act actor rule in the legal-workflow spec**
+  (`TestRules_NoSovereignActActorRule`). Owner: M-0369, which removes `GlobalRules()`.
+
+Left as they are:
+
+- The refusal ignores `--format=json` on every command but `archive` and `import`. It takes
+  the path a malformed actor already took, and G-0456 declined to change that path.
+- The two bans match the usual spellings. A trailer key held in a variable, or an offer
+  worded another way, is left to review.
+- `TestRules_NoSovereignActActorRule` overlaps the generated-document test. Only it fails
+  when the rule returns together with a regenerated document.
+- No verb passes `gitops.ValidateTrailer` a principal, on-behalf-of or authorized-by
+  trailer. Its cases for them go in M-0369.
+- `internal/check` keeps its own copy of the identity shape, `roleIDOK`, until M-0370.
+- R-RULE-067 partly repeats R-RULE-065 in `docs/design/legal-workflows-audit.md`.
