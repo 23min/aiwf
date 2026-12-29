@@ -1,9 +1,11 @@
 ---
 id: G-0544
 title: Wire the contract verbs through the provenance decoration layer
-status: open
+status: addressed
 priority: high
 discovered_in: M-0291
+addressed_by_commit:
+    - 66e83145d
 ---
 ## What's missing
 
