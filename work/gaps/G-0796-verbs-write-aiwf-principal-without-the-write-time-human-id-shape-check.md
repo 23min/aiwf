@@ -1,7 +1,9 @@
 ---
 id: G-0796
 title: Verbs write aiwf-principal without the write-time human/<id> shape check
-status: open
+status: addressed
+addressed_by_commit:
+    - f98c5bdb6
 ---
 ## What's missing
 
