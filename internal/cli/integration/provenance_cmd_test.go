@@ -2,7 +2,6 @@ package integration
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	"github.com/23min/aiwf/internal/cli/cliutil"
@@ -17,38 +16,15 @@ import (
 // Subsequent cliutil.LoadEntityScopes calls report the scope as ended.
 func TestProvenance_TerminalPromoteEmitsScopeEnds(t *testing.T) {
 	t.Parallel()
-	bin := testutil.AiwfBinary(t)
-	binDir := filepath.Dir(bin)
-
-	root := t.TempDir()
-	if out, err := testutil.RunGit(root, "init", "-q", "-b", "main"); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
-	for _, args := range [][]string{
-		{"config", "user.email", "peter@example.com"},
-		{"config", "user.name", "Peter Test"},
-	} {
-		if out, err := testutil.RunGit(root, args...); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "init"); err != nil {
-		t.Fatalf("aiwf init: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add epic: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "active"); err != nil {
-		t.Fatalf("aiwf promote E-01 active: %v\n%s", err, out)
-	}
-	// M-0103: ritual branch satisfies AI-target preflight.
+	root := setupCLITestRepo(t)
+	mustRun(t, "init", "--root", root, "--skip-hook")
+	mustRun(t, "add", "epic", "--title", "Engine", "--root", root)
+	mustRun(t, "promote", "E-0001", "active", "--root", root)
+	// A ritual branch satisfies the branch check authorize makes for an agent.
 	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
 		t.Fatalf("git checkout -b: %v\n%s", err, out)
 	}
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"authorize", "E-0001", "--to", "ai/claude", "--reason", "implement E-01"); err != nil {
-		t.Fatalf("aiwf authorize: %v\n%s", err, out)
-	}
+	mustRun(t, "authorize", "E-0001", "--to", "ai/claude", "--reason", "implement E-0001", "--root", root)
 	scopes, err := cliutil.LoadEntityScopes(context.Background(), root, "E-0001")
 	if err != nil {
 		t.Fatalf("cliutil.LoadEntityScopes (pre): %v", err)
@@ -58,11 +34,7 @@ func TestProvenance_TerminalPromoteEmitsScopeEnds(t *testing.T) {
 	}
 	authSHA := scopes[0].AuthSHA
 
-	// Human terminal-promotes E-01 directly.
-	out, runErr := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "done")
-	if runErr != nil {
-		t.Fatalf("aiwf promote E-01 done: %v\n%s", runErr, out)
-	}
+	mustRun(t, "promote", "E-0001", "done", "--root", root)
 
 	tr, err := gitops.HeadTrailers(context.Background(), root)
 	if err != nil {
