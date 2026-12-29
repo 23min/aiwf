@@ -21,7 +21,7 @@ acs:
       status: open
     - id: AC-5
       title: audit-only-with-force is the only coherence rule
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-6
       title: forced-untrailered names a missing human actor
