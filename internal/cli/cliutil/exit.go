@@ -2,7 +2,7 @@
 // dispatchers: exit-code constants and the typed error shuttle, the
 // post-verb apply path, identity resolution, flag re-ordering, repo
 // locking, tree-loading with trunk-collision stamping, platform
-// gating, and provenance gate-and-decorate plumbing.
+// gating, and what a verb does when it closes an entity.
 //
 // Every cmd/aiwf verb file calls into this package; nothing in
 // internal/* depends on it (it lives under internal/cli/ so it stays

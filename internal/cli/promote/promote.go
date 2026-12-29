@@ -199,10 +199,8 @@ func Run(args []string, actor, root, reason,
 	}
 	newStatus := args[1]
 	var closing string
-	if !entity.IsCompositeID(id) {
-		if e := tr.ByID(id); e != nil && cliutil.IsTerminalPromote(e.Kind, newStatus) {
-			closing = id
-		}
+	if e := tr.ByID(id); e != nil && entity.IsTerminal(e.Kind, entity.Status(newStatus)) {
+		closing = id
 	}
 	if auditOnly {
 		result, vErr := verb.PromoteAuditOnly(ctx, tr, id, entity.Status(newStatus), actorStr, reason)

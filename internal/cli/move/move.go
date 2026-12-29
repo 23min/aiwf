@@ -71,11 +71,8 @@ func Run(id, epic, actor, root string, out cliutil.OutputFormat) (code int) {
 
 	ctx := context.Background()
 
-	// entity is id — the milestone being moved, not epic (the
-	// destination): pctx.TargetID below is epic because that is whose
-	// authorization scope governs the move, a different question ("who
-	// may do this") from what the diagnostic entity field records
-	// ("what this verb acted on").
+	// The diagnostic log names the milestone being moved, not the epic it
+	// moves to.
 	finish := cliutil.BeginVerbDiag(rootDir, "move", id, actorStr, out.CorrelationID)
 	var sha string
 	defer finish(&code, &sha)

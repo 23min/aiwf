@@ -556,9 +556,8 @@ type HTML struct {
 // about who produced it.
 //
 // RefuseCoauthors lists the addresses the commit-msg hook refuses in a
-// `Co-Authored-By:` trailer. The kernel separates the principal, who is
-// accountable, from the agent that ran the verb, and records the agent in
-// `aiwf-actor:`; whether a non-human agent also belongs in git's co-author
+// `Co-Authored-By:` trailer. The kernel records the human who acted, in
+// `aiwf-actor:`, and no agent; whether an agent belongs in git's co-author
 // namespace is a project's call rather than the kernel's, so nothing is
 // refused until a repo names an address here.
 //

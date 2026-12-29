@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/23min/aiwf/internal/check"
-	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/scope"
 	"github.com/23min/aiwf/internal/tree"
@@ -36,22 +35,6 @@ func loadEndableScopeAuthSHAsForEntity(ctx context.Context, root, entityID strin
 		}
 	}
 	return shas, nil
-}
-
-// IsTerminalPromote reports whether `(kind, newStatus)` is a state
-// transition into a terminal status — the trigger for the scope-end
-// side effect. Mirrors entity.AllowedTransitions semantics: a status
-// with no outgoing edges is terminal.
-//
-// Returns false for unknown kinds or unknown statuses (cautious; the
-// trigger should fire on real terminal moves only).
-func IsTerminalPromote(k entity.Kind, newStatus string) bool {
-	allowed := entity.AllowedTransitions(k, entity.Status(newStatus))
-	if allowed != nil {
-		return len(allowed) == 0
-	}
-	// Unknown status: be conservative.
-	return false
 }
 
 // DecorateAndFinish is FinishVerb for a verb that can take an entity to a

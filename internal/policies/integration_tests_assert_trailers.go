@@ -19,7 +19,7 @@ import (
 // (`add`, `promote`, `cancel`, `move`, `reallocate`, `rename`,
 // `authorize`, `import`, `contract bind`, `contract unbind`) must
 // also reference one of: gitops.HeadTrailers, hasTrailer,
-// authorizedByOf, %(trailers (the git log format), or the
+// %(trailers (the git log format), or the
 // HistoryEvent struct (whose JSON unmarshal includes trailer-derived
 // fields).
 //
@@ -45,14 +45,13 @@ func PolicyIntegrationTestsAssertTrailers(root string) ([]Violation, error) {
 	}
 	// A test counts as "asserting the audit trail" when its body
 	// references any of these markers — direct trailer reads
-	// (gitops.HeadTrailers, hasTrailer, authorizedByOf), HistoryEvent
+	// (gitops.HeadTrailers, hasTrailer), HistoryEvent
 	// JSON consumption, or an indirect verification through a
 	// read-only verb whose output is derived from trailers
 	// (`runBin ... "show"`, `"history"`, `"check"`).
 	trailerAssertionMarkers := []string{
 		"gitops.HeadTrailers",
 		"hasTrailer(",
-		"authorizedByOf(",
 		"HistoryEvent",
 		`"aiwf-`,
 		"aiwf-verb:",

@@ -83,15 +83,9 @@ func Run(manifestPath, root, actor, onCollision string, dryRun bool, out cliutil
 
 	// Actor resolution: --actor wins, then the manifest's actor:, then the git
 	// identity.
-	source, actorStr := "--actor", actor
-	if actorStr == "" {
-		source, actorStr = "manifest actor", m.Actor
-	}
-	var aErr error
-	if actorStr == "" {
-		actorStr, aErr = cliutil.ResolveActor("", rootDir)
-	} else {
-		aErr = cliutil.CheckHumanActor(source, actorStr)
+	actorStr, aErr := m.Actor, cliutil.CheckHumanActor("manifest actor", m.Actor)
+	if actor != "" || m.Actor == "" {
+		actorStr, aErr = cliutil.ResolveActor(actor, rootDir)
 	}
 	if aErr != nil {
 		code, _ = cliutil.FinishVerbOutcome(ctx, rootDir, "aiwf import", nil, aErr, out)

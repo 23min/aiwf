@@ -78,7 +78,7 @@ func TestPolicy_FlagsHaveCompletion(t *testing.T) {
 		{cmd: "aiwf show", flag: "history"}: "integer event-count cap (0=none, -1=all); no closed set",
 
 		// Identity (could complete from git history, but YAGNI for the PoC).
-		{flag: "actor"}: "role/identifier; free-form identity string",
+		{flag: "actor"}: "human/<id>; free-form identifier",
 
 		// `aiwf authorize` flags carry free-form prose (--reason, --pause,
 		// --resume) or an agent identifier whose closed set isn't yet

@@ -1512,8 +1512,8 @@ func findingCodes(fs []Finding) []string {
 	return out
 }
 
-// buildProvenanceTree mirrors buildAllowTree from verb/allow_test.go
-// but lives here so the check package can stay self-contained.
+// buildProvenanceTree loads a small tree of entities for the provenance rules
+// to resolve scopes and targets against.
 func buildProvenanceTree(t *testing.T) *tree.Tree {
 	t.Helper()
 	root := t.TempDir()
