@@ -75,11 +75,3 @@ and takes it to be linked; nothing records the link, so `aiwf show` on the targe
 lists no referrer, and nothing says the flag was ignored. The author is never
 prompted toward the link the kind can carry, such as `--discovered-in` for a gap,
 and a mistyped or made-up id on a wrong kind goes through unchecked.
-
-For an `ai/` actor working under a scope, a dropped flag still counts toward the
-verb's scope check, which is one way a create is admitted that `aiwf check` then
-reports out of scope (G-0766).
-
-## Related
-
-- G-0766 — the verb and `aiwf check` judge a scoped create by different links.
