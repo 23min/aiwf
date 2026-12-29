@@ -1,7 +1,9 @@
 ---
 id: G-0766
 title: aiwf add admits a scoped ai/ create that aiwf check reports out of scope
-status: open
+status: addressed
+addressed_by_commit:
+    - 66e83145d
 ---
 ## What's missing
 
