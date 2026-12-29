@@ -206,7 +206,7 @@ The trailer keys are exact — `aiwf-verb`, `aiwf-entity`, `aiwf-actor`. Variant
 
 ### 10. Promote the milestone to `done`
 
-If step 1 identified any gap this milestone's own body explicitly claims to fix, close each one first — before the milestone's own promote-to-`done` step below, which ends a delegated milestone's authorize scope. After that point an agent's verb runs only under another of the agent's active scopes that reaches its target, such as an epic scope; otherwise the verb refuses it (`provenance-no-active-scope` when the agent holds no other active scope) and writes no commit, so a gap promote the agent leaves until then can fail and leave the gap for the human to close (the reason `aiwfx-wrap-epic` keeps its promote last, applied here to the reverse ordering problem: gap closure must come *before* the scope-ending act, not after it):
+If step 1 identified any gap this milestone's own body explicitly claims to fix, close each one first, so the milestone never reads as `done` while a gap it claims to fix is still open:
 
 ```bash
 aiwf promote G-NNNN addressed --by-commit <sha>
@@ -223,11 +223,11 @@ aiwf promote M-NNNN done
 No `--root`: the promote's commit belongs on the epic branch, and step 9 put this
 session in the worktree holding it.
 
-aiwf validates `in_progress → done`, rewrites frontmatter, and commits with `aiwf-verb: promote` trailers. This is the moment of closure — the last status-flip commit in the sequence, landing after the merge (and after any gap closures) so a delegated milestone's authorize scope is still live for both.
+aiwf validates `in_progress → done`, rewrites frontmatter, and commits with `aiwf-verb: promote` trailers. This is the moment of closure — the last status-flip commit in the sequence, landing after the merge and after any gap closures.
 
 Both promotes list — the gap closures above and the milestone's own — the live records whose bodies still name what each one closed; where none do, nothing prints. Read what each one prints before moving on: this is the one moment anyone holds both the closure and its consequences. Open each record named and look for a sentence that *depends* on that entity being live: work sequenced on it, a premise resting on it, something deferred to it. A record that merely mentions it in passing needs nothing. A record whose claim the closure just falsified needs `aiwf edit-body`, and the correction states what is so now — it does not add a paragraph saying the old claim was wrong.
 
-Those edits are not on the declared sequence's list. Finish the enumerated cleanup (step 11), then present the edits as their own gate. `aiwf edit-body` needs an active scope that reaches the record, and a citing record can sit anywhere in the tree, so a delegated actor may be refused; where it is, the human runs the correction. If nothing needs an edit, say so — an unremarked notice reads as unread.
+Those edits are not on the declared sequence's list. Finish the enumerated cleanup (step 11), then present the edits as their own gate. If nothing needs an edit, say so — an unremarked notice reads as unread.
 
 ### 11. Local cleanup
 
@@ -277,7 +277,7 @@ After the declared-sequence gate, finish up. The origin-branch delete is an **ou
 - *Skipping doc-lint.* Doc drift compounds; the milestone wrap is the cheap moment to catch it.
 - *Slipping unrelated code into the milestone branch.* If the change isn't part of this milestone, it's a separate `wf-patch`.
 - *Wrapping without reading `## Closes`.* A milestone that recorded a gap as the thing it resolves, wrapped without closing that gap, leaves the tracker silently overstating what's still open. Reconstructing the list from prose at wrap instead of reading the section is the same failure one step earlier: it is the search that gets skipped.
-- *Promoting a claimed-fixed gap after the milestone's own promote-done.* Ordering matters (step 10) — once `aiwf promote M-NNNN done` has ended a delegated scope, the agent's gap promote is refused at the verb unless another of its active scopes reaches the gap.
+- *Promoting a claimed-fixed gap after the milestone's own promote-done.* Until it lands, the milestone reads as `done` with its gap still open, and a session that stops there leaves it so (step 10).
 
 ## Next step
 

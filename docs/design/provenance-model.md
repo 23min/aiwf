@@ -136,7 +136,7 @@ A future delegated-force flag (`aiwf authorize --allow-force`) is filed as **G23
 
 ## Scope as a first-class FSM
 
-A scope is the kernel's unit of "this work is authorized." It is *not* a structural property of the entity tree (despite drawing on the reference graph for reachability — see "Scope check"); it is an **intentional grant** with its own lifecycle.
+A scope is the kernel's unit of "this work is authorized." It is *not* a structural property of the entity tree (despite drawing on `parent` and `discovered_in` links for reachability — see "Scope check"); it is an **intentional grant** with its own lifecycle.
 
 ### Scope states
 
@@ -163,7 +163,7 @@ Tombstone semantics for ended scopes: same as cancelled entities. The authorize 
 
 ### Scope check (the gating function)
 
-No verb gates on a scope: a human needs none, and every other actor is refused first. This is the rule under which older releases let an agent act, and the one `aiwf check` applies to the commits they wrote.
+No verb gates on a scope: a human needs none, and every other actor is refused first. This is the rule under which older releases let an agent act. `aiwf check` still judges the commits they wrote: the scope must not have been paused or ended, and the act's target must reach the scope-entity.
 
 A scope authorizes acts that are *intentional* about its scope-entity, not acts that are merely *under* its tree. The check answers: "given an active scope opened for entity S, is verb V on entity E permitted under this scope?"
 
@@ -174,19 +174,19 @@ func scopeAllows(scope Scope, verb Verb, target Entity) bool {
     }
     // Creation acts: check the new entity's references reach the scope-entity.
     if verb.IsCreation() {
-        return referenceGraph.Reaches(verb.NewEntity.References(), scope.Entity.ID)
+        return reachesScope(verb.NewEntity.References(), scope.Entity.ID)
     }
     // Move acts (strict): both endpoints must be in scope.
     if verb.IsMove() {
-        return referenceGraph.Reaches(verb.From, scope.Entity.ID) &&
-               referenceGraph.Reaches(verb.To, scope.Entity.ID)
+        return reachesScope(verb.From, scope.Entity.ID) &&
+            reachesScope(verb.To, scope.Entity.ID)
     }
     // All other acts: target must reach scope-entity.
-    return referenceGraph.Reaches(target.ID, scope.Entity.ID)
+    return reachesScope(target.ID, scope.Entity.ID)
 }
 ```
 
-Reachability uses the **reference-graph index** built at tree-load time (the I2 step 11 deliverable; also used by `aiwf show`'s `referenced_by` field). An entity E reaches scope-entity S iff there exists a chain of frontmatter references (`parent`, `depends_on`, `addressed_by`, `relates_to`, `discovered_in`, etc., as defined in the schema) from E to S. The chain is bounded by the existing kind reference grammar.
+An entity reaches scope-entity S when it is S, when its chain of `parent` links leads to S, or when its `discovered_in` names an entity that reaches S that way. An acceptance criterion counts as its milestone. No other reference carries reach: a `depends_on`, `addressed_by` or `relates_to` link can cross from one epic's work into another's, and a scope stops at that boundary. `ReachesScope` in `internal/tree/tree.go` holds the rule.
 
 ### Composition with entity FSMs
 
@@ -376,8 +376,7 @@ The two scopes are independent. Each pause/resume is a distinct commit, recovera
 **Example 5: Scope ends when epic completes.**
 ```
 [Claude:]  aiwf promote E-03 done
-           # E-03 reaches itself trivially via the reference graph, so the
-           # scope covered the act. The target state (`done`) is terminal, so
+           # E-03 is the scope-entity itself, so the scope covered the act. The target state (`done`) is terminal, so
            # the same commit ends the scope.
            # Trailers: aiwf-actor: ai/claude, aiwf-principal: human/peter,
            #          aiwf-on-behalf-of: human/peter, aiwf-authorized-by: 4b13a0f,
