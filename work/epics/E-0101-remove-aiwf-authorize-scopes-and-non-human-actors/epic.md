@@ -153,7 +153,7 @@ itself.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| A consumer repository whose history holds an aiwf commit with no `aiwf-actor`, or with a non-human actor and no human principal, gets an error from every `aiwf check` after upgrading | low | aiwf writes an actor on every commit. It writes a non-human actor with no principal only from a contract verb run with `--actor`, and `aiwf check` already reports that commit. The release note says to ratify each with `aiwf acknowledge illegal` |
+| A consumer repository whose history holds an aiwf commit with no `aiwf-actor`, or with a non-human actor and no human principal, gets an error from every `aiwf check` after upgrading | low | aiwf writes an actor on every commit. Only a contract verb run with `--actor`, in a release before M-0368, wrote a non-human actor with no principal, and `aiwf check` already reports that commit. The release note says to ratify each with `aiwf acknowledge illegal` |
 | A reader or rule outside the listed surface still keys on a removed trailer | med | each removal milestone runs `aiwf check`, `aiwf history` and `aiwf show` on this repository; `aiwf-branch-sha` is on no commit in `main`, so its readers are covered by unit tests instead |
 
 ## Milestones
