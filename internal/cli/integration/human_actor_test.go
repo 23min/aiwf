@@ -28,7 +28,7 @@ var actorCommandArgs = map[string][]string{
 	"aiwf acknowledge mistag":      {"G-0001", "--reason", "x"},
 	"aiwf add":                     {"gap", "--title", "A gap"},
 	"aiwf add ac":                  {"M-0001", "--title", "A criterion"},
-	"aiwf archive":                 {"--apply"},
+	"aiwf archive":                 {},
 	"aiwf authorize":               {"E-0001", "--to", "ai/claude"},
 	"aiwf cancel":                  {"G-0001"},
 	"aiwf contract bind":           {"C-0001", "--validator", "v", "--schema", "s", "--fixtures", "f"},
@@ -53,8 +53,8 @@ var actorCommandArgs = map[string][]string{
 
 // TestEveryCommand_RefusesNonHumanActor: every command that takes --actor
 // exits 2 on an actor that is not human/<id>, names it, and leaves the
-// repository, .git included, byte for byte as it was. --force, --audit-only and
-// --format=json change none of that. The commands come from the command tree, so
+// repository, .git included, byte for byte as it was. --force, --audit-only,
+// --dry-run and --format=json change none of that. The commands come from the command tree, so
 // a new one fails here until it has an entry above.
 //
 // One actor has the wrong role and one the right role and no identifier: a
@@ -102,6 +102,13 @@ func TestEveryCommand_RefusesNonHumanActor(t *testing.T) {
 				extra = append(extra, "--reason", "x")
 			}
 			variants[override] = extra
+		}
+
+		if cmd.Flag("apply") != nil {
+			variants["apply"] = []string{"--apply"}
+		}
+		if cmd.Flag("dry-run") != nil {
+			variants["dry-run"] = []string{"--dry-run"}
 		}
 
 		for variant, extra := range variants {

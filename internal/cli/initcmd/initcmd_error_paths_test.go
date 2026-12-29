@@ -21,20 +21,51 @@ import (
 // neither portably triggerable. Every other flagged branch below is
 // genuinely triggerable.
 //
-// Serial: TestRun_InitFailure uses testutil.BrokenGitIdentity, which
-// uses t.Setenv, which panics under t.Parallel.
+// Serial: TestRun_NeedsAnIdentityOnlyToCreateTheConfig uses
+// testutil.BrokenGitIdentity, which uses t.Setenv, which panics under
+// t.Parallel.
 
-// TestRun_InitFailure covers Run's bare initrepo.Init guard: no local
-// git identity configured, combined with BrokenGitIdentity's broken
-// global git config, makes ensureConfig's deriveActor call fail.
-func TestRun_InitFailure(t *testing.T) {
+// TestRun_NeedsAnIdentityOnlyToCreateTheConfig: with no usable git identity, a
+// first init names the email it could not use and exits 2 before it takes the
+// repo lock, so .git is left as it was, on a dry run too. Once aiwf.yaml
+// exists, init has no identity to check and runs again without one.
+func TestRun_NeedsAnIdentityOnlyToCreateTheConfig(t *testing.T) {
 	testutil.BrokenGitIdentity(t)
 	root := t.TempDir()
 	if out, err := exec.Command("git", "init", "-q", root).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
-	rc := initcmd.Run(root, "", false, false, false, "", false, false, false, nil, nil)
-	if rc != cliutil.ExitInternal {
+	run := func(actor string, dryRun bool) int {
+		return initcmd.Run(root, actor, dryRun, true, false, "", false, false, true, nil, nil)
+	}
+	for _, dryRun := range []bool{false, true} {
+		rc, stdout, stderr := testutil.CaptureRun(t, func() int { return run("", dryRun) })
+		if rc != cliutil.ExitUsage || !strings.Contains(stderr, "no-at-sign") {
+			t.Errorf("dryRun=%v: rc = %d, want ExitUsage and the unusable email named\n%s%s", dryRun, rc, stdout, stderr)
+		}
+		for _, written := range []string{"aiwf.yaml", ".git/aiwf.lock"} {
+			if _, err := os.Stat(filepath.Join(root, written)); !os.IsNotExist(err) {
+				t.Errorf("dryRun=%v: the refused init left %s (stat: %v)", dryRun, written, err)
+			}
+		}
+	}
+	if rc := run("human/test", false); rc != cliutil.ExitOK {
+		t.Fatalf("init with --actor: rc = %d, want ExitOK", rc)
+	}
+	if rc := run("", false); rc != cliutil.ExitOK {
+		t.Errorf("init over an existing aiwf.yaml: rc = %d, want ExitOK", rc)
+	}
+}
+
+// TestRun_InitFailure: a failure inside initrepo.Init, here an aiwf.yaml that
+// does not parse, exits as an internal error.
+func TestRun_InitFailure(t *testing.T) {
+	t.Parallel()
+	root := freshGitRepo(t)
+	if err := os.WriteFile(filepath.Join(root, "aiwf.yaml"), []byte("hosts: [\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if rc := initcmd.Run(root, "", false, true, false, "", false, false, true, nil, nil); rc != cliutil.ExitInternal {
 		t.Errorf("rc = %d, want ExitInternal", rc)
 	}
 }

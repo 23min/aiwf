@@ -168,9 +168,10 @@ func SortedTrailers(trailers []Trailer) []Trailer {
 }
 
 // roleIDPattern matches the `<role>/<id>` shape used by aiwf-actor,
-// aiwf-principal, and aiwf-on-behalf-of: exactly one '/', no
-// whitespace, neither side empty, slash-free either side.
-var roleIDPattern = regexp.MustCompile(`^[^\s/]+/[^\s/]+$`)
+// aiwf-principal, and aiwf-on-behalf-of: exactly one '/', neither side
+// empty, and no whitespace or control character, Unicode's included. The
+// joiners some names and emoji are written with are neither, and are allowed.
+var roleIDPattern = regexp.MustCompile(`^[^\s\p{Z}\p{Cc}/]+/[^\s\p{Z}\p{Cc}/]+$`)
 
 // IsHumanActor reports whether actor is human/<id>, the only actor a verb
 // records (ADR-0059).

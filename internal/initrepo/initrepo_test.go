@@ -13,7 +13,7 @@ import (
 )
 
 // freshGitRepo gives each test an isolated repo with a deterministic
-// git identity so deriveActor's user.email path is exercisable.
+// git identity so DeriveActor's user.email path is exercisable.
 // GIT_{AUTHOR,COMMITTER}_{NAME,EMAIL} are seeded once in TestMain
 // (setup_test.go) — using t.Setenv here would panic under t.Parallel.
 func freshGitRepo(t *testing.T) string {
@@ -23,7 +23,7 @@ func freshGitRepo(t *testing.T) string {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
-	// Configure user.email locally so deriveActor's git-config path works
+	// Configure user.email locally so DeriveActor's git-config path works
 	// regardless of the test host's global config.
 	for _, args := range [][]string{
 		{"config", "user.email", "peter@example.com"},
@@ -63,7 +63,7 @@ func TestInit_FreshRepo(t *testing.T) {
 	}
 	// Identity is no longer stored — aiwf init must omit `actor:`
 	// from the fresh aiwf.yaml. The git-config-derived actor still
-	// gates init's success (deriveActor refuses if absent).
+	// gates init's success (DeriveActor refuses if absent).
 	if cfg.LegacyActor != "" {
 		t.Errorf("LegacyActor = %q, want empty (init must not write actor: to fresh aiwf.yaml)", cfg.LegacyActor)
 	}

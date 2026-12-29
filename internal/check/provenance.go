@@ -914,8 +914,9 @@ func indexCommitTrailersForProvenance(trailers []gitops.Trailer) map[string]stri
 	return out
 }
 
-// roleIDOK is the same regex gitops.ValidateTrailer uses, exposed for
-// in-package shape checks (gitops keeps the regex unexported).
+// roleIDOK reports whether s has the <role>/<id> shape: exactly one '/',
+// neither side empty, and no space, tab or newline. The pattern a verb writes
+// under (gitops) also refuses every other Unicode space and control character.
 func roleIDOK(s string) bool {
 	if s == "" {
 		return false
