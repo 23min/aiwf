@@ -39,7 +39,7 @@ I2.5 removes `aiwf.yaml.actor` entirely. Actor identity is derived at runtime:
 | `git config user.email` | default | `human/<localpart>`, read in the resolved target repository (including `--root`), with Git's normal global fallback |
 | (no source) | n/a | verb refuses with usage error; `aiwf doctor` flags this as misconfiguration |
 
-`aiwf doctor` validates that `git config user.email` is set and well-formed (`<role>/<id>` derivable). The `<role>/<id>` regex is the same as today: `^[^\s/]+/[^\s/]+$` (exactly one `/`, no whitespace, neither side empty).
+`aiwf doctor` validates that `git config user.email` is set and well-formed (`<role>/<id>` derivable). The shape is exactly one `/`, neither side empty, and no whitespace or control character, Unicode's included; `roleIDPattern` in `internal/gitops/trailers.go` holds the pattern.
 
 This decoupling fixes the multi-clone bug for free: each developer's checkout uses their own git config; worktrees inherit the parent repo's config; CI bots use whatever identity the runner is configured with.
 
@@ -102,13 +102,17 @@ Validated at write time by the verb (refuse on shape mismatch):
 
 | Trailer | Shape rule |
 |---|---|
-| `aiwf-actor:` | `<role>/<id>` regex (existing). |
-| `aiwf-principal:` | Same regex. Role must start with `human/`. |
-| `aiwf-on-behalf-of:` | Same regex. Role must start with `human/`. |
-| `aiwf-authorized-by:` | 7–40 hex characters (matches `git rev-parse` output). |
+| `aiwf-actor:` | `human/<id>`, in the shape above. |
 | `aiwf-scope:` | Closed set: `opened`, `paused`, `resumed`. |
 | `aiwf-branch:` | `^[A-Za-z0-9._/-]+$` plus no leading slash and no embedded `..` (M-0102). Permissive subset of git's refname grammar; the additional constraints are checked separately so the error messages are targeted. |
-| `aiwf-scope-ends:` | Same shape as `aiwf-authorized-by:` — 7–40 hex. |
+| `aiwf-scope-ends:` | 7–40 hex characters (matches `git rev-parse` output). |
+
+No verb writes these three. `aiwf check` validates them in the commits older releases made:
+
+| Trailer | Shape rule |
+|---|---|
+| `aiwf-principal:`, `aiwf-on-behalf-of:` | `human/<id>`. |
+| `aiwf-authorized-by:` | 7–40 hex characters. |
 
 Every trailer value, listed here or not, is one line. A verb whose trailer value would span lines refuses it and makes no commit, because git does not read such a value back as written, and can lose the commit's other trailers with it.
 

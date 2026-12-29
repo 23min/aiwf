@@ -269,18 +269,10 @@ introduces no new git primitive (ordinary branches, no dedicated ref).
   A worktree mid-rebase-of-something-unrelated can't safely branch-and-commit
   in place; EMB needs a fallback for that narrow case (unresolved — see
   "Open design questions").
-- **EMB does not implement `ADR-0010`'s "AI chokepoint."** Per
-  `internal/verb/allow.go`, the actual authorization gate
-  (`scopeAllows(actor, verb, entity)`) is governed by **entity-reference-graph
-  reachability** — does the mutated entity (or its outbound references, for a
-  creation) reach the scope-entity named in an open `aiwf authorize` scope —
-  not by which git ref or branch a commit lands on. EMB's branch-per-mutation
-  mechanism has **no bearing whatsoever** on AI-actor authorization, in
-  either direction; it solves id-collision and discoverability, a
-  completely orthogonal axis. `ADR-0010`'s own "AI chokepoint" section left
-  its actual mechanism as a downstream planning question — whatever answers
-  it, it's entity-reachability, not branch topology, and EMB should not be
-  credited with closing that question.
+- **EMB has no bearing on who may run a verb.** A verb accepts any human
+  actor and refuses every other (ADR-0059), whichever git ref or branch the
+  commit lands on. EMB solves id-collision and discoverability, an orthogonal
+  axis.
 
 **Risks, not yet resolved:**
 
@@ -851,16 +843,12 @@ manual tool invocations.
   regardless of how the minting-strategy question resolves.
 - `docs/design/design-decisions.md` §"Stable ids and rename
   ergonomics" — the kernel commitment this whole initiative serves.
-- `docs/design/provenance-model.md` — principal × agent × scope
-  provenance that any new commit-construction path (mint hooks, `--to-trunk`,
+- `docs/design/provenance-model.md` — the human-actor provenance that any
+  new commit-construction path (mint hooks, `--to-trunk`,
   the gaps-inbox, EMB) must continue to stamp correctly.
 - `docs/adr/ADR-0010-branch-model-ritualized-work-on-branches-author-iteration-on-main.md`
   (`status: accepted`) — the Tier-1/Tier-2 branch model EMB operates
-  *within* (it only wraps Tier-1, main-direct mutations). Its "AI chokepoint"
-  section left the actual AI-authorization mechanism as a downstream
-  planning question; `internal/verb/allow.go` (entity-reference-graph
-  reachability, not branch topology) is what actually answers it — EMB
-  does not. See §4 above.
+  *within* (it only wraps Tier-1, main-direct mutations).
 - `docs/initiatives/check-performance-incremental-revwalk-cache.md` — a
   sibling initiative, spawned directly from pressure-testing EMB's retry
   cost against this repo's real pre-push hook. Its two independently-safe

@@ -308,7 +308,7 @@ These rules pin the principal × agent × scope provenance commitments. Codified
 | Rule id | Scope | Statement | Reasoning | Load-bearing? | Severity if violated |
 |---|---|---|---|---|---|
 | R-FP-0111 | identity | Operator identity is derived at runtime from `git config user.email` (or `--actor human/<id>` override), not stored in `aiwf.yaml`. | Codified in provenance-model.md. Per-checkout identity is required for the multi-clone case. | load-bearing | error |
-| R-FP-0112 | identity | The `<role>/<id>` regex is `^[^\s/]+/[^\s/]+$` — exactly one `/`, no whitespace, both sides non-empty. | Codified in provenance-model.md. The parsed-shape rule is a precondition for the human-vs-non-human distinction. | load-bearing | error |
+| R-FP-0112 | identity | An identity is `<role>/<id>`: exactly one `/`, both sides non-empty, no whitespace or control character, Unicode's included. | Codified in provenance-model.md. The parsed-shape rule is a precondition for the human-vs-non-human distinction. | load-bearing | error |
 | R-FP-0113 | identity | An actor is `human/<id>`. Every verb refuses any other role before it writes. | Codified in ADR-0059 and provenance-model.md. Every act traces to a named human. | load-bearing | error |
 
 ### 6b. Trailer rules
