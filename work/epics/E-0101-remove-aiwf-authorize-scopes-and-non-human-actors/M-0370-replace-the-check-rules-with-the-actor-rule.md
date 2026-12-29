@@ -150,6 +150,8 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 - What only the isolation rules use goes with them: the branch oracle, the reflog walk and the cherry-pick gathering. The shallow-clone warning stays under a new code, since it says when history was not judged. `promote-on-wrong-branch` reads the commit graph and `listRitualBranches`, which stay; the second moves out of `isolation_escape_oracle.go`.
 - `TestPolicy_AcksHelperLift` lists the isolation rules among the readers of acknowledgments and changes with them.
 - The release note says to ratify a newly reported commit with `aiwf acknowledge illegal`, as the epic's risk table promises.
+- `roleIDOK` in `internal/check/provenance.go` is a second copy of the identity shape in `internal/gitops/trailers.go`, and accepts Unicode spaces and control characters that one refuses. The actor rule settles which of the two judges history.
+- M-0368's release note ends by saying `aiwf check` still reads the three old trailers. This milestone's note corrects that if it stops being true.
 - The two legal-workflows documents in `docs/design/` drop the same rules.
 
 ## Surfaces touched
