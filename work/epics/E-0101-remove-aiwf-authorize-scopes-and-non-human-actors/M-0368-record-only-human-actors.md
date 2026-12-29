@@ -149,11 +149,46 @@ D-0102 bars evidencing a criterion with a sentence pinned there. **Code referenc
 
 ## Release note
 
+**Breaking:** aiwf records only human actors. Every command that takes `--actor` accepts
+`human/<id>` and refuses any other role, such as `ai/claude` or `bot/ci`, before it
+writes anything. `aiwf import` applies the same rule to the manifest's `actor:`, unless
+`--actor` overrides it. `--principal` is gone from every command, and no command writes
+`aiwf-principal`, `aiwf-on-behalf-of` or `aiwf-authorized-by`. `aiwf authorize` still
+opens a scope, but a scope no longer lets an agent act.
+
+**To migrate:** an assistant that passed `--actor ai/<id> --principal human/<you>` drops
+both flags, and the actor comes from `git config user.email`. A CI job that passed
+`--actor bot/<id>` sets that email, or passes `--actor human/<id>` for the person who
+answers for the job.
+
+**For scripts:** a refused actor exits 2, where a missing principal or scope exited 1. The
+refusal is plain text on stderr for several commands, `aiwf promote` and `aiwf retitle`
+among them, even under `--format=json`. With no usable git identity, `aiwf whoami` exits
+2 instead of 1, and a first `aiwf init` exits 2 instead of 3. An id that holds a
+no-break space, any other Unicode space or a control character is refused.
+
+Commits that already carry the three trailers still show in `aiwf history`, and
+`aiwf check` still reads them.
+
 ## Decisions made during implementation
 
 - (none)
 
 ## Validation
+
+Measured 2026-12-29 at `791d82843`, Linux 7.0.14, git 2.51.1, go1.25.12. Each command was
+expected to exit 0, and did, unless its line says otherwise.
+
+- `go vet ./...`, `make lint` and `go build ./cmd/aiwf`.
+- `go test -count=1 -skip '^TestFSMHistoryConsistent_PerfBudget$' ./...`, run as four
+  parallel parts that together ran every test, then
+  `go test -count=1 -run '^TestFSMHistoryConsistent_PerfBudget$' ./internal/check` alone,
+  since it measures time.
+- `aiwf check --since cf2f03b2f`, built from this branch, where `cf2f03b2f` is the commit
+  the branch starts from: 0 errors. Without `--since`, a branch that has no upstream skips
+  the rules that read commits.
+- Commitment 9 in `CLAUDE.md` (M-0368/AC-6): `grep -niE 'principal|authorize|may be an
+  LLM|\bbot\b' CLAUDE.md`, expected no match, observed none (exit 1).
 
 ## Deferrals
 
