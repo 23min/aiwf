@@ -343,22 +343,7 @@ var hintTable = map[string]string{
 	// advisory for the operator to resolve.
 	"roadmap-case-collision": "remove one case-variant of the roadmap file (`git rm`) so a single canonical ROADMAP.md (or the lowercase convention the repo already uses) remains at the repo root",
 
-	// isolation-escape — AI-actor commit on a branch that doesn't
-	// match the active scope's recorded aiwf-branch:. Three sovereign
-	// override paths leave a clean audit trail; the hint names all
-	// three so an operator who hits the finding sees a single place
-	// that lists every legitimate way out. acknowledge-illegal is
-	// listed first as the canonical kernel-native path — separate
-	// empty commit, no history rewrite, traces via `aiwf history`
-	// through the aiwf-force-for trailer; the cherry-pick and amend
-	// paths remain documented for the cases where a human re-author
-	// or in-place sovereign override is the right shape. Lineage via
-	// `aiwf history` covers M-0106 (original 2-path hint) and
-	// M-0159/AC-9 (acknowledge-illegal addition).
-	"isolation-escape":                    "the AI-actor commit landed on a branch that doesn't match the active scope's recorded `aiwf-branch:`. Override paths: (a) canonical: run `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor — records a separate audit-trail commit (aiwf-verb: acknowledge-illegal + aiwf-force-for: <sha>) that silences the finding without rewriting the original commit; (b) re-author via `git cherry-pick -x <sha>` — preserves the marker and changes the committer to a human, suppressing the finding; (c) amend the violating commit with `git commit --amend --trailer 'aiwf-force: <reason>'` and an `aiwf-actor: human/<id>` trailer to record the sovereign override. See E-0030 epic body §\"Sovereign override surface\" for the audit trail each path produces.",
-	"isolation-escape-oracle-failure":     "advisory: the branch-choreography oracle could not resolve one or more refs, so isolation-escape could not be checked for the affected commits. It fails shut on correctness (no false positives) and fails open on coverage, so this is operator visibility, not a blocker — inspect the named ref (`git show-ref <ref>`) and re-run `aiwf check` once it resolves. See D-0019 for the contract.",
-	"isolation-escape-orphaned-ai-commit": "an AI-actor commit was orphaned by a non-fast-forward update (force-push) on a ritual branch, so the kernel can't tell whether it was on the correct branch. Review the commit; if it was deliberate sovereign-human work, record it via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor.",
-	"promote-on-wrong-branch":             "an activating-promote (e.g. `aiwf promote E-NNNN active` / `aiwf promote M-NNNN in_progress`) landed on a branch other than the entity's expected parent branch, contrary to ADR-0010 (sovereign acts land on the parent branch before the ritual branch is cut). Land future activations on the parent branch; if this placement was deliberate, silence the commit via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor, or add an `aiwf-force: <reason>` trailer to the promote commit.",
+	"promote-on-wrong-branch": "an activating-promote (e.g. `aiwf promote E-NNNN active` / `aiwf promote M-NNNN in_progress`) landed on a branch other than the entity's expected parent branch, contrary to ADR-0010 (sovereign acts land on the parent branch before the ritual branch is cut). Land future activations on the parent branch; if this placement was deliberate, silence the commit via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor, or add an `aiwf-force: <reason>` trailer to the promote commit.",
 }
 
 // HintFor returns the canonical action hint for a given code+subcode.

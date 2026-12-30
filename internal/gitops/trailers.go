@@ -36,14 +36,11 @@ const (
 	// TrailerBranchSHA (M-0161/AC-6, G-0206) records the bound
 	// branch's tip SHA at scope-open time on `aiwf authorize`
 	// commits. Composes with TrailerBranch (which records the
-	// branch's short name): when a branch is renamed after scope
-	// open, name-only resolution false-positives; SHA-based
-	// resolution (via BranchOracle.BranchOfSHA) survives renames
-	// transparently. The trailer is OPTIONAL — pre-M-0161/AC-6
+	// branch's short name), so a reader can find the branch after
+	// a rename. The trailer is OPTIONAL — pre-M-0161/AC-6
 	// authorize commits and future-branch carve-outs (M-0103 /
 	// M-0105 where --branch names a branch that doesn't yet
-	// exist) omit it; the rule falls back to name-only
-	// resolution in those cases. Value is the canonical
+	// exist) omit it. Value is the canonical
 	// 40-char lowercase hex SHA-1 shape (enforced by
 	// ValidateTrailer at write time).
 	TrailerBranchSHA = "aiwf-branch-sha"

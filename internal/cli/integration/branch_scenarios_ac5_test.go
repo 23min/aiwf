@@ -10,12 +10,7 @@ import (
 // trailer-verb-unknown findings, end-to-end through the gather→
 // consumer wiring.
 //
-// AC-3's helper-lift already wired RunTrailerVerbUnknown to
-// consume the gather-layer-computed ackedSHAs map (the third
-// concrete consumer of WalkAcknowledgedSHAs, alongside
-// FSMHistoryConsistent's illegal-transition + forced-untrailered
-// subcodes and RunIsolationEscape). AC-3 also pinned the
-// unit-level signature consumption in
+// The unit-level pin of the ackedSHAs parameter is
 // internal/check/trailer_verb_unknown_ack_test.go.
 //
 // AC-5's contribution is the REAL-GIT E2E proof: the same
@@ -54,8 +49,7 @@ import (
 //
 //  4. No-history-rewrite — after acknowledgment, the original
 //     stray commit's `aiwf-verb: <fabricated>` trailer still
-//     reads the original fabricated value. Mirrors AC-4's group
-//     3 author-preservation pin: the verb produces a NEW empty
+//     reads the original fabricated value: the verb produces a NEW empty
 //     commit; it does NOT rewrite the offending commit's
 //     trailers, message, or SHA.
 

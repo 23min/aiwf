@@ -64,18 +64,13 @@ var CodePromoteOnWrongBranch = codespkg.Code{ID: "promote-on-wrong-branch", Clas
 // rule for that entity (fail-shut on correctness).
 //
 // commits must be ordered oldest-first (matches the
-// RunProvenance convention). Unlike the original M-0161/AC-8
-// design, this rule no longer asks a [BranchOracle] "what
-// branches is this commit reachable from" — that question
-// requires enumerating and name-filtering local branches, which
-// is exactly what silently missed G-0270's incident (the
-// activation commit landed on a non-ritual-shaped branch, so the
-// oracle's branch enumeration never indexed it, and the rule
-// stayed silent on an "unknown branch"). Instead it asks the
-// narrower, branch-name-independent question "is this commit
+// RunProvenance convention). The rule asks "is this commit
 // correctly reachable from the expected branch," via dag,
-// branchTips, and trunkShort. Only a nil dag fail-shuts the whole
-// rule (no ancestry data at all to test against).
+// branchTips, and trunkShort. It does not ask which branches hold
+// the commit: that needs a list of branches filtered by name, and
+// an activation commit can land on a branch of any name. Only a
+// nil dag fail-shuts the whole rule (no ancestry data at all to
+// test against).
 //
 // The correctness test is NOT a single ancestor check — plain
 // full-ancestry (any path) can't distinguish two very different
@@ -146,9 +141,8 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 	// Computed once, reused per commit: the set of SHAs on trunk's
 	// OWN first-parent lineage. Membership distinguishes "landed
 	// directly on trunk" from "arrived via a merged-in side branch"
-	// (see the doc comment above) — the same distinction the old
-	// BranchOracle's FirstParentBranches captured implicitly, kept
-	// here since full ancestry alone can't tell the two apart.
+	// (see the doc comment above), which full ancestry alone can't
+	// tell apart.
 	var onTrunkFirstParent map[string]bool
 	if trunkTip := branchTips[trunkShort]; trunkTip != "" {
 		onTrunkFirstParent = make(map[string]bool, len(dag.parents))
@@ -169,8 +163,7 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 		if !isActivatingPromoteTransition(entityID, entity.Status(targetStatus)) {
 			continue
 		}
-		// Per-commit force suppresses (existing override
-		// pattern shared with M-0106).
+		// Per-commit force suppresses.
 		if idx[gitops.TrailerForce] != "" {
 			continue
 		}
@@ -225,8 +218,7 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 // expectations and are out of the rule's domain.
 //
 // The entity id's leading prefix character disambiguates the
-// kind without requiring a tree lookup (the rule stays pure
-// per the BranchOracle pattern). E-NNNN → epic; M-NNNN →
+// kind without requiring a tree lookup, so the rule stays pure. E-NNNN → epic; M-NNNN →
 // milestone.
 func isActivatingPromoteTransition(entityID string, targetStatus entity.Status) bool {
 	if strings.HasPrefix(entityID, "E-") {

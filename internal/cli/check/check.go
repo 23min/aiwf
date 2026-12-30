@@ -113,16 +113,15 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	findings = append(findings, contractFindings...)
 
 	// M-0216/AC-5: the shared per-check HEAD-reachable history walk.
-	// Computed ONCE here, then threaded to every rule that used to spawn
-	// its own `git log HEAD` — the acks/ack-entities/audit-only/
-	// cherry-pick/provenance-commits gathers all derive from this single
-	// slice now (collapsing five reachable-history passes to one).
+	// Computed ONCE here, then threaded to every gather that reads
+	// HEAD's history: acks, ack-entities, audit-only and provenance
+	// commits.
 	head, headErr := check.WalkHeadCommits(ctx, resolved)
 	if headErr != nil {
 		// M-0216 Finding 1: a HEAD-history read failure (corrupt object
 		// store / partial clone where HEAD resolves but the walk fails)
-		// must fail loud, not silently disable the provenance /
-		// isolation-escape gathers that derive from this single walk.
+		// must fail loud, not silently disable the provenance gathers
+		// that derive from this single walk.
 		// Restores the pre-refactor readProvenanceCommits fail-loud path.
 		// The error itself is unit-tested in internal/check
 		// (TestWalkHeadCommits_FailsLoudOnUnreadableHistory); this handler

@@ -12,17 +12,13 @@ import (
 // head_history.go — E-0053 / M-0216 AC-5: the shared per-check
 // HEAD-reachable history walk.
 //
-// Before this, five gather rules each spawned their own `git log HEAD`
-// over the same reachable history: WalkAcknowledgedSHAs,
-// WalkAcknowledgedSHAEntities, walkAuditOnlyAcksByEntity,
-// WalkCherryPicks, and readProvenanceCommits. WalkHeadCommits walks
-// that history ONCE into a typed slice; each of those rules now derives
-// its result from the slice in-memory (preserving its exact predicate)
-// rather than re-walking. The CLI gather layer computes the slice once
-// per check invocation and threads it through — the same single-compute
-// / cascading-pass-through pattern the ackedSHAs map already uses (and
-// the acks_helper_lift policy still pins WalkAcknowledgedSHAs as the
-// single ackedSHAs source).
+// WalkHeadCommits walks HEAD's reachable history ONCE into a typed
+// slice; the gathers that read it (WalkAcknowledgedSHAs,
+// WalkAcknowledgedSHAEntities, walkAuditOnlyAcksByEntity and the
+// provenance commits) derive their results from the slice in memory.
+// The CLI gather layer computes the slice once per check invocation and
+// threads it through, as it does the ackedSHAs map (the acks_helper_lift
+// policy pins WalkAcknowledgedSHAs as that map's single source).
 
 // headRecMarker delimits per-commit records in WalkHeadCommits' git
 // output. A printable marker (rather than a control byte) so the
@@ -36,21 +32,19 @@ const headRecMarker = "===AIWF-HEADREC==="
 const CodeShallowHistory = "shallow-history"
 
 // HeadCommit is one HEAD-reachable commit captured by WalkHeadCommits:
-// the union of fields the five trailer-reading gather rules need, plus
+// the union of fields the trailer-reading gathers need, plus
 // the author date and subject the render single pass (M-0221) reads.
 //
 // Trailers is parsed once (from `%(trailers:unfold=true)`) and shared;
-// AuthorEmail / CommitterEmail feed the cherry-pick identity-gap check;
-// Body feeds the cherry-pick marker match and the provenance
-// aiwf-trailer grep.
+// Body feeds the provenance aiwf-trailer grep.
 //
 // AuthorDate (%aI) and Subject (%s) are additive (M-0221): no check
 // consumer reads them, so extending the record leaves every check
 // gather byte-identical. render's single pass uses them to reproduce
 // entityview.HistoryEvent (Date + Detail) and to date scope open/end
 // events without the per-SHA `git show` the scope views used. Body
-// stays %B (the full raw message) so the two check body-greps are
-// unchanged; the render bucketer derives the prose body from it.
+// is %B (the full raw message), which that grep needs; the render
+// bucketer derives the prose body from it.
 //
 // Trailer-shape assumption (M-0216 AC-5): the provenance gather replaced
 // `%(trailers:only=true,unfold=true)` with this `%(trailers:unfold=true)`
@@ -62,19 +56,17 @@ const CodeShallowHistory = "shallow-history"
 // the `only=true` path dropped. A latent constraint, not a structural
 // invariant.
 type HeadCommit struct {
-	SHA            string
-	Trailers       []gitops.Trailer
-	AuthorEmail    string
-	CommitterEmail string
-	AuthorDate     string
-	Subject        string
-	Body           string
+	SHA        string
+	Trailers   []gitops.Trailer
+	AuthorDate string
+	Subject    string
+	Body       string
 }
 
 // WalkHeadCommits walks HEAD's reachable history once, oldest-first,
 // and returns one HeadCommit per commit. Oldest-first matches the
 // `--reverse` order readProvenanceCommits depends on; the map-building
-// consumers (acks, audit-only, cherry-picks) are order-insensitive.
+// consumers (acks, audit-only) are order-insensitive.
 //
 // Returns (nil, nil) for an empty root, a non-git directory, or a repo
 // with no commits yet — the consumers treat a nil slice as "no commits
@@ -86,26 +78,21 @@ type HeadCommit struct {
 // or a partial/blobless clone missing a reachable commit — returns a
 // non-nil error. The sole production caller (internal/cli/check) fails
 // the whole check with ExitInternal on that error rather than reading
-// the unreadable history as "no commits". This restores the fail-loud
-// behavior the pre-refactor readProvenanceCommits had: a shared walk
-// that silently returned nil here would disable the provenance /
-// isolation-escape / promote-on-wrong-branch integrity checks on a
-// degraded repo with no signal at all. The error path is outside the
-// byte-identical claim's domain — a healthy tree never triggers it.
+// the unreadable history as "no commits": a walk that silently returned
+// nil here would disable the provenance checks on a degraded repo with
+// no signal at all.
 //
-// One `git log --reverse HEAD` subprocess replaces the five the gather
-// rules used to each spawn (E-0053 / M-0216 AC-5).
+// One `git log --reverse HEAD` subprocess serves every gather.
 func WalkHeadCommits(ctx context.Context, root string) ([]HeadCommit, error) {
 	if root == "" || !hasGitCommits(ctx, root) {
 		return nil, nil
 	}
 	// Marker-first, then US-separated fixed fields, with %B (the body,
 	// which carries newlines) LAST so a SplitN on the unit separator
-	// keeps the body intact. Field order: SHA, author-email,
-	// committer-email, author-date, subject, trailers, body. The two
-	// multi-line fields (trailers, body) sit last; author-date and
+	// keeps the body intact. Field order: SHA, author-date, subject,
+	// trailers, body. The two multi-line fields (trailers, body) sit last; author-date and
 	// subject are single-line, so they add no ambiguity to the split.
-	format := "tformat:" + headRecMarker + "%n%H%x1f%ae%x1f%ce%x1f%aI%x1f%s%x1f%(trailers:unfold=true)%x1f%B"
+	format := "tformat:" + headRecMarker + "%n%H%x1f%aI%x1f%s%x1f%(trailers:unfold=true)%x1f%B"
 	cmd := exec.CommandContext(ctx, "git", "log", "--reverse", "--pretty="+format, "HEAD")
 	cmd.Dir = root
 	out, err := cmd.Output()
@@ -118,17 +105,17 @@ func WalkHeadCommits(ctx context.Context, root string) ([]HeadCommit, error) {
 // parseHeadCommits splits WalkHeadCommits' marker-delimited output into
 // HeadCommit values. Each record is the text between two marker lines:
 //
-//	<SHA><US><author-email><US><committer-email><US><author-date><US><subject><US><trailers…><US><body…>
+//	<SHA><US><author-date><US><subject><US><trailers…><US><body…>
 //
 // Trailers and body may both span multiple lines; SplitN with a limit
-// of 7 keeps the body (the last field) whole. author-date and subject
+// of 5 keeps the body (the last field) whole. author-date and subject
 // are single-line fields added for the render single pass (M-0221).
 func parseHeadCommits(out string) []HeadCommit {
 	var commits []HeadCommit
 	for _, chunk := range splitOnLineMarker(out, headRecMarker) {
 		chunk = strings.TrimPrefix(chunk, "\n")
-		fields := strings.SplitN(chunk, "\x1f", 7)
-		if len(fields) < 7 {
+		fields := strings.SplitN(chunk, "\x1f", 5)
+		if len(fields) < 5 {
 			continue
 		}
 		sha := strings.TrimSpace(fields[0])
@@ -136,13 +123,11 @@ func parseHeadCommits(out string) []HeadCommit {
 			continue
 		}
 		commits = append(commits, HeadCommit{
-			SHA:            sha,
-			AuthorEmail:    strings.TrimSpace(fields[1]),
-			CommitterEmail: strings.TrimSpace(fields[2]),
-			AuthorDate:     strings.TrimSpace(fields[3]),
-			Subject:        strings.TrimSpace(fields[4]),
-			Trailers:       gitops.ParseTrailers(fields[5]),
-			Body:           fields[6],
+			SHA:        sha,
+			AuthorDate: strings.TrimSpace(fields[1]),
+			Subject:    strings.TrimSpace(fields[2]),
+			Trailers:   gitops.ParseTrailers(fields[3]),
+			Body:       fields[4],
 		})
 	}
 	return commits

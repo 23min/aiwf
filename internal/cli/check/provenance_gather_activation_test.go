@@ -3,12 +3,16 @@ package check
 import (
 	"context"
 	"testing"
+
+	"github.com/23min/aiwf/internal/check"
+	"github.com/23min/aiwf/internal/entity"
+	"github.com/23min/aiwf/internal/tree"
 )
 
 // provenance_gather_activation_test.go — G-0270 (round-2 independent
 // review finding): gatherActivationCommitsLocalBranches must be scoped
 // to LOCAL branches only (`git log --branches`), symmetric with
-// branchTips (built from listRitualBranches, which also reads
+// branchTips (built by ritualBranchTips, which also reads
 // refs/heads/ only). Using `--all` instead also pulls in remote-tracking
 // refs — surfacing a commit that exists only on `refs/remotes/origin/*`
 // as a candidate with no local tip to judge it against, so
@@ -104,6 +108,47 @@ func TestGatherActivationCommitsLocalBranches_IncludesLocalNonHEADBranch(t *test
 	}
 	if !found {
 		t.Fatalf("gatherActivationCommitsLocalBranches did not include commit %s on a local branch other than the one currently checked out", localSHA)
+	}
+}
+
+// TestRunProvenanceCheck_JudgesActivationsHEADCannotReach pins that an
+// activation is judged against its expected branch wherever HEAD is: the one on
+// trunk is silent from a branch cut before it, and the one on another branch is
+// reported from there.
+func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	root := t.TempDir()
+	gitRun(t, root, "init", "-q", "--initial-branch=main")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	activate := func(id string) {
+		gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "aiwf promote "+id+" proposed -> active",
+			"--trailer", "aiwf-verb: promote", "--trailer", "aiwf-entity: "+id, "--trailer", "aiwf-actor: human/test", "--trailer", "aiwf-to: active")
+	}
+	gitRun(t, root, "branch", "old")
+	gitRun(t, root, "checkout", "-q", "-b", "stray")
+	activate("E-0002")
+	gitRun(t, root, "checkout", "-q", "main")
+	activate("E-0001")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "later work on trunk")
+	gitRun(t, root, "checkout", "-q", "old")
+
+	tr := &tree.Tree{Entities: []*entity.Entity{
+		{ID: "E-0001", Kind: entity.KindEpic, Path: "work/epics/E-0001-right/epic.md"},
+		{ID: "E-0002", Kind: entity.KindEpic, Path: "work/epics/E-0002-wrong/epic.md"},
+	}}
+	findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"promote": {}}, nil, nil, mustHead(t, ctx, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for i := range findings {
+		if findings[i].Code == check.CodePromoteOnWrongBranch.ID {
+			got = append(got, findings[i].EntityID)
+		}
+	}
+	if len(got) != 1 || got[0] != "E-0002" {
+		t.Errorf("misplaced activations reported for %v, want only E-0002", got)
 	}
 }
 

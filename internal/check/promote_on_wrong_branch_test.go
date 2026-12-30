@@ -25,14 +25,10 @@ import (
 // production wire-up; the unit tests below pin the rule's
 // input/output contract against in-memory fixtures.
 //
-// G-0270 replaced the rule's BranchOracle dependency (which asked
-// "what branches is this commit reachable from," a question that
-// required enumerating and name-filtering local branches — and
-// silently missed an activation commit that landed on an
-// arbitrarily-named, non-ritual-shaped branch) with a direct
-// ancestor check against the expected branch's resolved tip SHA, via
-// the shared in-memory CommitDAG. The fixtures below build a small
-// hand-rolled DAG (testDAG) instead of a fakeOracle.
+// The rule checks ancestry against the expected branch's resolved tip
+// SHA, via the in-memory CommitDAG, so it finds an activation commit on
+// a branch of any name. The fixtures below build a small hand-rolled
+// DAG (testDAG).
 //
 // Full ancestry alone can't tell "correctly on the epic branch,
 // later merged into trunk and cleaned up" (silent) apart from
@@ -97,9 +93,7 @@ func testDAG(parents map[string][]string) *CommitDAG {
 // branches both rooted at "root" (so neither is an ancestor of the
 // other); "stray-tip" is rooted at its own disconnected
 // "stray-root", modeling a commit on a branch with no relation to
-// any named branch at all — the shape the old BranchOracle could
-// never even classify, since it only indexed the first-parent
-// chains of branches it could enumerate by name.
+// any named branch at all.
 func promoteOnWrongBranchFixtureDAG() *CommitDAG {
 	return testDAG(map[string][]string{
 		"main-tip":   {"root"},
@@ -194,12 +188,8 @@ func TestPromoteOnWrongBranch_AC8_EpicWrongBranch_Fires(t *testing.T) {
 // TestPromoteOnWrongBranch_AC8_G0270_CommitUnreachableFromAnyKnownBranch_Fires
 // is the core G-0270 regression pin: "stray-tip" sits on a commit
 // graph entirely disconnected from any branch this fixture even
-// names — the shape a BranchOracle could never classify (its
-// FirstParentBranches would return empty, since it only walks
-// branches it can enumerate by name, and the old rule treated an
-// empty result as "unknown branch, fail-shut silent"). The
-// ancestor-check design fires anyway, because it never asks "what
-// branch is this on" — only "is it on trunk's own lineage."
+// names. The rule fires, because it never asks "what branch is this
+// on" — only "is it on trunk's own lineage."
 func TestPromoteOnWrongBranch_AC8_G0270_CommitUnreachableFromAnyKnownBranch_Fires(t *testing.T) {
 	t.Parallel()
 	commits := []scope.Commit{

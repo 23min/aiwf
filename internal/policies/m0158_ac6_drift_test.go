@@ -19,9 +19,7 @@ import (
 // catches the class:
 //
 //   - A new ClassBranchChoreography code is added to the
-//     kernel (e.g., a future "isolation-escape-paused-misuse"
-//     code on a new check rule) without a matching cell
-//     registered here.
+//     kernel without a matching cell registered here.
 //
 //   - The cell exists but the code typo'd in its
 //     ExpectedErrorCode field.
@@ -97,7 +95,7 @@ func TestM0158_AC6_DriftFiresOnFabricatedCode(t *testing.T) {
 
 	referenced := referencedCodes()
 
-	fabricated := "isolation-escape-FABRICATED-SENTINEL-MUST-NOT-EXIST"
+	fabricated := "a-code-no-branch-cell-names"
 	if referenced[fabricated] {
 		t.Fatalf("test corruption: fabricated sentinel %q is somehow in the referenced set", fabricated)
 	}

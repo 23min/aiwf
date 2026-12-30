@@ -504,16 +504,22 @@ matched every updated record. The inventories were sorted again.
 
 M-0370 replaces the check rules on scopes, principals and agents with one rule on a
 commit's actor, and `aiwf-check` names its code in their place, and the shallow-clone
-warning's new one. Both skills listed below also correct what they say about
-`forced-untrailered`. The six inventories change only those records; all other records
-stay frozen.
+warning's new one. `aiwf-acknowledge` and `aiwf-check` also correct what they say about
+`forced-untrailered`, and the two start rituals drop their mention of the removed
+isolation rule. The six inventories change only the records listed below; all other
+records stay frozen.
 
 Provenance: derived in the Linux development container on 2026-12-30 without the renderer.
-Each artifact's embedded source at `4604e441f`, which carries no `{{aiwf:…}}` token,
-reproduces its frozen record, and the changed source gives the updated one. The candidate
-binary's materialized files matched them. The inventories were sorted again.
+The start-epic and start-milestone adapters are rendered from fragments: `init
+--no-prompt` with a binary built from `4604e441f` reproduced their frozen records, and the
+source edit applied to those bytes gave the updated ones. For the other two, the embedded
+source at `4604e441f`, which carries no `{{aiwf:…}}` token, reproduces its frozen record,
+and the changed source gives the updated one. The candidate binary's materialized files
+matched every updated record. The inventories were sorted again.
 
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwf-acknowledge/SKILL.md` | `796c1400e2cdc5399ea24d61032f976121a6dcc9784662eccabd5f60f5330672` | `048d1fd27665e37bf8c05060caf592b92197ca92a2e347f520da2fc403b7f6af` |
-| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `aa037a4b38c316d7ba813262701e4c217ff940ca5040f338184cdd7c46552167` |
+| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `dc33adf9ed25bfa09d110b55bc0a8d96a017af294ed1474864cf639f90597faf` |
+| `aiwfx-start-epic/SKILL.md` | `bc621275db18763a0bc2c9cd8e4b1cc1f3f070a12c2f446f30b32a20ea432b72` | `9b2719daf78939d0e321b9f3f7e516a239c65feec437d2b8e454ed851564331c` |
+| `aiwfx-start-milestone/SKILL.md` | `a468660323e607cd303ab68005d686b89d2dc680e8ca605ae3e17d047b9c8d5d` | `eeb2e049ddccb031496a1e81658458427e05a292302fd1d3eea09b373e9bd427` |

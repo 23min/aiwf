@@ -29,9 +29,7 @@ func RunGit(workdir string, args ...string) (string, error) {
 // overrides the default test identity for THIS subprocess only.
 //
 // Used by integration tests that need to vary committer identity
-// per-call (e.g., M-0159/AC-6 cherry-pick scenarios that need
-// committer != author to exercise the rule's gap-detection
-// suppression contract). The default RunGit's "-c user.email=X"
+// or dates per-call. The default RunGit's "-c user.email=X"
 // override would NOT achieve this — git evaluates GIT_*_EMAIL
 // env vars with higher precedence than -c config overrides, so
 // the env-var path is the only way to actually flip the

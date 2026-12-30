@@ -19,10 +19,8 @@ import (
 // here and documented there cannot land silently.
 var ackedSHAsConsumers = []string{
 	"FSMHistoryConsistent",
-	"RunIsolationEscape",
 	"RunTrailerVerbUnknown",
 	"RunIDRenameUntrailered",
-	"RunOrphanedAICommits",
 	"RunPromoteOnWrongBranch",
 	"RunProvenance",
 	"RunEntityBodySectionDropped",
@@ -37,10 +35,8 @@ var ackedSHAsConsumers = []string{
 // shape that rule uses.
 var ackedSHAsBodyConsumers = []string{
 	"FSMHistoryConsistent",
-	"RunIsolationEscape",
 	"RunTrailerVerbUnknown",
 	"RunIDRenameUntrailered",
-	"RunOrphanedAICommits",
 	"RunPromoteOnWrongBranch",
 	"RunProvenance",
 	"RunEntityBodySectionDropped",
@@ -61,11 +57,10 @@ var ackedSHAsBodyConsumers = []string{
 // or to a function parameter named ackedSHAs (parameter
 // pass-through).
 //
-// The AC's load-bearing language: "walkAcknowledgedSHAs lifted to
-// internal/check/acks.go; consumed by fsm-history-consistent,
-// isolation-escape, and trailer-verb-unknown rules through a single
-// ackedSHAs map[string]bool parameter populated by the CLI gather
-// layer." Both halves of the claim — structural (file location,
+// The claim has two halves: WalkAcknowledgedSHAs lives in
+// internal/check/acks.go, and the consuming rules read a single
+// ackedSHAs map[string]bool parameter that the CLI gather layer
+// populates. Both — structural (file location,
 // identifier presence, no-duplicate, no-recompute) and
 // architectural (single-compute, consumer wiring with traced
 // provenance) — are policed here as one chokepoint.
@@ -73,7 +68,7 @@ var ackedSHAsBodyConsumers = []string{
 // The signature half (the consuming rules' surfaces accept
 // ackedSHAs map[string]bool) is policed by sibling behavioral
 // unit tests in
-// internal/check/{isolation_escape,trailer_verb_unknown,fsm_history_consistent}_ack_test.go
+// internal/check/{trailer_verb_unknown,fsm_history_consistent}_ack_test.go
 // (M-0159) and internal/check/id_rename_untrailered_test.go
 // (M-0160/AC-4) which exercise the new signatures directly and
 // fail with compile errors if the lift hasn't happened.
@@ -595,8 +590,7 @@ func PolicyAcksHelperLift(root string) ([]Violation, error) {
 	// classes 1-4c. Two consuming contexts are accepted:
 	//
 	//   - IndexExpr: `ackedSHAs[X]` — the per-SHA lookup pattern
-	//     the rules use directly (RunIsolationEscape and
-	//     RunTrailerVerbUnknown).
+	//     the rules use directly (RunTrailerVerbUnknown).
 	//
 	//   - CallExpr argument: `helper(..., ackedSHAs, ...)` — the
 	//     forward-to-helper pattern (FSMHistoryConsistent forwards

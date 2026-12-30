@@ -7,35 +7,23 @@ import (
 	"strings"
 )
 
-// CommitDAG is an in-memory parent map of the repository's commit graph,
-// including reflog-only (force-pushed-away) commits, built from a single
-// `git rev-list --all --reflog --parents` subprocess. It answers ancestry
-// queries in memory, replacing the per-pair `git merge-base --is-ancestor`
-// fan-out the orphaned-AI-commit walk previously spawned (683 subprocesses
-// on the kernel's own repo at the M-0215 baseline), and — via
-// [CommitDAG.FirstParentChain] — the per-branch `git rev-list
-// --first-parent` fan-out the isolation-escape oracle spawned (M-0216
-// AC-6). Built ONCE per check invocation and shared across both
-// consumers (E-0053 / M-0216).
+// CommitDAG is an in-memory parent map of the commits reachable from any ref,
+// built from a single `git rev-list --all --parents` subprocess. It answers
+// ancestry queries in memory, so a rule that asks about many commits spawns no
+// `git merge-base --is-ancestor` for each.
 type CommitDAG struct {
 	parents map[string][]string
 }
 
-// BuildCommitDAG runs one `git rev-list --all --reflog --parents` and
-// parses it into a SHA→parents map. The `--reflog` flag is load-bearing:
-// the orphaned-AI-commit walk asks about commits that were force-pushed
-// away and are no longer reachable from any ref, so a plain `--all` DAG
-// would omit exactly the commits the walk inspects (`--all` is a superset
-// of what the oracle's first-parent index needs, so the one DAG serves
-// both). Returns an error only on a genuine git failure; callers treat
-// that as "cannot determine ancestry / first-parent" and fall back to
-// their per-call git path, matching the prior behavior.
+// BuildCommitDAG runs one `git rev-list --all --parents` and parses it into a
+// SHA→parents map. It returns an error only on a git failure, which callers
+// treat as "cannot determine ancestry".
 func BuildCommitDAG(ctx context.Context, root string) (*CommitDAG, error) {
-	cmd := exec.CommandContext(ctx, "git", "rev-list", "--all", "--reflog", "--parents")
+	cmd := exec.CommandContext(ctx, "git", "rev-list", "--all", "--parents")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git rev-list --all --reflog --parents: %w", err) //coverage:ignore git rev-list fails only on a corrupt repo; callers fall back to their per-call git path
+		return nil, fmt.Errorf("git rev-list --all --parents: %w", err) //coverage:ignore git rev-list fails only on a corrupt repo
 	}
 	return parseCommitDAG(string(out)), nil
 }
@@ -91,17 +79,10 @@ func (d *CommitDAG) FirstParentChain(tip string) []string {
 //
 // Note: the reflexive short-circuit returns true for old == newer even when
 // that SHA is unknown to the DAG, whereas `git merge-base --is-ancestor`
-// errors (→ false) on an unknown commit. WalkOrphanedAICommits guards
-// `older.SHA == newer.SHA` before calling, so the divergence is unreachable
-// there. RunPromoteOnWrongBranch (internal/check/promote_on_wrong_branch.go)
-// is a second caller that does NOT establish that guard, but the divergence
-// is still unreachable for it: it only ever compares a commit SHA against a
-// branch tip SHA drawn from branchTips, and any such tip is, by
-// construction, always a key the DAG's own `--all --reflog` build already
-// saw — so "unknown to the DAG" never coincides with old == newer there
-// either. A future caller comparing against a SHA NOT sourced this way must
-// re-establish the explicit guard or only rely on the short-circuit for a
-// known key.
+// errors (→ false) on an unknown commit. RunPromoteOnWrongBranch cannot reach
+// that divergence: it compares a commit SHA against a branch tip, and every
+// branch tip is a key of a DAG built with `--all`. A caller comparing against
+// a SHA from elsewhere must check that the DAG knows it.
 func (d *CommitDAG) isAncestor(old, newer string) bool {
 	if old == newer {
 		return true

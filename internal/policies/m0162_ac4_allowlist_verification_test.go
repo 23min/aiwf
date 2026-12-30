@@ -24,19 +24,14 @@ import (
 // then walks that directory's *_test.go files and asserts at
 // least one function with that name exists.
 //
-// Sabotage-verifiable: rename `TestIsolationEscape_AC1_AICommitOnMainFires`
-// or move `internal/check/isolation_escape_test.go` and this test
-// fires naming the missing test.
+// Sabotage-verifiable: rename or move a test the allowlist names and
+// this test fires naming it.
 //
 // The allowlist entry for branch-cell-override-f-nnnn-waiver is
 // exempted (the F-NNNN milestone family is outside E-0030 scope,
-// per the inherited M-0158/AC-5 exception). The named-rule cells
-// (branch-cell-isolation-escape-*) have AC-3-era ordinal
-// counterparts (m0161-ac3-c1..14, etc.) carrying the actual Pin
-// calls; their allowlist entries describe a cell-family
-// pairing not a specific test function — for those, the test
-// extracts the directory only and asserts at least one matching
-// test in that directory.
+// per the inherited M-0158/AC-5 exception). An entry that names a
+// directory and no test function claims a cell family — for those, the
+// test asserts at least one test in that directory.
 //
 // Patterns handled:
 //   - "primary test TestX in internal/cli/Y/" → assert TestX
@@ -67,10 +62,8 @@ import (
 // failure mode (rename/delete/move) mechanically; the
 // low-frequency failure mode (wholesale rewrite without name
 // change) remains prose-trust. The cells' behavioral assertions
-// continue to be pinned by their own kernel-level finding rules
-// (e.g., `branch-cell-isolation-escape-oracle-failure` is pinned
-// by `isolation-escape-oracle-failure` finding emission, which
-// has its own unit tests in `internal/cli/check/`); the
+// continue to be pinned by the unit tests of their own kernel-level
+// finding rules; the
 // allowlist's job is only to document where that pinning lives,
 // not to re-pin it.
 func TestM0162_AC4_AllowlistClaimsResolve(t *testing.T) {

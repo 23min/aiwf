@@ -37,16 +37,13 @@ import (
 //
 //   - CodeIDRenameUntrailered is the typed
 //     codespkg.Code{ID: "id-rename-untrailered", Class: ...}
-//     shape (mirrors CodeIsolationEscape at
-//     internal/check/isolation_escape.go:35), NOT the bare-string
+//     shape (mirrors CodePromoteOnWrongBranch), NOT the bare-string
 //     shape (CodeTrailerVerbUnknown).
 //     The dot-access `CodeIDRenameUntrailered.ID` at line :55-56
 //     below requires the struct shape.
 //
 //   - The expected Class is codespkg.ClassBranchChoreography
-//     (this rule polices the same trunk-collision-resolution
-//     discipline the isolation-escape rule polices for AI-actor
-//     commits — both belong to the ADR-0011 layer-4 carve-out).
+//     (the ADR-0011 layer-4 carve-out).
 //     The class is asserted explicitly in
 //     TestIDRenameUntrailered_TypedCodeClassIsBranchChoreography.
 
@@ -61,7 +58,7 @@ func TestIDRenameUntrailered_TypedCodeClassIsBranchChoreography(t *testing.T) {
 		t.Errorf("CodeIDRenameUntrailered.ID = %q; want %q", CodeIDRenameUntrailered.ID, "id-rename-untrailered")
 	}
 	if CodeIDRenameUntrailered.Class != codespkg.ClassBranchChoreography {
-		t.Errorf("CodeIDRenameUntrailered.Class = %q; want %q (ADR-0011 layer-4 carve-out; rule polices the trunk-collision-resolution discipline alongside isolation-escape)",
+		t.Errorf("CodeIDRenameUntrailered.Class = %q; want %q (ADR-0011 layer-4 carve-out)",
 			CodeIDRenameUntrailered.Class, codespkg.ClassBranchChoreography)
 	}
 }

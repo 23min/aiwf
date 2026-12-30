@@ -12,19 +12,16 @@ import (
 )
 
 // reachability_isolation.go — M-0241/AC-5: ReachabilityIsolationScenario
-// confirms the documented architectural fact behind
-// internal/cli/integration/branch_scenarios_ac2_test.go's comment: aiwf
-// check's provenance walk is `git log HEAD`, not `--all`, so a commit
-// made in a sibling worktree is invisible to a check run in another
-// worktree until the branches are actually merged. Beyond confirming
-// the fact itself, this scenario checks whether that invisibility has
-// any OTHER consequence: `aiwf check`'s full outcome (findings and
-// entity count) must be byte-identical before and after the sibling's
-// invisible commit — not just silent on the one rule
-// (isolation-escape) that already documents this — and `aiwf history`
-// must degrade in its own already-understood way (empty, never leaked)
-// rather than erroring unexpectedly or leaking data across the branch
-// boundary.
+// confirms an architectural fact: aiwf check's provenance walk is
+// `git log HEAD`, not `--all`, so a commit made in a sibling worktree is
+// invisible to a check run in another worktree until the branches are
+// actually merged. Beyond confirming the fact itself, this scenario
+// checks whether that invisibility has any OTHER consequence: `aiwf
+// check`'s full outcome (findings and entity count) must be
+// byte-identical before and after the sibling's invisible commit, and
+// `aiwf history` must degrade in its own already-understood way (empty,
+// never leaked) rather than erroring unexpectedly or leaking data
+// across the branch boundary.
 //
 // `aiwf show`'s isolation was deliberately narrowed by ADR-0030/M-0260:
 // linked worktrees of one repo share `refs/heads/*`, so a sibling
@@ -177,8 +174,7 @@ func probeShowFound(aiwfBin, dir, id string) (bool, error) {
 // Run makes:
 //
 //   - after must be identical to baseline — the sibling's invisible
-//     commit must have ZERO observable effect on any check rule, not
-//     just silence from isolation-escape specifically.
+//     commit must have ZERO observable effect on any check rule.
 //   - showFoundBeforeMerge must be true — a linked worktree shares
 //     refs/heads/*, so the sibling's committed-but-unmerged branch is
 //     exactly the cross-branch-known case M-0260 resolves live; show

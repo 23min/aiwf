@@ -1,11 +1,6 @@
 package check
 
-import (
-	"context"
-	"testing"
-
-	"github.com/23min/aiwf/internal/entity"
-)
+import "testing"
 
 // TestParseCommitDAG_ParentMap asserts the `git rev-list --parents`
 // output ("<commit> <parent>..." per line) parses into the SHA→parents
@@ -135,74 +130,5 @@ func TestCommitDAG_FirstParentChain(t *testing.T) {
 	cyc := parseCommitDAG("a a\n")
 	if got := cyc.FirstParentChain("a"); !eq(got, []string{"a"}) {
 		t.Errorf("FirstParentChain(a) on cyclic dag = %v, want [a] (seen-guard terminates)", got)
-	}
-}
-
-// TestWalkOrphanedAICommits_DAGDetectsForcePushedOrphan is the seam test
-// (M-0216 AC-1): it exercises WalkOrphanedAICommits end-to-end against a
-// real git repo where an ai/ commit was force-pushed away (a
-// non-fast-forward reflog move), proving the in-memory-DAG ancestry path
-// detects the orphan exactly as the old per-pair `git merge-base
-// --is-ancestor` did. The pre-existing reflog_walk_test.go cases only
-// cover the pure RunOrphanedAICommits finding logic, not this git walk.
-func TestWalkOrphanedAICommits_DAGDetectsForcePushedOrphan(t *testing.T) {
-	t.Parallel()
-	r := newRepoFixture(t)
-	base := r.gitCommit("base")
-
-	// A ritual milestone branch; on it, an ai/ commit (the orphan target).
-	r.run("git", "checkout", "-q", "-b", "milestone/M-0001-fixture")
-	aiSHA := r.commitEntityWithTrailers("M-0001", entity.KindMilestone, "in_progress", "ai work", map[string]string{
-		"aiwf-actor":  "ai/claude",
-		"aiwf-entity": "M-0001",
-	})
-
-	// A sibling commit off base — NOT a descendant of the ai commit.
-	r.run("git", "checkout", "-q", "-B", "sidebranch", base)
-	sibling := r.gitCommit("sibling off base")
-
-	// Force the milestone branch to the sibling: a non-fast-forward move,
-	// so the ai commit is now orphaned in the reflog.
-	r.run("git", "checkout", "-q", "milestone/M-0001-fixture")
-	r.run("git", "reset", "--hard", sibling)
-
-	dag, _ := BuildCommitDAG(context.Background(), r.root)
-	orphans := WalkOrphanedAICommits(context.Background(), r.root, dag, "main", fakeOracle{})
-	var found bool
-	for _, o := range orphans {
-		if o.SHA == aiSHA && o.EntityID == "M-0001" && o.Actor == "ai/claude" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("expected orphan %s (ai/claude, M-0001) detected via DAG; got %+v", aiSHA, orphans)
-	}
-}
-
-// TestIsAncestorViaGit_Fallback covers the merge-base fallback (M-0216
-// AC-1) used when the in-memory DAG is unavailable. It must give the same
-// ancestry answers as the DAG path, on a real repo.
-func TestIsAncestorViaGit_Fallback(t *testing.T) {
-	t.Parallel()
-	r := newRepoFixture(t)
-	a := r.gitCommit("a")
-	b := r.gitCommit("b") // child of a
-	r.run("git", "checkout", "-q", "-B", "fork", a)
-	d := r.gitCommit("d") // child of a, diverged from b
-	ctx := context.Background()
-	cases := []struct {
-		old, newer string
-		want       bool
-	}{
-		{a, b, true},  // direct ancestor
-		{b, a, false}, // descendant is not an ancestor
-		{a, a, true},  // reflexive
-		{b, d, false}, // diverged fork
-		{a, d, true},  // common root
-	}
-	for _, tc := range cases {
-		if got := isAncestorViaGit(ctx, r.root, tc.old, tc.newer); got != tc.want {
-			t.Errorf("isAncestorViaGit(%s, %s) = %v, want %v", tc.old[:7], tc.newer[:7], got, tc.want)
-		}
 	}
 }

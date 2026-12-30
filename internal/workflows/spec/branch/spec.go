@@ -8,16 +8,14 @@
 //
 // # Cell catalog
 //
-// The cells map 1:1 to the corner cases enumerated in E-0030's epic body
-// §"Corner cases" (12 entries) plus the override-surface rows in
-// §"Sovereign override surface" (4 entries). Cell ids follow two
-// conventions:
+// Cell ids follow two conventions for the cells drawn from E-0030's epic
+// body:
 //
-//   - `branch-cell-N` for corner case N (1 ≤ N ≤ 12). Direct mapping to
-//     the epic's numbered list — a reader looking up a cell can find the
+//   - `branch-cell-N` for corner case N of §"Corner cases". Direct mapping
+//     to the epic's numbered list — a reader looking up a cell can find the
 //     prose rationale by the same number.
-//   - `branch-cell-override-<mechanism>` for override-surface rows.
-//     Names: `preflight`, `cherry-pick`, `force-amend`, `f-nnnn-waiver`.
+//   - `branch-cell-override-<mechanism>` for a row of §"Sovereign override
+//     surface".
 //
 // # Test-naming convention
 //
@@ -26,8 +24,8 @@
 //
 //   - For corner case N: any test whose name contains `BranchCell<N>` or
 //     the cell's natural-key tokens, OR the existing milestone test for
-//     the case (e.g., `TestIsolationEscape_AC1_AICommitOnMainFires` for
-//     branch-cell-4).
+//     the case (e.g., `TestAuthorize_Open_AITarget_BranchMissing_Refuses`
+//     for branch-cell-2).
 //   - For overrides: any test naming `Override<mechanism>` or asserting
 //     the relevant suppression path.
 //

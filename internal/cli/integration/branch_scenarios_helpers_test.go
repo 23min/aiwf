@@ -18,10 +18,8 @@ import (
 
 // branch_scenarios_helpers_test.go — M-0159/AC-1 framework: types,
 // driver, and branch-choreography helpers for the combinatorial
-// real-git E2E test surface against the branch-choreography rule
-// set (M-0102..M-0106, M-0136). Consumed by branch_scenarios_test.go
-// and (in subsequent ACs) by per-rule test files that drive the
-// table over their own scenario rows.
+// real-git E2E test surface. The per-rule scenario files drive the
+// table over their own rows.
 
 // Scenario is one row in the branch-choreography scenario table.
 // Each row sets up its own fresh real-git fixture (Setup), then the
@@ -51,7 +49,7 @@ type Scenario struct {
 	// Setup runs the scenario's preparation: create entities, set
 	// up branches, open scopes, make commits. Mutates the env's
 	// real-git repo via env.MustRunBin / env.MustRunGit, or via
-	// the typed helpers (OpenBoundScope, AICommit, etc.).
+	// the typed helpers below.
 	Setup func(t *testing.T, env *ScenarioEnv)
 
 	// Expect describes the assertions the driver runs against
@@ -66,36 +64,23 @@ type Scenario struct {
 // of another (NoFindingWithCode) — but not the same code.
 type Expectation struct {
 	// NoFindingWithCode asserts no finding in the envelope has
-	// this code. Used for "silent" paths (the bound-branch
-	// commit, the cherry-pick, the force-amend override).
+	// this code. Used for "silent" paths.
 	NoFindingWithCode string
 
 	// FindingPresent asserts at least one finding in the envelope
-	// has this code. Used for "fires" paths (the escape, the
-	// worktree mismatch).
+	// has this code. Used for "fires" paths.
 	FindingPresent string
 
 	// FindingSeverity asserts that EVERY finding with code
 	// FindingPresent has this severity ("error" or "warning").
-	// Pins M-0106/AC-11's severity claim and prevents a future
-	// regression that flipped warning→error without an explicit
-	// decision. Empty string skips the severity check.
+	// Empty string skips the severity check.
 	FindingSeverity string
 
 	// FindingHintContainsAll asserts that at least one finding with
 	// code FindingPresent has a hint that contains EVERY substring
-	// in this slice. Pins M-0106/AC-12's "hint names both override
-	// paths" claim — both "cherry-pick" and "force" must appear in
-	// the same hint — without requiring exact-text equality. Empty
+	// in this slice, without requiring exact-text equality. Empty
 	// slice skips the hint check.
 	FindingHintContainsAll []string
-
-	// FindingCount asserts the count of findings with code
-	// FindingPresent equals this value. Used by M-0106/AC-10's
-	// per-commit-firing scenario, where N violating commits must
-	// produce EXACTLY N findings (not aggregate, not duplicated).
-	// Zero value (default) skips the count check.
-	FindingCount int
 
 	// FindingSubcode further constrains FindingPresent /
 	// NoFindingWithCode by the finding's subcode field — required
@@ -192,10 +177,7 @@ func RunScenarios(t *testing.T, scenarios []Scenario) {
 // the new branch, which makes `aiwf check` emit the
 // `provenance-untrailered-scope-undefined` advisory and SKIP the
 // entire untrailered audit (including the trailer-verb-unknown
-// rule). Latent bug for M-0159/AC-2..AC-4 (which test
-// fsm-history-consistent and isolation-escape — both called
-// BEFORE the untrailered short-circuit), discovered when AC-5's
-// trailer-verb-unknown scenarios surfaced it. The explicit
+// rule). The explicit
 // `--set-upstream-to=origin/main` after the normalization closes
 // the loop so `@{u}` resolves to `origin/main` consistently across
 // all hosts regardless of init.defaultBranch.
@@ -289,14 +271,7 @@ func assertExpectation(t *testing.T, env *ScenarioEnv, expect Expectation) {
 		}
 	}
 	if expect.FindingPresent != "" {
-		count := 0
-		var firstHit *struct {
-			Code     string `json:"code"`
-			Severity string `json:"severity"`
-			Message  string `json:"message"`
-			Subcode  string `json:"subcode"`
-			Hint     string `json:"hint"`
-		}
+		found := false
 		hintSeen := false
 		for i := range envelope.Findings {
 			f := &envelope.Findings[i]
@@ -307,10 +282,7 @@ func assertExpectation(t *testing.T, env *ScenarioEnv, expect Expectation) {
 			if expect.FindingSubcode != "" && f.Subcode != expect.FindingSubcode {
 				continue
 			}
-			count++
-			if firstHit == nil {
-				firstHit = f
-			}
+			found = true
 			if expect.FindingSeverity != "" && f.Severity != expect.FindingSeverity {
 				t.Errorf("finding %q: severity = %q; want %q\nenvelope:\n%s",
 					subcodeLabel(f.Code, f.Subcode), f.Severity, expect.FindingSeverity, out)
@@ -328,13 +300,9 @@ func assertExpectation(t *testing.T, env *ScenarioEnv, expect Expectation) {
 				}
 			}
 		}
-		if count == 0 {
+		if !found {
 			t.Errorf("expected finding with code %q; envelope had no such finding\nenvelope:\n%s",
 				subcodeLabel(expect.FindingPresent, expect.FindingSubcode), out)
-		}
-		if expect.FindingCount != 0 && count != expect.FindingCount {
-			t.Errorf("finding %q count = %d; want %d\nenvelope:\n%s",
-				subcodeLabel(expect.FindingPresent, expect.FindingSubcode), count, expect.FindingCount, out)
 		}
 		if len(expect.FindingHintContainsAll) > 0 && !hintSeen {
 			t.Errorf("no finding with code %q has hint containing ALL of %v\nenvelope:\n%s",
@@ -345,129 +313,10 @@ func assertExpectation(t *testing.T, env *ScenarioEnv, expect Expectation) {
 
 // Branch-choreography helpers consumed by scenarios.
 
-// OpenBoundScope runs `aiwf authorize <entityID> --to ai/claude
-// --branch <boundBranch>`, opening a scope explicitly bound to
-// boundBranch. Returns the authorize commit's SHA.
-//
-// The boundBranch argument is the *target* ritual branch — it can
-// be the current branch (the aiwfx-start-milestone pattern, where
-// HEAD is already on the ritual ref) OR a future branch that
-// hasn't been cut yet (the aiwfx-start-epic step-7 pattern, where
-// the opener lands on main with --branch naming the future epic
-// ritual; the branch is cut in a later step). Both patterns are
-// covered by M-0104/AC-4 and M-0105/AC-6 carve-outs.
-//
-// Trailer-emission behavior (verified against verb source at
-// internal/verb/authorize.go:281-347): when --branch is supplied
-// (the helper always supplies it), the verb stamps the
-// aiwf-branch: trailer with that value. When --branch is OMITTED
-// for an ai/* target from a ritual-shape current branch, the verb
-// still stamps the trailer — it promotes opts.Branch to the
-// current branch's name at authorize.go:345 ("making the implicit
-// binding explicit in the commit record"). So post-M-0102, ai/*-
-// targeted authorize commits ALWAYS carry aiwf-branch: when the
-// preflight accepts. The only post-M-0102 shape without the
-// trailer is a sovereign-override `--force --reason` that bypasses
-// preflight entirely.
-func OpenBoundScope(t *testing.T, env *ScenarioEnv, entityID, boundBranch string) string {
-	t.Helper()
-	// M-0161/AC-2: many M-0106 scenarios checkout the bound branch
-	// BEFORE opening the scope (e.g., on epic/E-0001-engine, then
-	// OpenBoundScope(t, env, "E-0001", "epic/E-0001-engine")). That's
-	// a (epic, epic) rung pair which AC-2's predicate refuses. The
-	// scenarios test post-authorize behavior (isolation-escape rule
-	// firing on subsequent AI commits) — not the authorize preflight
-	// itself — so the test-helper uses the sovereign-override path
-	// (--force --reason) to bypass the AC-2 predicate cleanly.
-	// Production callers would either authorize from the parent
-	// branch first per ADR-0010 or pass --force --reason explicitly;
-	// the M-0106 scenario fixture chooses the latter for shape
-	// orthogonality.
-	env.MustRunBin("authorize", entityID,
-		"--to", "ai/claude",
-		"--branch", boundBranch,
-		"--force",
-		"--reason", "test fixture: scope-on-bound-branch (M-0106 scenario)")
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
-
-// AICommit replaces entityID's body with bodyText and records the commit as
-// ai/claude's, acting under the scope opened last: HumanCommit, then
-// amendAsAgent. Returns the commit SHA.
-//
-// This is the shape of agent work done under a scope. SimulateAIEscape is the
-// agent commit that names no scope.
-//
-// The entity must exist and a scope must have been opened on the branch HEAD
-// points to.
-func AICommit(t *testing.T, env *ScenarioEnv, entityID, bodyText string) string {
-	t.Helper()
-	opener := strings.TrimSpace(env.MustRunGit("log", "-1", "--format=%H", "--grep", "^aiwf-scope: opened$"))
-	if opener == "" {
-		t.Fatalf("AICommit %s: no opened scope in HEAD's history", entityID)
-	}
-	HumanCommit(t, env, entityID, bodyText)
-	return amendAsAgent(t, env.Root, opener)
-}
-
-// SimulateAIEscape constructs a raw git commit on the current
-// branch whose trailers mimic what `aiwf edit-body` would have
-// produced — but it bypasses every aiwf verb-time check. The
-// commit appends a marker line to the entity's body file
-// (work/epics/E-NNNN-<slug>/epic.md or
-// work/epics/E-NNNN-<parent>/M-NNNN-<slug>.md, etc.) so the
-// commit has a real diff — same shape as a real AI escape that
-// edited an entity body via raw git. Returns the commit SHA.
-//
-// This is the canonical real-world escape shape: an AI subagent
-// confused about which branch it's on (the G-0099 founding
-// incident) ran raw `git commit` after editing an entity file
-// directly. The verb-time preflight (M-0102/M-0103) doesn't fire
-// because no aiwf verb was invoked; the check-time
-// isolation-escape rule (M-0106) is the defense-in-depth that
-// catches it.
-//
-// The trailer set mirrors what aiwf edit-body emits: aiwf-verb,
-// aiwf-entity, aiwf-actor, aiwf-principal. No aiwf-authorized-by
-// (the active scope's authorize SHA) since this commit
-// deliberately pretends the AI escaped the verb.
-//
-// The fixture's diff is real (a body marker line), not synthetic
-// emptiness via --allow-empty — keeps the commit shape consistent
-// with what a real escape produces, so adjacent rules that read
-// touched-file paths (the untrailered-entity-commit audit, etc.)
-// see the same input shape they'd see in production.
-func SimulateAIEscape(t *testing.T, env *ScenarioEnv, entityID, subjectText string) string {
-	t.Helper()
-	bodyPath := findEntityBodyPath(t, env, entityID)
-	appendEntityMarker(t, env, bodyPath, subjectText)
-	if out, err := testutil.RunGit(env.Root, "add", bodyPath); err != nil {
-		t.Fatalf("git add %s: %v\n%s", bodyPath, err, out)
-	}
-	msg := fmt.Sprintf("%s\n\naiwf-verb: edit-body\naiwf-entity: %s\naiwf-actor: ai/claude\naiwf-principal: human/peter\n",
-		subjectText, entityID)
-	// --no-verify: simulators that bypass aiwf verb-time discipline
-	// must also bypass commit-time hooks for fixture consistency. The
-	// G-0218 commit-msg hook accepts `aiwf-verb: edit-body` today (it's
-	// a real verb), but future adjacency rules at the commit-msg
-	// chokepoint should not silently break this fixture's intent.
-	if out, err := testutil.RunGit(env.Root, "commit", "--no-verify", "-m", msg); err != nil {
-		t.Fatalf("simulate AI escape (raw git commit): %v\n%s", err, out)
-	}
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
-
 // findEntityBodyPath returns the repo-relative path to the
-// entity's markdown body. Today only the epic kind (E-NNNN) is
-// supported — M-0159/AC-1's scenarios all target epics. Other
-// kinds (M-NNNN milestones, G-NNNN gaps, D-NNNN decisions, etc.)
-// Fatal with a clear message naming the unsupported kind.
-//
-// Scope extension happens AC-by-AC: M-0159/AC-2 will exercise
-// M-0106 paths against milestones (so it will extend this helper
-// to the milestone kind in the same commit set). Each extension
-// keeps the discrimination explicit so a typo'd entity id surfaces
-// loudly instead of silently no-op'ing.
+// entity's markdown body. Only the epic kind (E-NNNN) is supported,
+// since every scenario that calls it targets an epic. Any other id
+// is Fatal, so a typo'd one surfaces loudly.
 func findEntityBodyPath(t *testing.T, env *ScenarioEnv, entityID string) string {
 	t.Helper()
 	switch {
@@ -484,80 +333,9 @@ func findEntityBodyPath(t *testing.T, env *ScenarioEnv, entityID string) string 
 		}
 		t.Fatalf("no epic directory found for %s under work/epics/", entityID)
 	default:
-		t.Fatalf("findEntityBodyPath: entity kind for %q not supported by M-0159/AC-1 scope (only epics today; M-0159/AC-2 extends to milestones; further kinds as their ACs need them)", entityID)
+		t.Fatalf("findEntityBodyPath: entity kind for %q not supported (only epics)", entityID)
 	}
 	return ""
-}
-
-// appendEntityMarker writes a marker line to the entity body file,
-// creating a real diff for SimulateAIEscape's commit. The marker
-// is uniquely keyed to the subject text so multiple escapes against
-// the same entity don't collide on identical body content (which
-// would re-trigger "nothing to commit").
-func appendEntityMarker(t *testing.T, env *ScenarioEnv, repoRelPath, marker string) {
-	t.Helper()
-	abs := filepath.Join(env.Root, repoRelPath)
-	f, err := os.OpenFile(abs, os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		t.Fatalf("open %s for append: %v", abs, err)
-	}
-	defer func() {
-		if cErr := f.Close(); cErr != nil {
-			t.Fatalf("close %s: %v", abs, cErr)
-		}
-	}()
-	if _, err := fmt.Fprintf(f, "\n<!-- AI escape marker: %s -->\n", marker); err != nil {
-		t.Fatalf("append marker to %s: %v", abs, err)
-	}
-}
-
-// ForceAmendHEAD runs git commit --amend on the HEAD commit,
-// rewriting the commit message so the aiwf-actor: trailer reads
-// "human/peter" (flipped from whatever it was) and a new
-// `aiwf-force: <reason>` trailer is appended. The aiwf-verb and
-// aiwf-entity trailers are preserved; trailers tied to non-human
-// provenance (aiwf-principal, aiwf-on-behalf-of, aiwf-authorized-by)
-// are stripped since a human-actor commit has no principal or
-// delegating-scope relationship. Returns the new HEAD SHA (the
-// amend rewrites the SHA).
-//
-// Pins the legacy M-0106/AC-8 sovereign-override mechanism: the
-// rule's `ai/` actor-prefix filter sees `human/...` and skips the
-// commit. The aiwf-force trailer is informational only (the
-// kernel's enforcement is the actor flip, not the trailer).
-func ForceAmendHEAD(t *testing.T, env *ScenarioEnv, reason string) string {
-	t.Helper()
-
-	// Read HEAD's subject and the kernel trailers we need to
-	// preserve. Using --pretty=%(trailers:key=X,valueonly=true)
-	// extracts a single key's value cleanly; an empty result
-	// means the trailer is absent.
-	subject := strings.TrimSpace(env.MustRunGit("log", "-1", "--pretty=%s"))
-	verb := strings.TrimSpace(env.MustRunGit("log", "-1",
-		"--pretty=%(trailers:key=aiwf-verb,valueonly=true,unfold=true)"))
-	entityID := strings.TrimSpace(env.MustRunGit("log", "-1",
-		"--pretty=%(trailers:key=aiwf-entity,valueonly=true,unfold=true)"))
-
-	if verb == "" {
-		t.Fatalf("ForceAmendHEAD: HEAD commit has no aiwf-verb trailer; cannot construct amend message")
-	}
-	if entityID == "" {
-		t.Fatalf("ForceAmendHEAD: HEAD commit has no aiwf-entity trailer; cannot construct amend message")
-	}
-
-	// Compose the amend message: original subject + minimal
-	// kernel trailers + human/peter actor + force trailer.
-	// Trailers from the original (principal, on-behalf-of,
-	// authorized-by) that bind to non-human provenance are
-	// intentionally omitted — the actor flip makes them
-	// inappropriate.
-	newMsg := fmt.Sprintf("%s\n\naiwf-verb: %s\naiwf-entity: %s\naiwf-actor: human/peter\naiwf-force: %s\n",
-		subject, verb, entityID, reason)
-
-	if out, err := testutil.RunGit(env.Root, "commit", "--amend", "-m", newMsg); err != nil {
-		t.Fatalf("git commit --amend: %v\n%s", err, out)
-	}
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
 }
 
 // StripForceTrailer amends HEAD to drop its `aiwf-force:` trailer,
@@ -605,184 +383,6 @@ func StripForceTrailer(t *testing.T, env *ScenarioEnv) string {
 }
 
 // AC-2 helpers — stubs in red phase, implemented in green.
-
-// PauseScope runs `aiwf authorize <entityID> --pause "<reason>"`,
-// transitioning the most-recently-opened active scope on entityID
-// to paused. Returns the pause commit SHA.
-//
-// The reason is required by the verb's contract and ends up in
-// the commit's aiwf-reason: trailer.
-//
-// HONEST SCOPE — pinned against the M-0106 algorithm at
-// internal/check/isolation_escape.go:104-249. The rule has NO
-// paused-state code path; the pause event is structurally
-// invisible to it:
-//   - The opener-index build (line 144-164) requires
-//     aiwf-scope == "opened"; pause's "paused" value is skipped.
-//   - The ends-index build (line 130-141) requires the
-//     aiwf-scope-ends: trailer; pause has none.
-//   - The per-commit walk (line 180-182) skips every commit
-//     whose aiwf-verb == "authorize"; pause IS an authorize verb.
-//
-// So PauseScope's commit exists in chronological history but is
-// behaviorally a no-op for the isolation-escape rule. Scenarios
-// using this helper pin "the pause event is correctly ignored"
-// rather than any pause-state suppression — a future buggy
-// addition like "fire on AI commits during paused scope" would
-// break those scenarios because the pause's presence would
-// suddenly matter.
-func PauseScope(t *testing.T, env *ScenarioEnv, entityID, reason string) string {
-	t.Helper()
-	env.MustRunBin("authorize", entityID, "--pause", reason)
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
-
-// EndScope ends the most-recently-opened active scope on
-// entityID by promoting its parent (or itself, if a top-level
-// entity) to a terminal status. The kernel writes an
-// `aiwf-scope-ends: <opener-sha>` trailer on the terminal-promote
-// commit. After this, M-0106/F-3's "AI commit after scope ended
-// silent" path applies: AI commits with chronoIdx after the
-// scope-end commit have no active scope to bind against.
-//
-// Returns the terminal-promote commit SHA. The chosen terminal
-// status depends on entityID's kind (epic → done; milestone →
-// done; etc.); the helper picks the simplest valid terminal.
-func EndScope(t *testing.T, env *ScenarioEnv, entityID string) string {
-	t.Helper()
-	// Today only the epic kind is supported (matches AC-2's
-	// scope: F-3 scenarios target epic-bound scopes). Per the
-	// findEntityBodyPath precedent, other kinds Fatal loudly
-	// until the AC that needs them extends this switch.
-	if !strings.HasPrefix(entityID, "E-") {
-		t.Fatalf("EndScope: entity kind for %q not supported by M-0159/AC-2 scope (only epics today; further kinds as their ACs need them)", entityID)
-	}
-	// Epic FSM: proposed → active → done. The terminal-promote
-	// to `done` is the commit that carries the aiwf-scope-ends:
-	// trailer (kernel writes it automatically on terminal
-	// promote — verified via internal/cli/cliutil/provenance.go).
-	env.MustRunBin("promote", entityID, "active")
-	env.MustRunBin("promote", entityID, "done")
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
-
-// HumanCommit runs `aiwf edit-body <entityID> --body-file -` with
-// the default actor (derived from git config user.email; in test
-// envs this is "test@example.com" → human/test). Replaces the
-// entity's body with bodyText. Returns the commit SHA.
-//
-// Used by the M-0106/AC-1-followup scenario that pins the rule's
-// actor-prefix filter specificity: a human-actor commit on the
-// wrong branch is silent because the filter looks for `ai/`, not
-// "anyone with a role." Distinct from AICommit (which forces
-// ai/claude) — pinning the prefix specificity needs an actor that
-// is structurally similar but doesn't match the filter.
-//
-// The verb's preflight does NOT refuse human-actor commits off the
-// bound branch — that refusal is specific to ai/* targets per
-// M-0103. So this helper works on any branch.
-func HumanCommit(t *testing.T, env *ScenarioEnv, entityID, bodyText string) string {
-	t.Helper()
-	// No --actor / --principal flags: the verb derives actor from
-	// git config user.email. The scenario env is initialized via
-	// initRepoFor(t, "peter@example.com") so the resolved actor
-	// is "human/peter". The human-actor path is not subject to
-	// M-0103 preflight refusal, so this works on any branch.
-	body := bodyText
-	if kind, ok := entity.KindFromID(entity.CompositeRoot(entityID)); ok {
-		body = string(entity.BodyWithSectionText(kind, bodyText))
-	}
-	out, err := testutil.RunBinStdin(t, env.Root, env.BinDir,
-		strings.NewReader(body),
-		"edit-body", entityID,
-		"--body-file", "-",
-		"--reason", "Human work commit on scoped entity (M-0159/AC-2 scenario)")
-	if err != nil {
-		t.Fatalf("aiwf edit-body %s (human): %v\n%s", entityID, err, out)
-	}
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
-
-// CherryPick runs `git cherry-pick` on sourceSHA from the current
-// HEAD. The four shapes the helper supports — combinations of
-// "with marker" / "without marker" and "distinct committer" /
-// "same committer" — are the four discriminating fixtures
-// M-0159/AC-6 needs to exercise the rule's both-signals-required
-// suppression contract.
-//
-// If withMarker is true, the cherry-pick is `cherry-pick -x` so
-// git writes the canonical `(cherry picked from commit <sha>)`
-// body marker. If false, plain `cherry-pick` is used (no marker
-// emitted by git).
-//
-// If committerEmail is non-empty, the cherry-pick subprocess
-// inherits GIT_COMMITTER_EMAIL / GIT_COMMITTER_NAME env-var
-// overrides (NOT `-c user.email=` config — see the inline comment
-// in the body for why config-via-`-c` is silently ignored here),
-// so the resulting commit's committer identity is distinct from
-// the source's preserved author identity (the author identity is
-// the source commit's author, which `git cherry-pick` preserves
-// by default). When committerEmail is empty, the cherry-pick uses
-// the test process's default GIT_COMMITTER_EMAIL (set by
-// setup_test.go::TestMain to "test@example.com"), which equals
-// the source's author email, so committer == author and no gap
-// exists.
-//
-// Returns the cherry-pick commit's SHA.
-//
-// AC-6's gather-side recognizes a commit as a cherry-pick to
-// suppress (under the M-0106 isolation-escape rule) only when
-// BOTH signals are present:
-//
-//	(a) `(cherry picked from commit <sha>)` body marker
-//	(b) committer email differs from author email
-//
-// Both signals together are what `git cherry-pick -x` mechanically
-// produces when a human re-authors an AI's commit. The two
-// negative-control scenarios (marker-only and gap-only) each lack
-// one signal and therefore still fire — proving neither alone is
-// sufficient. The four-arm helper makes constructing those
-// scenarios mechanically explicit.
-func CherryPick(t *testing.T, env *ScenarioEnv, sourceSHA, committerEmail, committerName string, withMarker bool) string {
-	t.Helper()
-	args := []string{"cherry-pick"}
-	if withMarker {
-		args = append(args, "-x")
-	}
-	args = append(args, sourceSHA)
-	var extraEnv []string
-	if committerEmail != "" {
-		// Per-call committer identity override. MUST go through
-		// env vars (not `-c user.email=`) because the
-		// integration-test setup_test.go's TestMain sets
-		// GIT_COMMITTER_NAME / GIT_COMMITTER_EMAIL process-wide
-		// for deterministic identity. Git evaluates GIT_*_EMAIL
-		// env vars with higher precedence than `-c` config
-		// overrides — `-c` is silently ignored when env vars are
-		// set. Only extraEnv passed through testutil's
-		// RunGitWithExtraEnv (which appends LAST so the new
-		// entries win over the defaults via the last-wins
-		// duplicate-key rule in exec.Command's Env handling)
-		// actually flips the committer identity.
-		//
-		// Both NAME and EMAIL must be set together — overriding
-		// just EMAIL leaves the previous NAME in effect, which
-		// is harmless for the rule's gap check (only email is
-		// compared) but cosmetically weird in `git log`.
-		name := committerName
-		if name == "" {
-			name = "Cherry Picker"
-		}
-		extraEnv = []string{
-			"GIT_COMMITTER_EMAIL=" + committerEmail,
-			"GIT_COMMITTER_NAME=" + name,
-		}
-	}
-	if out, err := testutil.RunGitWithExtraEnv(env.Root, extraEnv, args...); err != nil {
-		t.Fatalf("git cherry-pick %v (extraEnv=%v): %v\n%s", args, extraEnv, err, out)
-	}
-	return strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-}
 
 // SimulateForcedUntrailedActivate constructs a raw git commit
 // that promotes the named epic from `proposed` to `active`
@@ -835,9 +435,9 @@ func SimulateForcedUntrailedActivate(t *testing.T, env *ScenarioEnv, entityID st
 	}
 	msg := fmt.Sprintf("simulate AI promote %s without aiwf-force (M-0159/AC-4 fixture)\n\naiwf-verb: promote\naiwf-entity: %s\naiwf-actor: ai/claude\n",
 		entityID, entityID)
-	// --no-verify: see SimulateAIEscape — simulators that bypass
-	// aiwf verb-time discipline bypass commit-time hooks too for
-	// fixture consistency.
+	// --no-verify: a simulator that bypasses aiwf verb-time
+	// discipline bypasses commit-time hooks too for fixture
+	// consistency.
 	if out, err := testutil.RunGit(env.Root, "commit", "--no-verify", "-m", msg); err != nil {
 		t.Fatalf("simulate forced-untrailered activate (raw git commit): %v\n%s", err, out)
 	}
@@ -1015,7 +615,7 @@ func sanitizeForFilename(s string) string {
 // The gather layer in internal/cli/check walks HEAD's reachable
 // history for `aiwf-force-for` trailers (via the M-0159/AC-3
 // lifted helper WalkAcknowledgedSHAs) and passes the resulting
-// SHA set to all three consumer rules. The acknowledged commit's
+// SHA set to every consumer rule. The acknowledged commit's
 // SHA appears in that set, so the consuming rule's per-SHA check
 // silences any finding against it.
 //
@@ -1025,8 +625,7 @@ func sanitizeForFilename(s string) string {
 // no-history-rewrite principle.
 //
 // AC-4 uses this helper to set up the real-git E2E for the
-// silencing path: acknowledge an isolation-escape or
-// forced-untrailered commit, then re-run `aiwf check` and
+// silencing path: acknowledge a forced-untrailered commit, then re-run `aiwf check` and
 // verify the previously-firing finding is now silent.
 func AcknowledgeIllegal(t *testing.T, env *ScenarioEnv, targetSHA, reason string) string {
 	t.Helper()

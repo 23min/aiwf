@@ -245,9 +245,7 @@ func TestPolicyAcksHelperLift_Class4f_FiresWhenDocOmitsAConsumer(t *testing.T) {
 
 func TestPolicyAcksHelperLift_Class4f_FiresOnAnUnpolicedAckedSHAsReader(t *testing.T) {
 	t.Parallel()
-	// A new rule reads ackedSHAs but appears in neither consumer list —
-	// exactly how RunOrphanedAICommits and RunPromoteOnWrongBranch sat
-	// unpoliced behind a doc comment describing a smaller set.
+	// A new rule reads ackedSHAs but appears in neither consumer list.
 	all := append(append([]string{}, ackedSHAsConsumers...), ackedSHAsBodyConsumers...)
 	root := buildClass4fTree(t, all, []string{"RunSomeBrandNewRule"})
 	vs, err := PolicyAcksHelperLift(root)
@@ -436,7 +434,7 @@ func TestPolicyAcksHelperLift_Class4f_MentionElsewhereInAcksGoDoesNotCount(t *te
 	// could be "documented" by an unrelated aside.
 	var docNames []string
 	for _, n := range append(append([]string{}, ackedSHAsConsumers...), ackedSHAsBodyConsumers...) {
-		if n != "RunOrphanedAICommits" {
+		if n != "RunIDRenameUntrailered" {
 			docNames = append(docNames, n)
 		}
 	}
@@ -448,14 +446,14 @@ func TestPolicyAcksHelperLift_Class4f_MentionElsewhereInAcksGoDoesNotCount(t *te
 	}
 	// The omitted name appears in the file, attached to a different symbol.
 	mustWrite(t, acksPath, string(existing)+
-		"\n// unrelatedAside mentions RunOrphanedAICommits outside the walker doc.\nfunc unrelatedAside() {}\n")
+		"\n// unrelatedAside mentions RunIDRenameUntrailered outside the walker doc.\nfunc unrelatedAside() {}\n")
 	vs, err := PolicyAcksHelperLift(root)
 	if err != nil {
 		t.Fatalf("policy: %v", err)
 	}
 	found := false
 	for _, v := range class4fViolations(vs) {
-		if strings.Contains(v.Detail, "RunOrphanedAICommits is policed") {
+		if strings.Contains(v.Detail, "RunIDRenameUntrailered is policed") {
 			found = true
 		}
 	}

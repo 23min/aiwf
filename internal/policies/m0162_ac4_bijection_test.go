@@ -151,11 +151,8 @@ func bijectionAllowlist() map[string]string {
 		// TestM0162_AC4_AllowlistClaimsResolve (each "primary test
 		// TestX in internal/<dir>/" claim resolves to a real
 		// function declaration via AST walk).
-		"branch-cell-1":  "primary test TestAuthorize_Open_AITarget_NoBranch_NoRitualCurrent_Refuses in internal/verb/",
-		"branch-cell-2":  "primary test TestAuthorize_Open_AITarget_BranchMissing_Refuses in internal/verb/",
-		"branch-cell-4":  "primary test TestIsolationEscape_AC1_AICommitOnMainFires in internal/check/",
-		"branch-cell-7":  "primary test TestIsolationEscape_AC2_AICommitOnDifferentRitualBranchFires in internal/check/",
-		"branch-cell-12": "primary test TestIsolationEscape_AC3_WorktreeBranchMismatchFires in internal/check/",
+		"branch-cell-1": "primary test TestAuthorize_Open_AITarget_NoBranch_NoRitualCurrent_Refuses in internal/verb/",
+		"branch-cell-2": "primary test TestAuthorize_Open_AITarget_BranchMissing_Refuses in internal/verb/",
 
 		// M-0158 retained override cells.
 		"branch-cell-override-preflight":     "primary test TestAuthorize_Open_AITarget_ForceReasonBypassesPreflight in internal/verb/",
@@ -170,11 +167,8 @@ func bijectionAllowlist() map[string]string {
 		// the Pin call sites under RunScenarios. The "primary test"
 		// claim names the unit-level chokepoint for the rule code;
 		// the integration ordinals carry the matrix coverage.
-		"branch-cell-isolation-escape-oracle-failure":     "primary test TestNewGitBranchOracle_AC3_PerRefTolerance_OneCorruptedRef in internal/cli/check/",
-		"branch-cell-isolation-escape-orphaned-ai-commit": "primary test TestForcePushOrphan_AC5_Matrix in internal/cli/integration/",
-		"branch-cell-isolation-escape-rename-survival":    "primary test TestBranchOracle_AC6_RenameResolution_Matrix in internal/cli/integration/",
-		"branch-cell-detached-head-preflight":             "primary test TestDetachedHEAD_AC7_PreflightRefusesWithRefinedMessage in internal/cli/integration/",
-		"branch-cell-promote-on-wrong-branch":             "primary test TestPromoteOnWrongBranch_AC8_Matrix in internal/cli/integration/",
+		"branch-cell-detached-head-preflight": "primary test TestDetachedHEAD_AC7_PreflightRefusesWithRefinedMessage in internal/cli/integration/",
+		"branch-cell-promote-on-wrong-branch": "primary test TestPromoteOnWrongBranch_AC8_Matrix in internal/cli/integration/",
 
 		// AC-1 trunk-shape + AC-2 rung-pair dynamic cells used to
 		// require 20 allowlist entries here. Reviewer S3 finding

@@ -9,7 +9,7 @@ import (
 
 // detached_head_scenarios_test.go — M-0161/AC-7 (G-0207)
 // real-git E2E scenarios for detached HEAD behavior across
-// the four surfaces (preflight, oracle, check, doctor).
+// the three surfaces (preflight, check, doctor).
 //
 // AC-7 contract (per body):
 //
@@ -17,9 +17,7 @@ import (
 //     with stderr containing "detached HEAD has no ritual
 //     context" (substring exception per AC-7 body line 498
 //     — verb-time errors don't carry structured codes).
-//   - Oracle + check: detached HEAD doesn't degrade
-//     functionality; AI commit on dangling HEAD is silent
-//     per AC-3's KNOWN-GOOD-empty path.
+//   - Check: detached state alone is not an error.
 //   - Doctor: surfaces an advisory `head: detached-head:
 //     advisory ...` line on detached HEAD; substring marker
 //     is `detached-head` (the canonical AC-7 token).
@@ -130,9 +128,8 @@ func TestDetachedHEAD_AC7_PreflightForceReasonBypasses(t *testing.T) {
 }
 
 // TestDetachedHEAD_AC7_CheckSucceedsNoFalseFindings pins
-// AC-7 matrix row 4: detached HEAD + no AI commits → `aiwf
-// check` succeeds without false positives. The rule polices
-// what it sees; detached state alone is not a finding.
+// AC-7 matrix row 4: `aiwf check` on a detached HEAD reports no
+// error. MustRunBin fails the test on a non-zero exit.
 func TestDetachedHEAD_AC7_CheckSucceedsNoFalseFindings(t *testing.T) {
 	t.Parallel()
 	pinCell("branch-cell-m0161-ac7-c4", t.Name())
@@ -140,9 +137,7 @@ func TestDetachedHEAD_AC7_CheckSucceedsNoFalseFindings(t *testing.T) {
 	env.MustRunBin("add", "epic", "--title", "Engine")
 	mainSHA := strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
 	env.MustRunGit("checkout", mainSHA)
-	// `aiwf check` runs without isolation-escape findings —
-	// no AI commits to police.
-	assertExpectation(t, env, Expectation{NoFindingWithCode: "isolation-escape"})
+	env.MustRunBin("check")
 }
 
 // TestDetachedHEAD_AC7_DoctorSurfacesAdvisory pins AC-7
@@ -165,34 +160,6 @@ func TestDetachedHEAD_AC7_DoctorSurfacesAdvisory(t *testing.T) {
 	if !strings.Contains(out, "advisory") {
 		t.Errorf("expected doctor output to mark severity as advisory; got:\n%s", out)
 	}
-}
-
-// TestDetachedHEAD_AC7_DanglingAICommitSilent pins AC-7
-// matrix row 5: an AI-actor commit made FROM detached HEAD
-// produces a dangling commit (no ref points at it after re-
-// attach, but it remains reachable from HEAD while detached).
-// The oracle's first-parent index doesn't include the
-// dangling commit's branch (because no branch points at it),
-// so FirstParentBranches returns empty → KNOWN-GOOD empty
-// per AC-3's typed-error contract → isolation-escape stays
-// silent.
-func TestDetachedHEAD_AC7_DanglingAICommitSilent(t *testing.T) {
-	t.Parallel()
-	pinCell("branch-cell-m0161-ac7-c6", t.Name())
-	env := newScenarioEnv(t)
-	env.MustRunBin("add", "epic", "--title", "Engine")
-	OpenBoundScope(t, env, "E-0001", "epic/E-0001-engine")
-	// Detach HEAD by checking out the SHA.
-	headSHA := strings.TrimSpace(env.MustRunGit("rev-parse", "HEAD"))
-	env.MustRunGit("checkout", headSHA)
-	// Simulate an AI escape (raw git commit) ON the detached
-	// HEAD. The commit becomes a dangling commit — reachable
-	// from HEAD but not from any ritual ref.
-	SimulateAIEscape(t, env, "E-0001", "AI commit from detached HEAD (dangling)")
-	// aiwf check sees the AI commit (HEAD-reachable) but its
-	// branch lookup returns empty (no ritual ref points at
-	// the dangling chain) → rule silent.
-	assertExpectation(t, env, Expectation{NoFindingWithCode: "isolation-escape"})
 }
 
 // TestDetachedHEAD_AC7_DoctorSilentOnAttachedHEAD pins AC-7
