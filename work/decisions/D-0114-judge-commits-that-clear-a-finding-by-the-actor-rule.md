@@ -1,7 +1,7 @@
 ---
 id: D-0114
 title: Judge commits that clear a finding by the actor rule
-status: proposed
+status: accepted
 relates_to:
     - E-0101
     - M-0370
