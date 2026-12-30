@@ -365,7 +365,7 @@ An LLM that hits a refusal worth overriding asks the human to run this.
 
 Documented as known-incomplete; deferred from I2.5 by design:
 
-- **G22 — provenance model extension surface.** Future verbs and flags: time-bound scopes (`--until <date>`); verb-set restrictions (`--verbs add,promote`); pattern scopes (`--pattern "M-007/*"`); sub-agent delegation (whether an agent can authorize a sub-agent — the policy question reserved by Q3.6b's deferred mutually-exclusive pair).
+- **G22 — provenance model extension surface.** Future verbs and flags: time-bound scopes (`--until <date>`); verb-set restrictions (`--verbs add,promote`); pattern scopes (`--pattern "M-007/*"`); sub-agent delegation (whether an agent can authorize a sub-agent).
 - **G23 — delegated `--force` via `aiwf authorize --allow-force`.** A future flag on `aiwf authorize` letting the agent invoke `--force` within scope, while still writing the human as `aiwf-principal:`. YAGNI for the PoC; revisit if real friction shows up.
 - **Bulk-import per-entity attribution.** When `aiwf import` ingests data with per-row author info, the importer should write per-entity `aiwf-actor:` pairs instead of one collapsed trailer. Bundled into G22.
 

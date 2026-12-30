@@ -272,10 +272,9 @@ type sovereignForceFlag struct {
 // sovereignForceFlags returns every `--force` flag registered by a
 // dispatcher that also registers `--reason`.
 //
-// The pairing is the kernel's own discriminator for the sovereign
-// meaning of the word, quoted from internal/policies/sovereign.go: a
-// `--force` without `--reason` is force-replace, a different word spelled
-// the same. Taking the discriminator rather than an allowlist is what
+// The pairing is the discriminator for the sovereign meaning of the
+// word: a `--force` without `--reason` is force-replace, a different word
+// spelled the same. Taking the discriminator rather than an allowlist is what
 // keeps `contract bind`, `contract recipe` and `update --remove` out by
 // construction instead of by a list someone has to maintain — and the
 // negative control below asserts they really are out.

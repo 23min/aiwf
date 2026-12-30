@@ -65,13 +65,13 @@ on an LLM remembering the rules across a long conversation?*
 ## Prior art already shipped
 
 **[M-0106](../../work/epics/archive/E-0030-branch-model-chokepoint-branch-flag-sequencing-isolation-escape-finding/M-0106-kernel-finding-isolation-escape-closes-g-0099.md)**
-(`status: done`, 13/13 ACs met) shipped the `isolation-escape` `aiwf check`
-rule: a subagent's commits are verified reachable from its declared
-worktree branch, using the kernel's existing `aiwf-scope` / `aiwf-branch` /
-`aiwf-branch-sha` provenance trailers. This gives worktree-isolation
-enforcement for free, independent of whatever cycle-orchestration model
-this initiative eventually recommends — it does not need to be re-designed
-or re-scoped by follow-on work here.
+(`status: done`, 13/13 ACs met) shipped an `isolation-escape` `aiwf check`
+rule, which verified that a subagent's commits were reachable from its
+declared worktree branch.
+[ADR-0059](../adr/ADR-0059-remove-aiwf-authorize-record-only-human-actors.md) removes that
+rule along with agent scopes, so nothing checks which branch a subagent
+commits on. A cycle-orchestration model that depends on isolation has to
+bring its own check.
 
 ## Sequential-subagent-per-AC — considered, deferred
 
@@ -88,9 +88,9 @@ ordering right in a single pass, it just has less surface to drift on. The
 lower-cost alternative below closes the same principle directly instead.
 
 Worth re-litigating later if a milestone with several large, genuinely
-independent ACs makes the ceremony cost worth paying — the worktree-isolation
-primitive (`aiwf worktree add`, M-0106's `isolation-escape` check) is already
-in place either way and needs no rework if this direction is revisited.
+independent ACs makes the ceremony cost worth paying. `aiwf worktree add`
+already creates the isolated worktree; a check that the subagent stayed in it
+would have to be built.
 
 ## Scoped target — mechanical checks over workflow redesign
 

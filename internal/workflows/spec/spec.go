@@ -78,12 +78,15 @@ const (
 )
 
 // Predicate is a precondition expressed against the planning tree at
-// verb-time. Subject vocabulary is closed to four forms:
+// verb-time. Subject is a named fact about the invocation, such as force, or one
+// of these forms:
 //
 //	self.<field>         — the entity the verb operates on
 //	parent.<field>       — the entity's parent (e.g., milestone's epic)
 //	all-children.<field> — every child satisfies the predicate
 //	any-child.<field>    — at least one child satisfies
+//	all-children-acs.<field>, any-child-ac.<field>
+//	                     — the same two over a milestone's criteria
 //
 // Op vocabulary is closed to six forms: ==, !=, ∈, ∉, non-empty, exists.
 //

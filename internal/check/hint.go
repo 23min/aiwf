@@ -457,11 +457,10 @@ func withRatificationHint(code, hint string) string {
 // offersForceAsRemedy reports whether hint presents `--force` as
 // something the reader can type to clear the finding.
 //
-// The pairing with `--reason` is the discriminator, taken from the
-// kernel's own reading of the flag in internal/policies/sovereign.go:
-// `--force` alone is force-replace on the contract and update verbs, a
-// different word spelled the same, and the sovereign override always
-// requires a reason alongside it. It also separates offering the flag
+// The pairing with `--reason` is the discriminator: `--force` alone is
+// force-replace on the contract and update verbs, a different word spelled
+// the same, and the sovereign override always requires a reason alongside
+// it. It also separates offering the flag
 // from naming it — milestone-cancelled-incomplete-acs mentions `--force`
 // precisely to say no such override exists for that transition, and
 // appending the caveat there would contradict the hint it lengthened.
