@@ -18,6 +18,7 @@ acs:
     - id: AC-3
       title: aiwf check passes on this repository
       status: open
+      tdd_phase: red
     - id: AC-4
       title: aiwf check emits none of the codes E-0101 removes
       status: met
