@@ -13,7 +13,7 @@ acs:
       tdd_phase: done
     - id: AC-2
       title: aiwf check reports an aiwf commit with no aiwf-actor
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-3
       title: aiwf check passes on this repository
