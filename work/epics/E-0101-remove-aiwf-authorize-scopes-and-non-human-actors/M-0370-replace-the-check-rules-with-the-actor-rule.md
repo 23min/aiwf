@@ -14,6 +14,7 @@ acs:
     - id: AC-2
       title: aiwf check reports an aiwf commit with no aiwf-actor
       status: open
+      tdd_phase: red
     - id: AC-3
       title: aiwf check passes on this repository
       status: open
