@@ -130,6 +130,18 @@ func TestParseBulkTrailers_EmptyFields(t *testing.T) {
 	}
 }
 
+// TestParseBulkTrailers_LastValueWins pins which value a repeated trailer has: the
+// last, as check.RunProvenance reads it, so the two agree on a commit whose
+// wrong actor was corrected with `git commit --amend --trailer`.
+func TestParseBulkTrailers_LastValueWins(t *testing.T) {
+	t.Parallel()
+	got := parseBulkTrailers([]string{"promote", "E-0001", "ai/claude\nhuman/peter\n"})
+	want := map[string]string{"aiwf-verb": "promote", "aiwf-entity": "E-0001", "aiwf-actor": "human/peter"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("parseBulkTrailers = %#v, want %#v", got, want)
+	}
+}
+
 // TestParseBulkTrailers_EmptySlice covers the defensive entry-guard:
 // a zero-length slice (no trailer fields at all) returns nil rather
 // than panicking.

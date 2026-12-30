@@ -316,7 +316,8 @@ func parseBulkChunk(chunk string) (CommitRecord, bool) {
 }
 
 // parseBulkTrailers reads N trailer fields (in bulkTrailerKeys order)
-// into a map. Empty fields don't populate the map — the AC-2/3/4
+// into a map. A field holds one line for each trailer with its key, and
+// the last one wins. Empty fields don't populate the map — the AC-2/3/4
 // predicates use `_, ok := trailers["aiwf-force"]` style presence
 // checks, so absent-vs-empty must not collapse.
 func parseBulkTrailers(fields []string) map[string]string {
@@ -332,7 +333,7 @@ func parseBulkTrailers(fields []string) map[string]string {
 		if v == "" {
 			continue
 		}
-		out[key] = v
+		out[key] = strings.TrimSpace(v[strings.LastIndexByte(v, '\n')+1:])
 	}
 	if len(out) == 0 {
 		return nil
