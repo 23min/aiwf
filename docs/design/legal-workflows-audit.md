@@ -214,7 +214,7 @@ Citations are by source file plus the emitting function or condition.
 | R-AUDIT-0097 | check/check.go | runADRSupersession | ADR | An ADR claiming to supersede another via `supersedes:` while the other doesn't have `superseded-by:` (or vice versa) fires `adr-supersession-mutual` | check-error |
 | R-AUDIT-0098 | check/check.go | runCasePaths | All kinds | An entity file path differing only by case from another (case-insensitive filesystem collision) fires `case-paths` | check-error |
 | R-AUDIT-0099 | check/check.go | loadError | All kinds | A frontmatter parse error or file-read failure fires `load-error` | check-error |
-| R-AUDIT-0100 | check/provenance.go | runProvenance | All commits | Provenance audit findings: untrailered acts, missing principal, expired scope, etc. (subcodes per condition) | check-error / check-warning depending on subcode |
+| R-AUDIT-0100 | check/provenance.go | runProvenance | All commits | A commit that records an aiwf act or clears a finding, and names no human in `aiwf-actor:` or beside an agent in `aiwf-principal:`, fires `provenance-no-human-actor`; a malformed actor fires `provenance-actor-malformed`; an entity edit with no `aiwf-verb:` fires `provenance-untrailered-entity-commit` | check-error |
 
 **Total for §3: 28 rules across 23 finding codes (some codes have multiple sub-rules)**
 

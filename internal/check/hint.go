@@ -302,7 +302,7 @@ var hintTable = map[string]string{
 	// These fire on commit history, not on tree state. withRatificationHint adds
 	// what to do about a commit that has already been published.
 	"provenance-actor-malformed":                        "set `git config user.email` to a valid address and re-run via `aiwf doctor`; the actor trailer is derived from `<localpart>` of the email",
-	"provenance-no-human-actor":                         "aiwf records the human who ran a verb in `aiwf-actor:`; if the commit is not pushed yet, drop it and make the change with `aiwf <verb>`",
+	"provenance-no-human-actor":                         "aiwf records the human who ran a verb in `aiwf-actor:`; if the commit is not pushed yet, drop it and make the change with `aiwf <verb>`, or, when no verb makes such a commit, add the line with `git commit --amend --trailer \"aiwf-actor: human/<id>\"`",
 	"provenance-untrailered-entity-commit":              "the commit modified this entity via plain `git commit`; two recovery paths: (1) `aiwf acknowledge illegal <sha> --for-entity <id> --reason \"...\"` — SHA-verified per-(commit, entity) ack, the kernel walks `git diff-tree` to confirm the binding (G-0231 item 3); (2) `aiwf promote <id> <state> --audit-only --reason \"...\"` or `aiwf cancel <id> --audit-only --reason \"...\"` — per-entity blanket, no SHA binding. Use (1) for body-edit acks where the SHA is real and the kernel should verify; use (2) for status flips where the per-entity blanket fits. Either clears the matching finding on the next push.",
 	"provenance-untrailered-entity-commit/squash-merge": "the squash-merge from the GitHub UI dropped the original commits' aiwf-verb trailers; switch the repo's merge strategy to rebase-merge or `--no-ff` merge for branches that touch entity files, OR run `aiwf <verb> <id> --audit-only --reason \"...\"` per entity touched to backfill the audit trail",
 	"provenance-untrailered-scope-undefined":            "the audit range is undefined; configure an upstream (`git push -u origin <branch>`) or pass `aiwf check --since <ref>` to opt back in",
@@ -427,11 +427,13 @@ func ratifiableByAcknowledgment(code string) bool {
 //
 // It states the scope as well as the command, because the scope is the
 // part that surprises: the acknowledgment clears the commit, so a
-// reason written about one finding retires every other finding against
-// the same commit too.
+// reason written about one finding retires the commit's others too. The one
+// it leaves standing is named, because it can sit on the same commit and
+// still block a push.
 const ratificationSentence = "A commit already in history cannot be re-run or corrected in place — " +
 	"ratify it with `aiwf acknowledge illegal <sha> --reason \"...\"`, which clears every " +
-	"provenance finding against that one commit (and nothing on any other)."
+	"provenance finding against that one commit (and nothing on any other), except " +
+	"`provenance-untrailered-entity-commit`: that one needs `--for-entity <id>` as well."
 
 // withRatificationHint appends ratificationSentence when code is
 // ratifiable and hint is non-empty. An empty hint stays empty: a code

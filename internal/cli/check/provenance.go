@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/23min/aiwf/internal/branchparse"
@@ -19,10 +18,9 @@ import (
 	"github.com/23min/aiwf/internal/tree"
 )
 
-// RunProvenanceCheck walks every commit reachable from HEAD that
-// carries any `aiwf-*` trailer and runs the I2.5 standing rules
-// against the result. It also runs the step-7b untrailered-entity-
-// commit warning, scoped per the rules in ResolveUntrailedRange:
+// RunProvenanceCheck judges the actor of every commit reachable from HEAD.
+// It also runs the untrailered-entity-commit audit, scoped per the rules in
+// ResolveUntrailedRange:
 //   - --since <ref> on the verb wins.
 //   - Otherwise `@{u}..HEAD` when an upstream is configured, less the
 //     commits already on the remote's trunk.
@@ -34,12 +32,6 @@ import (
 //
 // Returns a single concatenated finding slice; transport errors
 // propagate.
-//
-// Why grep on `^aiwf-` for the standing rules: every rule is keyed
-// on at least one aiwf trailer (actor, principal, scope-ends, etc.).
-// Untrailered commits are handled by the separate step-7b audit pass,
-// which uses a different filter (range scoped per ResolveUntrailedRange,
-// no trailer grep).
 //
 // M-0159/AC-3: ackedSHAs is the gather-layer-computed map of
 // retroactively-acknowledged commit SHAs (via
@@ -57,8 +49,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	if sErr != nil { //coverage:ignore HasCommits has already run git in this repository, and `git rev-parse --is-shallow-repository` fails only outside one
 		return nil, sErr
 	}
-	commits := provenanceCommitsFromHead(head)
-	findings = append(findings, check.RunProvenance(commits, ackedSHAs)...)
+	findings = append(findings, check.RunProvenance(head, ackedSHAs)...)
 	trunkShort := cliutil.ConfiguredTrunkBranchShortName(root)
 
 	// M-0161/AC-8 (G-0209) + G-0270: promote-on-wrong-branch
@@ -73,8 +64,8 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 		expectedBranches := expectedParentBranchesForPromote(t, trunkShort)
 		// G-0270 Part 3: candidate commits for THIS rule alone are
 		// gathered across every LOCAL branch (--branches), not just HEAD.
-		// Every other provenance rule keeps the narrower head-scoped
-		// `commits` above — the HEAD-only walk is exactly why the
+		// The actor rule keeps the narrower head-scoped
+		// `head` above — the HEAD-only walk is exactly why the
 		// G-0270 incident's misplaced activation commit was never
 		// even considered a candidate when `aiwf check` ran from a
 		// different branch/worktree than the one it landed on.
@@ -330,36 +321,6 @@ func ParseUntrailedCommits(s string) []check.UntrailedCommit {
 	return out
 }
 
-// provenanceTrailerLineRE matches a commit whose message carries an
-// aiwf-* trailer line, reproducing the prior `git log -E --grep
-// '^aiwf-[a-z-]+:'` filter in-memory. `(?m)` makes `^` match the start
-// of any line in the body, exactly as git's ERE `^` does against the
-// log message. Verified to select the identical commit set on the
-// kernel tree (M-0216/AC-5).
-var provenanceTrailerLineRE = regexp.MustCompile(`(?m)^aiwf-[a-z-]+:`)
-
-// provenanceCommitsFromHead returns every HEAD-reachable commit whose
-// message carries any aiwf-* trailer, oldest-first — derived from the
-// shared head walk (M-0216/AC-5) instead of its own `git log --reverse
-// -E --grep` pass. The output shape matches scope.Commit (SHA + parsed
-// trailers) so check.RunProvenance stays I/O-free. head is already
-// oldest-first (WalkHeadCommits uses --reverse), so the order
-// RunProvenance depends on is preserved.
-func provenanceCommitsFromHead(head []check.HeadCommit) []scope.Commit {
-	var commits []scope.Commit
-	for i := range head {
-		c := &head[i]
-		if c.SHA == "" || !provenanceTrailerLineRE.MatchString(c.Body) {
-			continue
-		}
-		commits = append(commits, scope.Commit{
-			SHA:      c.SHA,
-			Trailers: c.Trailers,
-		})
-	}
-	return commits
-}
-
 // ritualBranchTips maps the short name of the configured trunk branch and of
 // each local ritual branch (epic/E-NNNN-…, milestone/M-NNNN-…, patch/…) to its
 // tip SHA. A branch of any other shape is left out: no entity names one as the
@@ -392,7 +353,7 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 // gatherActivationCommitsLocalBranches returns every commit reachable
 // from any LOCAL branch (`git log --branches`) whose message carries an
 // `aiwf-verb: promote` trailer line, oldest-first. G-0270: every other
-// provenance rule is fed provenanceCommitsFromHead's HEAD-scoped
+// provenance rule is fed WalkHeadCommits' HEAD-scoped
 // commits, which is exactly why the reported incident's misplaced
 // epic-activation commit was never even considered a candidate —
 // `aiwf check` was run from a different branch than the one the commit

@@ -189,7 +189,7 @@ The skill is ~30 lines and trivially auditable.
 
 3. **The body template is published.** Run `aiwf template [kind]` to see the section headers `aiwf add` would scaffold. If your skill creates auxiliary files for an entity (a `wrap.md` next to an epic, a tracking doc, a release notes file), match the body shape of the kind it relates to or invent a deliberate convention — but do not silently invent a fourth `## Section` header that aiwf might one day expect to be missing.
 
-4. **Trailers come from verbs.** Every aiwf-mutating commit must carry `aiwf-verb:`, `aiwf-entity:`, and `aiwf-actor:` trailers — `aiwf history` depends on them, and `aiwf check` does not enforce them at runtime. The only safe way to get them right is to call an aiwf verb. If your skill ever needs to write a commit by hand (rare), include the three trailers explicitly; consult an existing verb's commit message for the shape.
+4. **Trailers come from verbs.** Every aiwf-mutating commit must carry `aiwf-verb:`, `aiwf-entity:`, and `aiwf-actor:` trailers — `aiwf history` depends on them, and `aiwf check` reports a commit that has `aiwf-verb:` and names no human in `aiwf-actor:`. The only safe way to get them right is to call an aiwf verb. If your skill ever needs to write a commit by hand (rare), include the three trailers explicitly; consult an existing verb's commit message for the shape.
 
 5. **`aiwf check` at the exit gate.** Before your skill returns success, run `aiwf check`. Findings count as failure, even if no Go error was raised. The pre-push hook will catch them anyway, but catching them at skill-exit means the user sees them in-context (when they can fix them cheaply) rather than at push time (when they're already several actions deep).
 

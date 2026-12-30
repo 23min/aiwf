@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/23min/aiwf/internal/gitops"
-	"github.com/23min/aiwf/internal/scope"
 )
 
 // offendingTrailerSets names each code RunProvenance raises, with a trailer set
@@ -55,7 +54,7 @@ func TestRunProvenance_AcknowledgmentClearsOneCommit(t *testing.T) {
 		t.Run(tc.code, func(t *testing.T) {
 			t.Parallel()
 			acked, sibling := strings.Repeat("1", 40), strings.Repeat("2", 40)
-			got := RunProvenance([]scope.Commit{
+			got := RunProvenance([]HeadCommit{
 				{SHA: acked, Trailers: tc.trailers},
 				{SHA: sibling, Trailers: tc.trailers},
 			}, map[string]bool{acked: true})

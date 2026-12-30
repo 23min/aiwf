@@ -74,6 +74,9 @@ func TestProvenanceCheck_ActorRule(t *testing.T) {
 		commit("no human", "aiwf-verb: promote", "aiwf-actor: ai/claude"),
 		commit("no actor", "aiwf-force: by hand"),
 	}
+	// Git reads a trailer with a space before its colon like any other.
+	git("commit", "--allow-empty", "-m", "no actor\n\naiwf-force : by hand")
+	reported = append(reported, git("rev-parse", "HEAD"))
 	git("checkout", "-q", mainline)
 	git("merge", "-q", "--no-ff", "-m", "merge side", "side")
 

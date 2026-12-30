@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/23min/aiwf/internal/scope"
 )
 
 // hint_ratification_test.go pins M-0292's discoverability claim: an
@@ -36,7 +34,7 @@ func TestRatifiableByAcknowledgment_MatchesWhatRunProvenanceEmits(t *testing.T) 
 	emitted := map[string]bool{}
 	for _, tc := range offendingTrailerSets {
 		for _, code := range codesFrom(RunProvenance(
-			[]scope.Commit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil)) {
+			[]HeadCommit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil)) {
 			emitted[code] = true
 		}
 	}

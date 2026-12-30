@@ -3,6 +3,7 @@ package check
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/23min/aiwf/internal/entity"
@@ -47,9 +48,8 @@ const (
 // RunProvenance reports each commit whose aiwf-actor trailer does not name the
 // human accountable for it (ADR-0059).
 //
-// A commit aiwf made carries aiwf-verb, and one that overrode a rule carries
-// aiwf-force; those two mark the commits that must name an actor, and one that
-// names none is reported. An older release let an agent run a verb for a human
+// The commits judged are the ones that carry a trailer in actorJudgedTrailers; one
+// that names no actor is reported. An older release let an agent run a verb for a human
 // and recorded both, so an agent beside a human aiwf-principal passes. What else
 // those older trailers say, about scopes and who opened them, is not judged.
 //
@@ -58,7 +58,7 @@ const (
 // the commit and not to one code.
 //
 // The function is pure; the caller gathers the commits and hands them in.
-func RunProvenance(commits []scope.Commit, ackedSHAs map[string]bool) []Finding {
+func RunProvenance(commits []HeadCommit, ackedSHAs map[string]bool) []Finding {
 	var findings []Finding
 	for i := range commits {
 		c := &commits[i]
@@ -72,10 +72,22 @@ func RunProvenance(commits []scope.Commit, ackedSHAs map[string]bool) []Finding 
 	return findings
 }
 
+// actorJudgedTrailers mark the commits that must name the human who made them.
+// aiwf-verb and aiwf-force record an act. aiwf-force-for and aiwf-audit-only make
+// `aiwf check` stop reporting something, which only a human may decide, so a
+// commit written by hand with one of them is judged without an aiwf-verb too.
+var actorJudgedTrailers = []string{
+	gitops.TrailerVerb, gitops.TrailerForce, gitops.TrailerForceFor, gitops.TrailerAuditOnly,
+}
+
 // actorFinding returns the finding c's actor draws, or nil. A malformed actor is
-// reported on any commit that carries one, and draws nothing further.
-func actorFinding(c *scope.Commit) *Finding {
-	idx := indexCommitTrailersForProvenance(c.Trailers)
+// reported on any commit that carries one, and draws nothing further. Git matches
+// a trailer key in any case, and so does this.
+func actorFinding(c *HeadCommit) *Finding {
+	idx := make(map[string]string, len(c.Trailers))
+	for _, tr := range c.Trailers {
+		idx[strings.ToLower(tr.Key)] = tr.Value
+	}
 	actor := idx[gitops.TrailerActor]
 	if actor != "" && !roleIDOK(actor) {
 		return &Finding{
@@ -85,9 +97,11 @@ func actorFinding(c *scope.Commit) *Finding {
 			EntityID: idx[gitops.TrailerEntity],
 		}
 	}
-	_, hasVerb := idx[gitops.TrailerVerb]
-	_, hasForce := idx[gitops.TrailerForce]
-	if !hasVerb && !hasForce {
+	judged := slices.ContainsFunc(actorJudgedTrailers, func(key string) bool {
+		_, ok := idx[key]
+		return ok
+	})
+	if !judged {
 		return nil
 	}
 	var message string

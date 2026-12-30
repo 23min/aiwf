@@ -77,9 +77,9 @@ The pre-I2.5 trailers (`aiwf-verb`, `aiwf-entity`, `aiwf-actor`, `aiwf-to`, `aiw
 
 ### Trailers that exclude each other
 
-A commit carries `aiwf-audit-only:` or `aiwf-force:`, never both. Force makes a transition the FSM refuses; audit-only records one that already happened outside the kernel. `verb.Apply` refuses a commit that carries both, with `provenance-trailer-incoherent`. No other pair of trailers is judged.
+A commit carries `aiwf-audit-only:` or `aiwf-force:`, never both. Force makes a transition the FSM refuses; audit-only records one that already happened outside the kernel. `verb.Apply` refuses a commit that carries both, with `provenance-trailer-incoherent`. No other pair excludes each other.
 
-Both trailers belong to a human: an override is a person's to make, and so is a claim about what happened outside the kernel. Every verb refuses any other actor, so neither needs a check of its own.
+Both trailers belong to a human: an override is a person's to make, and so is a claim about what happened outside the kernel. Every verb refuses any other actor, and `aiwf check` reports a commit that carries either trailer and names no human.
 
 ### Closed-set constraints on values
 
@@ -239,12 +239,12 @@ A scope is addressed by the SHA of its `authorize` commit. There is no separate 
 
 ## `aiwf check` rules
 
-Both are errors, and judge every commit reachable from HEAD on every push. A shallow clone holds only part of that history, and `aiwf check` then says so with a `shallow-history` warning.
+The two rules below are errors, and judge every commit reachable from HEAD on every push. A shallow clone holds only part of that history, and `aiwf check` then says so with a `shallow-history` warning.
 
 | Code | Trigger |
 |---|---|
 | `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>`. |
-| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has no `aiwf-actor:`, or has one that is not `human/<id>` while no `aiwf-principal:` names a human. |
+| `provenance-no-human-actor` | A commit carrying `aiwf-verb:`, `aiwf-force:`, `aiwf-force-for:` or `aiwf-audit-only:` has no `aiwf-actor:`, or has one that is not `human/<id>` while no `aiwf-principal:` names a human. |
 
 No verb writes a commit that draws either. They catch one made by hand or by another tool.
 
@@ -266,7 +266,7 @@ No verb undoes an acknowledgment, deliberately: it is an audit record, and retra
 
 ### Backwards compatibility
 
-A commit made before these trailers existed carries `aiwf-actor: human/<id>` alone, and passes. A commit an older release made for an agent names a human in `aiwf-principal:`, and passes whatever its scope's state was.
+A commit made before these trailers existed carries `aiwf-actor: human/<id>` alone, and passes. A commit an older release made for an agent passes this rule when it names a human in `aiwf-principal:`, whatever its scope's state was. Two kinds are still reported: one a contract command made, which recorded no principal, and one that made a sovereign status change such as closing an epic, which `fsm-history-consistent/forced-untrailered` reports unless the actor is human.
 
 ---
 

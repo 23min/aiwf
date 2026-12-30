@@ -36,15 +36,15 @@ const CodeShallowHistory = "shallow-history"
 // the author date and subject the render single pass (M-0221) reads.
 //
 // Trailers is parsed once (from `%(trailers:unfold=true)`) and shared;
-// Body feeds the provenance aiwf-trailer grep.
+// Body feeds the instruction-file fence, which reads its disposition blocks.
 //
 // AuthorDate (%aI) and Subject (%s) are additive (M-0221): no check
 // consumer reads them, so extending the record leaves every check
 // gather byte-identical. render's single pass uses them to reproduce
 // entityview.HistoryEvent (Date + Detail) and to date scope open/end
 // events without the per-SHA `git show` the scope views used. Body
-// is %B (the full raw message), which that grep needs; the render
-// bucketer derives the prose body from it.
+// is %B (the full raw message); the render bucketer derives the prose
+// body from it.
 //
 // Trailer-shape assumption (M-0216 AC-5): the provenance gather replaced
 // `%(trailers:only=true,unfold=true)` with this `%(trailers:unfold=true)`
@@ -64,9 +64,8 @@ type HeadCommit struct {
 }
 
 // WalkHeadCommits walks HEAD's reachable history once, oldest-first,
-// and returns one HeadCommit per commit. Oldest-first matches the
-// `--reverse` order readProvenanceCommits depends on; the map-building
-// consumers (acks, audit-only) are order-insensitive.
+// and returns one HeadCommit per commit. The check consumers do not
+// depend on the order.
 //
 // Returns (nil, nil) for an empty root, a non-git directory, or a repo
 // with no commits yet — the consumers treat a nil slice as "no commits
