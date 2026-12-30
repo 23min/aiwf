@@ -21,7 +21,7 @@ acs:
     - id: AC-4
       title: aiwf check emits none of the codes E-0101 removes
       status: open
-      tdd_phase: green
+      tdd_phase: done
     - id: AC-5
       title: audit-only-with-force is the only coherence rule
       status: met
