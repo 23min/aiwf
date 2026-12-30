@@ -29,7 +29,6 @@ var forceOfferingHintKeys = []string{
 	"fsm-history-consistent/forced-untrailered",
 	"fsm-history-consistent/illegal-transition",
 	"milestone-done-incomplete-acs",
-	"provenance-force-non-human",
 }
 
 // TestOffersForceAsRemedy_ClassifiesTheWholeHintTable is the assertion

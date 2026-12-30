@@ -24,21 +24,10 @@ import (
 // slightly-too-specific hint, not a missed finding.
 var squashMergeSubjectRE = regexp.MustCompile(`\s\(#\d+\)$`)
 
-// Provenance finding codes — the I2.5 standing rules from
-// docs/design/provenance-model.md §"`aiwf check` rules". Each
-// fires on commit-history audit, not on tree state.
+// Provenance finding codes. Each fires on commit history, not on tree state.
 const (
-	CodeProvenanceTrailerIncoherent     = "provenance-trailer-incoherent"
-	CodeProvenanceForceNonHuman         = "provenance-force-non-human"
-	CodeProvenanceActorMalformed        = "provenance-actor-malformed"
-	CodeProvenancePrincipalNonHuman     = "provenance-principal-non-human"
-	CodeProvenanceOnBehalfOfNonHuman    = "provenance-on-behalf-of-non-human"
-	CodeProvenanceAuthorizedByMalformed = "provenance-authorized-by-malformed"
-	CodeProvenanceAuthorizationMissing  = "provenance-authorization-missing"
-	CodeProvenanceAuthorizationEnded    = "provenance-authorization-ended"
-	CodeProvenanceAuthorizationPaused   = "provenance-authorization-paused"
-	CodeProvenanceNoActiveScope         = "provenance-no-active-scope"
-	CodeProvenanceAuditOnlyNonHuman     = "provenance-audit-only-non-human"
+	CodeProvenanceActorMalformed = "provenance-actor-malformed"
+	CodeProvenanceNoHumanActor   = "provenance-no-human-actor"
 
 	// I2.5 step 7b: pre-push trailer audit (G24). Surfaces the
 	// audit-trail hole when a manual `git commit` lands on entity
@@ -59,318 +48,67 @@ const (
 )
 
 // CodeProvenanceAuthorizationOutOfScope is the typed kernel-code
-// descriptor for the out-of-scope finding: a commit made under an authorize
-// scope whose entity does not reach the scope-entity via D-0006's three
-// edges. It declares [codes.ClassLegality] (D-0011 /
-// ADR-0012) — the marker the legality set is enumerated from — because
-// the global scope-reach spec rule names it (ADR-0013, E-0037).
-//
-// No verb raises it, since none runs as an agent (ADR-0059). Consumers read
-// the [codes.Code.ID] string.
+// descriptor the global scope-reach spec rule names (ADR-0013, E-0037), and
+// declares [codes.ClassLegality] so the legality set holds it (D-0011 /
+// ADR-0012). Nothing raises it: no verb runs as an agent, and no check judges a
+// scope (ADR-0059).
 var CodeProvenanceAuthorizationOutOfScope = codespkg.Code{ID: "provenance-authorization-out-of-scope", Class: codespkg.ClassLegality}
 
-// RunProvenance returns provenance findings for the given commit
-// history. commits must be ordered oldest-first (`git log --reverse`)
-// and should already be filtered to those carrying any `aiwf-*`
-// trailer; pre-aiwf commits are silently skipped by the per-rule
-// checks anyway, but pre-filtering keeps the work proportional.
+// RunProvenance reports each commit whose aiwf-actor trailer does not name the
+// human accountable for it (ADR-0059).
 //
-// t is the current entity tree, consulted by the
-// authorization-out-of-scope rule for reference reachability.
+// A commit aiwf made carries aiwf-verb, and one that overrode a rule carries
+// aiwf-force; those two mark the commits that must name an actor. An older
+// release let an agent run a verb for a human and recorded both, so an agent
+// beside a human aiwf-principal passes. What else those older trailers say, about
+// scopes and who opened them, is not judged.
 //
-// ackedSHAs is the gather-layer-computed set of retroactively
-// acknowledged commits (M-0292). A commit it names reports no
-// provenance finding at all — the same all-or-nothing scoping every
-// other consumer of that map already has.
+// ackedSHAs holds the commits a human has ratified (M-0292). They report nothing:
+// docs/design/provenance-model.md §Ratification says why the exemption belongs to
+// the commit and not to one code.
 //
-// The guard sits here rather than inside the three rule groups because
-// the scoping is per-commit, not per-code. Per-code was considered and
-// rejected: one trailer can raise two codes that say the same thing,
-// so clearing a chosen subset leaves the push blocked by the objection
-// already ratified. docs/design/provenance-model.md §Ratification
-// carries the argument and the worked case.
-//
-// The commit still participates in the cross-commit indexes built
-// below — it can open a scope or end one — since those describe
-// history rather than judge it. Only its findings are skipped.
-//
-// The function is pure (no I/O, no git subprocess); the caller
-// (cmd/aiwf) gathers commits via gitops and hands them in.
-func RunProvenance(commits []scope.Commit, t *tree.Tree, ackedSHAs map[string]bool) []Finding {
-	authIndex := buildAuthOpenerIndex(commits)
-	chronoIdx := make(map[string]int, len(commits))
-	for i, c := range commits {
-		chronoIdx[c.SHA] = i
-	}
-	endedAt := buildEndedAtIndex(commits, chronoIdx)
-	endedBy := buildEndedByIndex(commits)
-	renameChain := buildRenameChain(commits)
-	scopeEvents := buildScopeEventIndex(commits)
-
+// The function is pure; the caller gathers the commits and hands them in.
+func RunProvenance(commits []scope.Commit, ackedSHAs map[string]bool) []Finding {
 	var findings []Finding
 	for i := range commits {
 		c := &commits[i]
 		if ackedSHAs[c.SHA] {
 			continue
 		}
-		idx := indexCommitTrailersForProvenance(c.Trailers)
-		findings = append(findings, provenanceShapeFindings(c, idx)...)
-		findings = append(findings, provenanceCoherenceFindings(c, idx)...)
-		findings = append(findings, provenanceAuthorizationFindings(c, idx, authIndex, endedAt, endedBy, chronoIdx, renameChain, scopeEvents, t)...)
+		if f := actorFinding(c); f != nil {
+			findings = append(findings, *f)
+		}
 	}
 	return findings
 }
 
-// provenanceShapeFindings runs the per-trailer shape rules: actor,
-// principal, on-behalf-of, authorized-by, plus the human-only
-// constraints on aiwf-force / aiwf-audit-only.
-//
-// Acknowledgment is not consulted here, nor in either sibling group —
-// RunProvenance skips an acknowledged commit before reaching any of
-// them.
-func provenanceShapeFindings(c *scope.Commit, idx map[string]string) []Finding {
-	var findings []Finding
+// actorFinding returns the finding c's actor draws, or nil. A malformed actor is
+// reported on any commit that carries one, and draws nothing further.
+func actorFinding(c *scope.Commit) *Finding {
+	idx := indexCommitTrailersForProvenance(c.Trailers)
 	actor := idx[gitops.TrailerActor]
 	if actor != "" && !roleIDOK(actor) {
-		findings = append(findings, Finding{
+		return &Finding{
 			Code:     CodeProvenanceActorMalformed,
 			Severity: SeverityError,
 			Message:  fmt.Sprintf("commit %s: aiwf-actor: %q does not match <role>/<id>", short(c.SHA), actor),
 			EntityID: idx[gitops.TrailerEntity],
-		})
+		}
 	}
-	if v := idx[gitops.TrailerPrincipal]; v != "" && !isHumanRoleID(v) {
-		findings = append(findings, Finding{
-			Code:     CodeProvenancePrincipalNonHuman,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-principal: %q must be human/<id>", short(c.SHA), v),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-	if v := idx[gitops.TrailerOnBehalfOf]; v != "" && !isHumanRoleID(v) {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceOnBehalfOfNonHuman,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-on-behalf-of: %q must be human/<id>", short(c.SHA), v),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-	if v := idx[gitops.TrailerAuthorizedBy]; v != "" && !shaOK(v) {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceAuthorizedByMalformed,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-authorized-by: %q must be 7–40 hex", short(c.SHA), v),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-	if _, hasForce := idx[gitops.TrailerForce]; hasForce && actor != "" && !strings.HasPrefix(actor, "human/") {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceForceNonHuman,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-force: requires aiwf-actor: human/... (got %q)", short(c.SHA), actor),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-	if _, hasAudit := idx[gitops.TrailerAuditOnly]; hasAudit && actor != "" && !strings.HasPrefix(actor, "human/") {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceAuditOnlyNonHuman,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-audit-only: requires aiwf-actor: human/... (got %q)", short(c.SHA), actor),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-	return findings
-}
-
-// provenanceCoherenceFindings runs the required-together / mutually-
-// exclusive rules from provenance-model.md §"Trailer set". Each
-// violation surfaces as a single `provenance-trailer-incoherent`
-// finding whose message names the specific pair.
-//
-// Pre-aiwf commits (no aiwf-actor: trailer) are skipped: the
-// required-together rule on (principal, non-human actor) would
-// otherwise fire on every untrailered commit.
-func provenanceCoherenceFindings(c *scope.Commit, idx map[string]string) []Finding {
-	actor := idx[gitops.TrailerActor]
-	if actor == "" {
+	_, hasVerb := idx[gitops.TrailerVerb]
+	_, hasForce := idx[gitops.TrailerForce]
+	if !hasVerb && !hasForce {
 		return nil
 	}
-	_, hasPrincipal := idx[gitops.TrailerPrincipal]
-	_, hasOnBehalfOf := idx[gitops.TrailerOnBehalfOf]
-	_, hasAuthorizedBy := idx[gitops.TrailerAuthorizedBy]
-	_, hasForce := idx[gitops.TrailerForce]
-
-	actorIsHuman := strings.HasPrefix(actor, "human/")
-	var findings []Finding
-
-	emit := func(reason string) {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceTrailerIncoherent,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: %s", short(c.SHA), reason),
-			EntityID: idx[gitops.TrailerEntity],
-		})
+	if actor == "" || isHumanRoleID(actor) || isHumanRoleID(idx[gitops.TrailerPrincipal]) {
+		return nil
 	}
-
-	// Required-together: (on-behalf-of, authorized-by).
-	switch {
-	case hasOnBehalfOf && !hasAuthorizedBy:
-		emit("aiwf-on-behalf-of: present without aiwf-authorized-by:")
-	case hasAuthorizedBy && !hasOnBehalfOf:
-		emit("aiwf-authorized-by: present without aiwf-on-behalf-of:")
+	return &Finding{
+		Code:     CodeProvenanceNoHumanActor,
+		Severity: SeverityError,
+		Message:  fmt.Sprintf("commit %s: aiwf-actor: %q is not human/<id>, and no aiwf-principal: names a human", short(c.SHA), actor),
+		EntityID: idx[gitops.TrailerEntity],
 	}
-
-	// Required-together: (principal, non-human actor). Symmetric: a
-	// non-human actor without principal is unaccountable.
-	if !actorIsHuman && !hasPrincipal {
-		emit(fmt.Sprintf("actor %q is non-human but aiwf-principal: is missing", actor))
-	}
-
-	// Mutually exclusive: (force, on-behalf-of); (principal, human
-	// actor); (on-behalf-of, human actor). Force-non-human is reported
-	// separately by provenanceShapeFindings; we still report the
-	// force+on-behalf-of conflict as incoherent because it's a
-	// distinct rule.
-	if hasForce && hasOnBehalfOf {
-		emit("aiwf-force: and aiwf-on-behalf-of: are mutually exclusive (force is human-only)")
-	}
-	if actorIsHuman && hasPrincipal {
-		emit("aiwf-principal: is forbidden when aiwf-actor: is human/... (humans act directly)")
-	}
-	if actorIsHuman && hasOnBehalfOf {
-		emit("aiwf-on-behalf-of: is forbidden when aiwf-actor: is human/... (humans act directly)")
-	}
-	return findings
-}
-
-// provenanceAuthorizationFindings runs the cross-commit authorization
-// rules: -missing / -out-of-scope / -ended / -paused for commits
-// carrying aiwf-authorized-by, plus -no-active-scope for non-human
-// actors with no authorization.
-//
-// authIndex maps known authorize-opener SHAs to their opener commit;
-// endedAt maps each opener SHA to the chrono index of its first
-// scope-end; endedBy maps each opener SHA to the commit that emitted
-// the scope-ends trailer; chronoIdx is the position-by-SHA lookup;
-// scopeEvents maps each opener SHA to the transitions scope.Replay
-// recorded for its scope.
-func provenanceAuthorizationFindings(
-	c *scope.Commit,
-	idx map[string]string,
-	authIndex map[string]*scope.Commit,
-	endedAt map[string]int,
-	endedBy map[string]*scope.Commit,
-	chronoIdx map[string]int,
-	renameChain map[string]string,
-	scopeEvents map[string][]scope.Event,
-	t *tree.Tree,
-) []Finding {
-	actor := idx[gitops.TrailerActor]
-	authSHA := idx[gitops.TrailerAuthorizedBy]
-	_, hasOnBehalfOf := idx[gitops.TrailerOnBehalfOf]
-
-	var findings []Finding
-
-	// -no-active-scope: a non-human actor with no on-behalf-of trailer.
-	// Non-human is any actor that is not human/; a commit with no
-	// aiwf-actor is not an agent's and is left alone. Skipped on
-	// aiwf-verb: authorize commits — those don't operate inside a scope
-	// (the scope is what they open).
-	if actor != "" && !strings.HasPrefix(actor, "human/") && !hasOnBehalfOf && idx[gitops.TrailerVerb] != "authorize" {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceNoActiveScope,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-actor: %q has no aiwf-on-behalf-of: (no active scope authorized this act)", short(c.SHA), actor),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-
-	if authSHA == "" || !shaOK(authSHA) {
-		// Shape rule already reported malformed SHAs; cross-commit
-		// rules only run on a well-shaped reference.
-		return findings
-	}
-
-	opener, ok := resolveAuthSHA(authSHA, authIndex)
-	if !ok {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceAuthorizationMissing,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-authorized-by: %s does not resolve to an authorize/opened commit", short(c.SHA), short(authSHA)),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-		return findings
-	}
-
-	// -authorization-ended: ended at or before this commit's chrono
-	// position. Equality is the auto-end edge case (a terminal-promote
-	// commit ends its own scope and references it via aiwf-authorized-
-	// by); the act is allowed because the scope was active when this
-	// commit landed. Strict less-than fires only when an earlier
-	// commit already ended the scope.
-	//
-	// G-0120 exception: a wrap-bundle commit (wrap-epic / wrap-
-	// milestone) that lands after a same-entity terminal-promote ended
-	// the scope is treated as still within scope — wraps are atomic
-	// across commit boundaries even when the ritual order put the
-	// promote first (see G-0119 for the forward fix). The exception is
-	// narrow on purpose: same entity, wrap verb, terminating verb is
-	// `promote`. See isWrapBundleCommit for the full contract.
-	endedBefore := false
-	if endIdx, ended := endedAt[opener.SHA]; ended {
-		thisIdx, ok := chronoIdx[c.SHA]
-		if !ok {
-			thisIdx = -1
-		}
-		endedBefore = endIdx < thisIdx
-		if endedBefore && !isWrapBundleCommit(idx, opener, endedBy[opener.SHA], renameChain, t) {
-			findings = append(findings, Finding{
-				Code:     CodeProvenanceAuthorizationEnded,
-				Severity: SeverityError,
-				Message:  fmt.Sprintf("commit %s: aiwf-authorized-by: %s references a scope that was already ended", short(c.SHA), short(authSHA)),
-				EntityID: idx[gitops.TrailerEntity],
-			})
-		}
-	}
-
-	// -authorization-paused: the scope was paused when this commit
-	// landed. The state comes from scope.Replay, the replay the verbs
-	// and `aiwf show` read a scope's state from. A commit made after
-	// its scope ended is left to the -ended rule above.
-	if !endedBefore && stateBefore(scopeEvents[opener.SHA], chronoIdx[c.SHA], chronoIdx) == scope.StatePaused {
-		findings = append(findings, Finding{
-			Code:     CodeProvenanceAuthorizationPaused,
-			Severity: SeverityError,
-			Message:  fmt.Sprintf("commit %s: aiwf-authorized-by: %s references a scope that was paused", short(c.SHA), short(authSHA)),
-			EntityID: idx[gitops.TrailerEntity],
-		})
-	}
-
-	// -authorization-out-of-scope: the verb's target entity must reach
-	// the scope-entity through D-0006's three-edge scope tree
-	// (parent-forward / composite-id containment / discovered_in-
-	// reverse) — NOT the full reference graph; governance edges do not
-	// cross a scope boundary. The scope-entity id is resolved through the rename chain so a reallocated entity keeps
-	// its scopes valid.
-	openerIdx := indexCommitTrailersForProvenance(opener.Trailers)
-	scopeEntity := openerIdx[gitops.TrailerEntity]
-	scopeEntity = walkRenameChain(scopeEntity, renameChain)
-	scopeEntity = resolveViaPriorIDs(scopeEntity, t)
-	target := idx[gitops.TrailerEntity]
-	if scopeEntity != "" && target != "" && t != nil {
-		from := resolveViaPriorIDs(entity.CompositeRoot(target), t)
-		to := entity.CompositeRoot(scopeEntity)
-		if from != to && !t.ReachesScope(from, to) {
-			findings = append(findings, Finding{
-				Code:     CodeProvenanceAuthorizationOutOfScope.ID,
-				Severity: SeverityError,
-				Message: fmt.Sprintf("commit %s: aiwf-authorized-by: %s — target %s does not reach scope-entity %s",
-					short(c.SHA), short(authSHA), target, scopeEntity),
-				EntityID: target,
-			})
-		}
-	}
-	return findings
 }
 
 // resolveViaPriorIDs maps a possibly-old id to the current id of the
@@ -652,193 +390,6 @@ func isShaEntityAcked(commitSHA, entityID string, acked map[string]map[string]bo
 	return inner[entity.Canonicalize(entity.CompositeRoot(entityID))]
 }
 
-// buildAuthOpenerIndex maps every authorize-opener commit's SHA to a
-// pointer into the supplied slice. Used by the cross-commit rules to
-// resolve aiwf-authorized-by: SHAs.
-//
-// Pause/resume authorize commits are NOT in the index — only openers
-// (aiwf-scope: opened) qualify. A reference to a pause/resume SHA
-// surfaces as -authorization-missing.
-func buildAuthOpenerIndex(commits []scope.Commit) map[string]*scope.Commit {
-	out := make(map[string]*scope.Commit)
-	for i := range commits {
-		c := &commits[i]
-		idx := indexCommitTrailersForProvenance(c.Trailers)
-		if idx[gitops.TrailerVerb] == "authorize" && idx[gitops.TrailerScope] == "opened" {
-			out[c.SHA] = c
-		}
-	}
-	return out
-}
-
-// buildEndedAtIndex maps each authorize-opener SHA to the chrono
-// position of the first commit carrying `aiwf-scope-ends: <auth-sha>`.
-// Openers without an end commit are absent.
-func buildEndedAtIndex(commits []scope.Commit, chronoIdx map[string]int) map[string]int {
-	out := map[string]int{}
-	for i := range commits {
-		c := &commits[i]
-		for _, tr := range c.Trailers {
-			if tr.Key != gitops.TrailerScopeEnds {
-				continue
-			}
-			if _, already := out[tr.Value]; already {
-				continue
-			}
-			if pos, ok := chronoIdx[c.SHA]; ok {
-				out[tr.Value] = pos
-			}
-		}
-	}
-	return out
-}
-
-// buildEndedByIndex maps each authorize-opener SHA to the commit that
-// emitted the first `aiwf-scope-ends: <auth-sha>` trailer for it.
-// Openers without an end commit are absent. The companion of
-// buildEndedAtIndex: that one carries chrono position for the
-// -authorization-ended comparison; this one carries the end-commit
-// pointer so the wrap-bundle exception (G-0120) can inspect the
-// terminating commit's verb and entity.
-func buildEndedByIndex(commits []scope.Commit) map[string]*scope.Commit {
-	out := map[string]*scope.Commit{}
-	for i := range commits {
-		c := &commits[i]
-		for _, tr := range c.Trailers {
-			if tr.Key != gitops.TrailerScopeEnds {
-				continue
-			}
-			if _, already := out[tr.Value]; already {
-				continue
-			}
-			out[tr.Value] = c
-		}
-	}
-	return out
-}
-
-// buildScopeEventIndex maps each authorize-opener SHA to the transitions
-// scope.Replay records for its scope. Each entity's commits are replayed
-// together. A commit is filed under its aiwf-entity trailer, canonicalized
-// so an id written at any width files with the rest; a commit carrying
-// several is filed under the last.
-func buildScopeEventIndex(commits []scope.Commit) map[string][]scope.Event {
-	byEntity := map[string][]scope.Commit{}
-	for _, c := range commits {
-		ent := entity.Canonicalize(indexCommitTrailersForProvenance(c.Trailers)[gitops.TrailerEntity])
-		byEntity[ent] = append(byEntity[ent], c)
-	}
-	out := map[string][]scope.Event{}
-	for _, entityCommits := range byEntity {
-		for _, s := range scope.Replay(entityCommits) {
-			out[s.AuthSHA] = s.Events
-		}
-	}
-	return out
-}
-
-// stateBefore returns the state a scope's events, in commit order, leave
-// it in before the commit at chrono position pos, or "" when none
-// precedes that commit.
-func stateBefore(events []scope.Event, pos int, chronoIdx map[string]int) scope.State {
-	var state scope.State
-	for _, e := range events {
-		if chronoIdx[e.SHA] >= pos {
-			break
-		}
-		state = e.State
-	}
-	return state
-}
-
-// wrapBundleVerbs is the closed set of `aiwf-verb:` values that
-// participate in a wrap bundle — the post-promote commit window the
-// rituals plugin's `aiwfx-wrap-epic` / `aiwfx-wrap-milestone` skills
-// produce (wrap.md artefact, CHANGELOG entries, merge trailers). New
-// wrap-related verbs must be added here explicitly; the empty / non-
-// matching case keeps the exception narrow, per the code-health
-// pack's YAGNI.
-var wrapBundleVerbs = map[string]bool{
-	"wrap-epic":      true,
-	"wrap-milestone": true,
-}
-
-// isWrapBundleCommit reports whether the commit described by `idx` (its
-// trailer map) is a wrap-bundle commit whose scope was terminated by a
-// same-entity terminal-promote — the legitimate post-promote pattern
-// G-0119's ritual order produces and G-0120 makes audit-tolerant.
-//
-// Recognition criteria (all must hold):
-//   - the commit's aiwf-verb is in wrapBundleVerbs;
-//   - the scope was terminated by a known end-commit (endedBy
-//     supplies it);
-//   - the end-commit's aiwf-verb is `promote` (the canonical
-//     terminating step; a scope ended by `aiwf authorize --end` or
-//     another verb does NOT enable the window — those terminations
-//     were deliberate operator acts outside the wrap path);
-//   - the end-commit's aiwf-entity matches this commit's aiwf-entity
-//     (after composite-root rollup, rename-chain walk, and prior_ids
-//     resolution — same lineage of equivalence the out-of-scope rule
-//     uses for the target/scope reachability check).
-//
-// The same-entity narrowing avoids silently broadening the exception
-// to any reachable descendant: a wrap commit on M-0001 under a scope
-// ended on the parent epic E-0001 still fires authorization-ended
-// because the scope-terminator was a different entity. The forward fix
-// (G-0119) keeps the promote at the end of the wrap bundle; this
-// exception only forgives the specific post-promote-on-same-entity
-// pattern produced by the pre-G-0119 ritual order.
-//
-// Returns false when any input is missing or any criterion fails —
-// the caller's default behavior (firing the finding) is the safe
-// fallback.
-func isWrapBundleCommit(
-	idx map[string]string,
-	opener *scope.Commit,
-	endCommit *scope.Commit,
-	renameChain map[string]string,
-	t *tree.Tree,
-) bool {
-	if endCommit == nil {
-		return false
-	}
-	if !wrapBundleVerbs[idx[gitops.TrailerVerb]] {
-		return false
-	}
-	endIdx := indexCommitTrailersForProvenance(endCommit.Trailers)
-	if endIdx[gitops.TrailerVerb] != "promote" {
-		return false
-	}
-	wrapEntity := idx[gitops.TrailerEntity]
-	endEntity := endIdx[gitops.TrailerEntity]
-	if wrapEntity == "" || endEntity == "" {
-		return false
-	}
-	// Resolve both sides through the same lineage helpers the out-of-
-	// scope rule uses, so a reallocate across the wrap window doesn't
-	// defeat the same-entity match.
-	wrapRoot := resolveViaPriorIDs(walkRenameChain(entity.CompositeRoot(wrapEntity), renameChain), t)
-	endRoot := resolveViaPriorIDs(walkRenameChain(entity.CompositeRoot(endEntity), renameChain), t)
-	if wrapRoot != endRoot {
-		return false
-	}
-	// Defense-in-depth: the opener's entity should also match (a wrap
-	// referencing an opener on an unrelated entity but somehow
-	// terminated on the wrap's entity is pathological — the
-	// authorization-out-of-scope rule already catches it, but a quick
-	// check here keeps the exception's contract crisp).
-	if opener != nil {
-		openerEnt := indexCommitTrailersForProvenance(opener.Trailers)[gitops.TrailerEntity]
-		if openerEnt != "" {
-			openerRoot := resolveViaPriorIDs(walkRenameChain(entity.CompositeRoot(openerEnt), renameChain), t)
-			if openerRoot != wrapRoot {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // buildRenameChain maps prior-entity ids to the new id assigned by
 // the most recent reallocate. Cycles (defensive — corrupted history)
 // are broken by visit-once.
@@ -875,37 +426,8 @@ func walkRenameChain(id string, chain map[string]string) string {
 	}
 }
 
-// resolveAuthSHA returns the opener commit for a (possibly short)
-// authorized-by SHA. authIndex's keys are full SHAs as recorded in
-// commit history; an exact match wins, otherwise we accept any unique
-// prefix match (mirroring git's short-SHA resolution).
-func resolveAuthSHA(authSHA string, authIndex map[string]*scope.Commit) (*scope.Commit, bool) {
-	if c, ok := authIndex[authSHA]; ok {
-		return c, true
-	}
-	var match *scope.Commit
-	for full, c := range authIndex {
-		if strings.HasPrefix(full, authSHA) {
-			if match != nil {
-				// Ambiguous prefix: treat as missing rather than
-				// silently picking. Hand-edited histories with such
-				// collisions are vanishingly rare; the hint will tell
-				// the user to use the full SHA.
-				return nil, false
-			}
-			match = c
-		}
-	}
-	if match == nil {
-		return nil, false
-	}
-	return match, true
-}
-
 // indexCommitTrailersForProvenance is a local key→value lookup for a
-// commit's trailers. Repeating keys (notably aiwf-scope-ends) collapse
-// to last-wins; provenance rules iterate the slice directly when they
-// need every value.
+// commit's trailers. A repeated key collapses to its last value.
 func indexCommitTrailersForProvenance(trailers []gitops.Trailer) map[string]string {
 	out := make(map[string]string, len(trailers))
 	for _, tr := range trailers {
@@ -917,6 +439,8 @@ func indexCommitTrailersForProvenance(trailers []gitops.Trailer) map[string]stri
 // roleIDOK reports whether s has the <role>/<id> shape: exactly one '/',
 // neither side empty, and no space, tab or newline. The pattern a verb writes
 // under (gitops) also refuses every other Unicode space and control character.
+// History is judged by this looser shape, because the stricter one would report
+// commits that pass.
 func roleIDOK(s string) bool {
 	if s == "" {
 		return false
@@ -937,20 +461,6 @@ func roleIDOK(s string) bool {
 // isHumanRoleID checks both the role/id shape and the human/ prefix.
 func isHumanRoleID(s string) bool {
 	return roleIDOK(s) && strings.HasPrefix(s, "human/")
-}
-
-// shaOK reports whether s is 7–40 lowercase hex (the shape git
-// rev-parse emits and ValidateTrailer enforces at write time).
-func shaOK(s string) bool {
-	if len(s) < 7 || len(s) > 40 {
-		return false
-	}
-	for _, r := range s {
-		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
-			return false
-		}
-	}
-	return true
 }
 
 // short truncates a SHA to 7 chars for human-readable messages,

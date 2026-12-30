@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/23min/aiwf/internal/check"
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/verb"
@@ -37,7 +36,7 @@ func TestApply_RefusesAnIncoherentTrailerSet(t *testing.T) {
 	if sha != "" {
 		t.Errorf("Apply returned sha %q alongside an error; the contract is sha-empty-on-error", sha)
 	}
-	if code, _ := entity.Code(err); code != check.CodeProvenanceTrailerIncoherent {
+	if code, _ := entity.Code(err); code != verb.CodeProvenanceTrailerIncoherent.ID {
 		t.Errorf("Apply refused with %v (code %q); the refusal came from some other guard", err, code)
 	}
 	if after := headSHA(t, r.root); after != before {

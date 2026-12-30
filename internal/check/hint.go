@@ -299,24 +299,10 @@ var hintTable = map[string]string{
 	"validator-error":                       "every valid fixture failed — the schema or the validator invocation is likely broken; fix the `command:` under `contracts.validators` in aiwf.yaml (or the schema) and re-run `aiwf contract verify`",
 	"environment":                           "install the validator via `aiwf contract recipe install <name>`, or fix its `command:` under `contracts.validators` in aiwf.yaml",
 
-	// I2.5 provenance standing rules. These fire on commit history,
-	// not on tree state — hints point to the verb / repair path that
-	// would have produced a coherent commit.
-	"provenance-trailer-incoherent": "amend the offending commit via `git commit --amend` so its trailer set obeys the required-together / mutually-exclusive rules in `docs/design/provenance-model.md`",
-	// The actor constraint is not restated here: this hint offers
-	// --force, so forceCaveatSentence supplies it, and leading with it
-	// too put the same claim in adjacent sentences.
-	"provenance-force-non-human":                        "have a human re-run the mutation as `aiwf <verb> <id> --force --reason \"...\"`, or drop the force and re-route through the normal verb",
+	// These fire on commit history, not on tree state. withRatificationHint adds
+	// what to do about a commit that has already been published.
 	"provenance-actor-malformed":                        "set `git config user.email` to a valid address and re-run via `aiwf doctor`; the actor trailer is derived from `<localpart>` of the email",
-	"provenance-principal-non-human":                    "`aiwf-principal:` must be `human/<id>` (agents and bots cannot be principals); amend the trailer via `git commit --amend`",
-	"provenance-on-behalf-of-non-human":                 "`aiwf-on-behalf-of:` must name a human principal; read the originating authorize commit with `aiwf history <scope-entity>` and amend the trailer via `git commit --amend`",
-	"provenance-authorized-by-malformed":                "`aiwf-authorized-by:` must be 7–40 hex (the SHA of the authorize commit); copy it from `aiwf history <scope-entity>`",
-	"provenance-authorization-missing":                  "the SHA does not name an `aiwf-verb: authorize / aiwf-scope: opened` commit; find it with `aiwf history <scope-entity>` and use the full SHA",
-	"provenance-authorization-out-of-scope":             "the scope-entity does not reach the target via the reference graph; open a scope on the right entity with `aiwf authorize <id> --to <agent>`, or run the verb on something the existing scope already reaches",
-	"provenance-authorization-ended":                    "the scope was already ended (by a closing promote or cancel, or by `aiwf authorize <id> --end`); open a fresh scope with `aiwf authorize <id> --to <agent>`",
-	"provenance-authorization-paused":                   "the scope was paused (by `aiwf authorize <id> --pause`) when this commit landed, so it authorized nothing; resume it with `aiwf authorize <id> --resume \"<reason>\"` before the agent works under it again",
-	"provenance-no-active-scope":                        "an actor that is not `human/...` needs an active authorization; run `aiwf authorize <id> --to <agent>` before retrying the verb",
-	"provenance-audit-only-non-human":                   "`--audit-only` is a sovereign act; only humans may backfill audit trails (have a human invoke `aiwf <verb> --audit-only --reason ...`)",
+	"provenance-no-human-actor":                         "aiwf records the human who ran a verb in `aiwf-actor:`; if the commit is not pushed yet, drop it and make the change with `aiwf <verb>`",
 	"provenance-untrailered-entity-commit":              "the commit modified this entity via plain `git commit`; two recovery paths: (1) `aiwf acknowledge illegal <sha> --for-entity <id> --reason \"...\"` — SHA-verified per-(commit, entity) ack, the kernel walks `git diff-tree` to confirm the binding (G-0231 item 3); (2) `aiwf promote <id> <state> --audit-only --reason \"...\"` or `aiwf cancel <id> --audit-only --reason \"...\"` — per-entity blanket, no SHA binding. Use (1) for body-edit acks where the SHA is real and the kernel should verify; use (2) for status flips where the per-entity blanket fits. Either clears the matching finding on the next push.",
 	"provenance-untrailered-entity-commit/squash-merge": "the squash-merge from the GitHub UI dropped the original commits' aiwf-verb trailers; switch the repo's merge strategy to rebase-merge or `--no-ff` merge for branches that touch entity files, OR run `aiwf <verb> <id> --audit-only --reason \"...\"` per entity touched to backfill the audit trail",
 	"provenance-untrailered-scope-undefined":            "the audit range is undefined; configure an upstream (`git push -u origin <branch>`) or pass `aiwf check --since <ref>` to opt back in",
@@ -387,12 +373,6 @@ var hintTable = map[string]string{
 //
 // Each join supplies a sentence break, since most table hints are
 // written without closing punctuation and a few are not.
-//
-// The two overlap on exactly one code — provenance-force-non-human,
-// which both offers the flag and is ratifiable — and it takes both.
-// Neither is conditioned on the other: the actor constraint has one
-// home, forceCaveatSentence, and a hint that would otherwise state it
-// again leaves it to the caveat.
 func HintFor(code, subcode string) string {
 	if subcode != "" {
 		if h, ok := hintTable[code+"/"+subcode]; ok {

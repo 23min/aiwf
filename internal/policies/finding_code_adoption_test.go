@@ -33,7 +33,7 @@ func TestEnumerateCheckFindingCodeConstants_LiveTree(t *testing.T) {
 		"epic-active-no-drafted-milestones": "CodeEpicActiveNoDraftedMilestones",
 		"fsm-history-consistent":            "CodeFSMHistoryConsistent",
 		"unexpected-tree-file":              "CodeUnexpectedTreeFile",
-		"provenance-trailer-incoherent":     "CodeProvenanceTrailerIncoherent",
+		"provenance-actor-malformed":        "CodeProvenanceActorMalformed",
 	}
 	for value, wantName := range want {
 		gotName, ok := consts[value]

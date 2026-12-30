@@ -499,3 +499,18 @@ matched every updated record. The inventories were sorted again.
 | `aiwfx-wrap-epic/SKILL.md` | `401ea9f2e66bee3f57f197e11dae70018eadd329748d8a7be73da66ceaac202e` | `7f047a4eaf675b558458d4084f8e345696dcc64ce166b08449949125fb96e209` |
 | `aiwfx-wrap-milestone/SKILL.md` | `dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` |
 | `wf-patch/SKILL.md` | `0460911f5b4b9ce7c02464c1d8ded8e4393d1468d570525d328d5835aa5e3e8c` | `6f0bbddb8c23339a4d9eb263c64db75a200d80942d322d7a741eda78562b3276` |
+
+## One rule for a commit's actor
+
+M-0370 replaces the check rules on scopes, principals and agents with one rule on a
+commit's actor, and the skill listed below names its code in their place. The six
+inventories change only that record; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-12-30 without the renderer.
+The artifact's embedded source at `4604e441f`, which carries no `{{aiwf:…}}` token,
+reproduces its frozen record, and the changed source gives the updated one. The candidate
+binary's materialized file matched it. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `c00f352d74dc616198cd52d3c84fb205f84bb78ba2c3ad1245f5899473a0f60e` |

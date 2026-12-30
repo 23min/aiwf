@@ -1,9 +1,13 @@
 package verb
 
 import (
-	"github.com/23min/aiwf/internal/check"
+	"github.com/23min/aiwf/internal/codes"
 	"github.com/23min/aiwf/internal/gitops"
 )
+
+// CodeProvenanceTrailerIncoherent is the refusal of a commit whose trailers
+// contradict each other.
+var CodeProvenanceTrailerIncoherent = codes.Code{ID: "provenance-trailer-incoherent", Class: codes.ClassStructural}
 
 // auditOnlyWithForceError is the refusal of a trailer set that carries both
 // aiwf-audit-only and aiwf-force.
@@ -15,7 +19,7 @@ func (auditOnlyWithForceError) Error() string {
 
 // Code makes the refusal a finding rather than an internal failure at the exit
 // (cliutil.FinishVerb).
-func (auditOnlyWithForceError) Code() string { return check.CodeProvenanceTrailerIncoherent }
+func (auditOnlyWithForceError) Code() string { return CodeProvenanceTrailerIncoherent.ID }
 
 // CheckForceTrailerCoherence refuses a trailer set that claims both to make a
 // transition and to record one that already happened. It is the only rule on

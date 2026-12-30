@@ -49,7 +49,7 @@ func TestM0292_SkillNamesTheRatificationPath(t *testing.T) {
 	// Guard the locator: a region not carrying the codes it should
 	// describe means the heading moved and the assertions below are
 	// reading the wrong prose.
-	for _, code := range []string{"provenance-force-non-human", "provenance-actor-malformed"} {
+	for _, code := range []string{"provenance-no-human-actor", "provenance-actor-malformed"} {
 		if !strings.Contains(section, code) {
 			t.Fatalf("the located section does not mention %s; wrong region", code)
 		}

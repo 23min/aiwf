@@ -50,7 +50,7 @@ An actor is `human/<id>`, a human individual. Every verb refuses any other role 
 - `ai/<id>` — an AI agent (e.g., `ai/claude`, `ai/cursor`).
 - `bot/<id>` — an unattended automated process (e.g., `bot/ci`, `bot/github-actions`).
 
-`aiwf check` makes one structural distinction between them: **`human/...` vs. everything else.** Specific rules below depend on whether the role starts with `human/`.
+`aiwf check` makes one distinction between them: whether the role is `human`.
 
 ### An LLM is the human's tool
 
@@ -65,9 +65,9 @@ New trailers, layered on the existing set:
 | Trailer | Meaning | When written |
 |---|---|---|
 | `aiwf-actor:` | The human whose act this is. In an older commit, the operator who ran the verb. | Always. |
-| `aiwf-principal:` | Accountability-bearer. The person whose judgment authorizes this. | Not written. In an older commit, required when `aiwf-actor:` is not `human/...` and forbidden when it is. |
-| `aiwf-on-behalf-of:` | The principal whose authorized scope this commit is acting under. Equal to or attributable-to a principal of an `aiwf-verb: authorize` commit. | Not written. In an older commit, only inside an authorized scope. Required-with `aiwf-authorized-by:`. |
-| `aiwf-authorized-by:` | Git SHA of the `aiwf-verb: authorize` commit that opened the scope. | Not written. In an older commit, only inside an authorized scope. Required-with `aiwf-on-behalf-of:`. |
+| `aiwf-principal:` | Accountability-bearer. The person whose judgment authorizes this. | Not written. In an older commit, the human an agent acted for. |
+| `aiwf-on-behalf-of:` | The principal whose authorized scope this commit is acting under. | Not written. In an older commit, only inside an authorized scope. |
+| `aiwf-authorized-by:` | Git SHA of the `aiwf-verb: authorize` commit that opened the scope. | Not written. In an older commit, only inside an authorized scope. |
 | `aiwf-scope:` | Scope state event marker on the authorize verb itself. Closed-set: `opened \| paused \| resumed`. (No `ended` — termination is recorded by `aiwf-scope-ends:` alone, whichever route ends the scope.) | Only on `aiwf-verb: authorize` commits. |
 | `aiwf-branch:` | Ritual branch the scope is bound to (ADR-0010, M-0102). The kernel finding `isolation-escape` (M-0106) reads this value when checking whether an AI-actor commit drifted off the recorded branch. | Optional on `aiwf-verb: authorize` commits; emitted only when the operator passes `--branch <name>` (backward-compatible no-op when absent). |
 | `aiwf-scope-ends:` | Lists the SHAs of authorize commits whose scope this commit ends. Repeatable (one trailer per ended scope). | On any commit taking the scope-entity of one or more non-ended scopes to a terminal status, and on an `aiwf authorize --end` commit, which ends one named scope and leaves the entity alone. |
@@ -75,26 +75,11 @@ New trailers, layered on the existing set:
 
 The pre-I2.5 trailers (`aiwf-verb`, `aiwf-entity`, `aiwf-actor`, `aiwf-to`, `aiwf-force`, `aiwf-prior-entity`, `aiwf-tests`) keep their existing semantics.
 
-### Required-together and mutually-exclusive rules
+### Trailers that exclude each other
 
-**Required-together** (both present or both absent — `aiwf check` flags partial as `provenance-trailer-incoherent`, error):
+A commit carries `aiwf-audit-only:` or `aiwf-force:`, never both. Force makes a transition the FSM refuses; audit-only records one that already happened outside the kernel. `verb.Apply` refuses a commit that carries both, with `provenance-trailer-incoherent`. No other pair of trailers is judged.
 
-- `aiwf-on-behalf-of:` ↔ `aiwf-authorized-by:` — both signal scope membership.
-- `aiwf-principal:` ↔ a non-`human/` `aiwf-actor:` — the principal slot is defined by the agent-acts-for-principal split. A principal without a non-human actor is incoherent; a non-human actor without a principal is unaccountable.
-
-**Mutually exclusive** (verb refuses; `aiwf check` flags as `provenance-trailer-incoherent`, error):
-
-- `aiwf-force:` + `aiwf-on-behalf-of:` — force is human-only (see below); on-behalf-of implies an agent operator. The two cannot coexist.
-- `aiwf-principal:` + `aiwf-actor: human/...` — the human is acting directly; no second-actor split applies.
-- `aiwf-on-behalf-of:` + `aiwf-actor: human/...` — same reason; a direct human act has no on-behalf-of.
-- `aiwf-audit-only:` + `aiwf-force:` — distinct intents. Force makes a transition the FSM refuses; audit-only records one that already happened outside the kernel. A commit claiming both says it is doing and not-doing the same act.
-
-**Sovereign, human-only** (verb refuses a non-`human/` actor):
-
-- `aiwf-force:` — the override is the human's, never an agent's. Reported by `provenance-force-non-human`.
-- `aiwf-audit-only:` — same rationale: recording that an unverbed act happened is an assertion about history that a human owns. Reported by `provenance-audit-only-non-human`.
-
-**Deferred to G22** (sub-agent delegation): `aiwf-verb: authorize` + `aiwf-on-behalf-of:`. Whether an authorize commit may itself be inside a scope (i.e., an agent authorizing a sub-agent) is the policy question G22 reserves; the I2.5 kernel does not enforce a rule either way.
+Both trailers belong to a human: an override is a person's to make, and so is a claim about what happened outside the kernel. Every verb refuses any other actor, so neither needs a check of its own.
 
 ### Closed-set constraints on values
 
@@ -107,22 +92,9 @@ Validated at write time by the verb (refuse on shape mismatch):
 | `aiwf-branch:` | `^[A-Za-z0-9._/-]+$` plus no leading slash and no embedded `..` (M-0102). Permissive subset of git's refname grammar; the additional constraints are checked separately so the error messages are targeted. |
 | `aiwf-scope-ends:` | 7–40 hex characters (matches `git rev-parse` output). |
 
-No verb writes these three. `aiwf check` validates them in the commits older releases made:
-
-| Trailer | Shape rule |
-|---|---|
-| `aiwf-principal:`, `aiwf-on-behalf-of:` | `human/<id>`. |
-| `aiwf-authorized-by:` | 7–40 hex characters. |
+No verb writes `aiwf-principal:`, `aiwf-on-behalf-of:` or `aiwf-authorized-by:`. `aiwf check` reads the first, to see whether it names a human, and judges neither of the others.
 
 Every trailer value, listed here or not, is one line. A verb whose trailer value would span lines refuses it and makes no commit, because git does not read such a value back as written, and can lose the commit's other trailers with it.
-
-**SHA-points-to-real-authorize-commit is verified at read time, not write time.** Reasons:
-
-- A SHA that exists at write time can become stale later (rebase, force-push, branch-prune). Write-time validation gives only weak guarantees and costs a per-verb log walk.
-- Read-time validation, run on every `aiwf check`, catches both the typo case and the later-rewrite case with one mechanism.
-- The standing rule already runs in the same pass as the rest of `aiwf check`'s read-time invariants.
-
-The standing-check codes for stale references are below.
 
 ---
 
@@ -130,7 +102,7 @@ The standing-check codes for stale references are below.
 
 **`--force` is a sovereign act. Only humans wield it. The kernel refuses `--force` from any `aiwf-actor:` whose role does not start with `human/`.**
 
-This is a kernel-level rule. The trailer on a forced act is the existing `aiwf-force: <reason>` (reason required, non-empty after trim, per I2). The rule is enforced in two places: by the verb (refuses with usage error if `--force` is set and actor is not human) and by `aiwf check` (standing rule; finding code `provenance-force-non-human`, error).
+This is a kernel-level rule. The trailer on a forced act is `aiwf-force: <reason>`, with a reason that is non-empty after trim. A verb refuses any actor but a human before anything is written. In history, `aiwf check` reports a forced commit that names no human as `provenance-no-human-actor`.
 
 If an LLM working for a human hits a kernel refusal that should genuinely be overridden, the path is: tell the human what would be forced and why; the human invokes `aiwf <verb> --force --reason "..."` directly. The trailer then says `aiwf-actor: human/peter`.
 
@@ -163,11 +135,11 @@ Legal transitions:
 
 Scope state at any commit is computed by walking from the authorize commit forward through history, applying transitions in commit order. The scope's "frontmatter" is its trailer set on the original authorize commit; transitions are themselves commits with trailers. This means **`aiwf history <auth-sha>` works on scopes the same way it works on entities** — no new storage primitive.
 
-Tombstone semantics for ended scopes: same as cancelled entities. The authorize commit stays in history forever; subsequent reads can always render the scope's full lifecycle. `aiwf history`, `aiwf check`, and the Provenance tab treat ended scopes as queryable historical objects.
+Tombstone semantics for ended scopes: same as cancelled entities. The authorize commit stays in history forever; subsequent reads can always render the scope's full lifecycle. `aiwf history` and the Provenance tab treat ended scopes as queryable historical objects.
 
 ### Scope check (the gating function)
 
-No verb gates on a scope: a human needs none, and every other actor is refused first. This is the rule under which older releases let an agent act. `aiwf check` still judges the commits they wrote: the scope must not have been paused or ended, and the act's target must reach the scope-entity.
+No verb gates on a scope: a human needs none, and every other actor is refused first. This is the rule under which older releases let an agent act. `aiwf check` judges no commit by its scope.
 
 A scope authorizes acts that are *intentional* about its scope-entity, not acts that are merely *under* its tree. The check answers: "given an active scope opened for entity S, is verb V on entity E permitted under this scope?"
 
@@ -257,7 +229,7 @@ Both ends — the operator's and the automatic one at terminal promote or cancel
 
 ### Scope id
 
-A scope is addressed by the SHA of its `authorize` commit. There is no separate "scope id" namespace. SHAs are stable in the absence of force-pushes; force-push handling falls under the read-time stale-SHA detection (`provenance-authorization-missing`).
+A scope is addressed by the SHA of its `authorize` commit. There is no separate "scope id" namespace. A rebase or force-push that rewrites the commit changes the SHA.
 
 ### `--force` on authorize
 
@@ -267,24 +239,14 @@ A scope is addressed by the SHA of its `authorize` commit. There is no separate 
 
 ## `aiwf check` rules
 
-New finding codes added in I2.5. All error severity unless noted; all run as standing rules on every push.
+Both are errors, and judge every commit reachable from HEAD on every push.
 
 | Code | Trigger |
 |---|---|
-| `provenance-trailer-incoherent` | Required-together pair partial, or mutually-exclusive pair both present (per "Required-together and mutually-exclusive rules"). |
-| `provenance-force-non-human` | `aiwf-force:` present and `aiwf-actor:` does not start with `human/`. |
-| `provenance-audit-only-non-human` | `aiwf-audit-only:` present and `aiwf-actor:` does not start with `human/`. |
-| `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>` regex. |
-| `provenance-principal-non-human` | `aiwf-principal:` present and its role does not start with `human/`. |
-| `provenance-on-behalf-of-non-human` | `aiwf-on-behalf-of:` present and its role does not start with `human/`. |
-| `provenance-authorized-by-malformed` | `aiwf-authorized-by:` does not match the SHA shape (7–40 hex). |
-| `provenance-authorization-missing` | `aiwf-authorized-by:` SHA does not resolve, or resolves to a commit whose `aiwf-verb:` is not `authorize`. |
-| `provenance-authorization-out-of-scope` | `aiwf-authorized-by:` SHA resolves to a real authorize commit, but the referenced scope-entity has no reference path to the verb's target entity. |
-| `provenance-authorization-ended` | `aiwf-authorized-by:` SHA resolves to a real authorize commit whose scope has reached `ended` state at the time of the referencing commit. |
-| `provenance-authorization-paused` | `aiwf-authorized-by:` SHA resolves to a real authorize commit whose scope is `paused` at the time of the referencing commit. |
-| `provenance-no-active-scope` | An actor that is not `human/...` (`ai/...`, `bot/...`) produced a commit with no `aiwf-on-behalf-of:`. |
+| `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>`. |
+| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has an `aiwf-actor:` that is not `human/<id>`, and no `aiwf-principal:` names a human. |
 
-A rule on a shape a verb can still write is enforced twice (Q3.6a/b): once as the verb's pre-commit check (the chokepoint), once as the standing audit. The standing rule catches commits that bypassed the kernel verb (hand-edited, imported, pre-I2.5 history).
+No verb writes a commit that draws either. They catch one made by hand or by another tool.
 
 ### Ratification
 
@@ -294,9 +256,9 @@ The exemption covers every rule in this family against that commit, with one exc
 
 Three properties make this a ratification rather than a mute switch. It is **human-only** — the verb refuses a non-human actor, so the actor whose act is in question cannot clear it. It **carries a written reason**, recorded in the acknowledging commit's `aiwf-reason:` trailer. And it **appends**: the acknowledged commit keeps its author, its trailers, and its SHA, so the record of what happened and the record of who accepted it both stay in history.
 
-An acknowledgment is a judgment about a commit rather than about one of the rules it trips, which is the same scoping the SHA-keyed rules outside this family already use — and it is why the exemption is not per-code. Per-code was considered and rejected: `aiwf-force` on a non-human actor raises `provenance-force-non-human`, and the same trailer beside the `aiwf-on-behalf-of` an authorized agent's commit carries independently raises `provenance-trailer-incoherent`, whose message restates the same rule. Clearing one without the other leaves the push blocked by the same objection under a second name.
+An acknowledgment is a judgment about a commit rather than about one of the rules it trips, which is the same scoping the SHA-keyed rules outside this family use. A per-code exemption would leave the push blocked when a commit draws a second finding for the act a human has already accepted.
 
-That breadth is the cost side, and it is worth stating plainly: a reason written about one finding retires the commit's others too. An acknowledgment recorded for a stray force trailer also retires an out-of-scope authorization finding on the same commit, if there is one. The bound is that it reaches exactly one commit and no other.
+That breadth is the cost side: a reason written about one finding retires the commit's others too. An acknowledgment recorded for an unknown `aiwf-verb:` value also retires a missing human actor on the same commit. The bound is that it reaches exactly one commit and no other.
 
 Reading an acknowledgment back is `git log --grep` or `git show` on the acknowledging commit — a blanket acknowledgment carries no `aiwf-entity:` trailer, so `aiwf history <id>` does not render it, and `aiwf history` does not take a SHA. Only the `--for-entity` shape appears in an entity's timeline.
 
@@ -304,7 +266,7 @@ No verb undoes an acknowledgment, deliberately: it is an audit record, and retra
 
 ### Backwards compatibility
 
-Pre-I2.5 commits do not carry the new trailers. The standing rules treat absence as benign for pre-I2.5 commits: a commit with `aiwf-actor: human/peter` and no `aiwf-principal:` is fine (Q3.6b: principal forbidden when actor is human). A commit with `aiwf-actor: ai/claude` and no principal *would* fire `provenance-trailer-incoherent` — but in practice no pre-I2.5 commits had `ai/...` as the actor, so no false positives are expected.
+A commit made before these trailers existed carries `aiwf-actor: human/<id>` alone, and passes. A commit an older release made for an agent names a human in `aiwf-principal:`, and passes whatever its scope's state was.
 
 ---
 
@@ -386,7 +348,7 @@ The two scopes are independent. Each pause/resume is a distinct commit, recovera
            #          aiwf-on-behalf-of: human/peter, aiwf-authorized-by: 4b13a0f,
            #          aiwf-scope-ends: 4b13a0f.
 ```
-After this commit, scope `4b13a0f` is `ended`. A commit made by hand that cites `aiwf-authorized-by: 4b13a0f` draws `provenance-authorization-ended` from `aiwf check`, unless it is a `wrap-epic` or `wrap-milestone` commit on `E-03`, which the check still counts inside the scope its promote ended.
+After this commit, scope `4b13a0f` is `ended`.
 
 **Example 6: Forced override by the human.**
 ```

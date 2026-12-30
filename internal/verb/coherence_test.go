@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/23min/aiwf/internal/check"
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 )
@@ -42,7 +41,7 @@ func TestCheckForceTrailerCoherence_RefusesOnlyAuditOnlyWithForce(t *testing.T) 
 			if err == nil {
 				continue
 			}
-			if code, _ := entity.Code(err); code != check.CodeProvenanceTrailerIncoherent {
+			if code, _ := entity.Code(err); code != CodeProvenanceTrailerIncoherent.ID {
 				t.Errorf("actor %q with %v: refused with code %q", actor, present, code)
 			}
 			for _, key := range []string{gitops.TrailerAuditOnly, gitops.TrailerForce} {

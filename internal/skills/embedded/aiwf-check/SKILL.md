@@ -193,18 +193,8 @@ These fire on commit history, not tree state. Each names the offending commit's 
 
 | Code | Meaning |
 |---|---|
-| `provenance-trailer-incoherent` | A required-together pair is partial, or a mutually-exclusive pair are both present (e.g., `aiwf-on-behalf-of:` without `aiwf-authorized-by:`, `aiwf-actor: ai/...` without `aiwf-principal:`, `aiwf-actor: human/...` *with* `aiwf-principal:`). |
-| `provenance-force-non-human` | `aiwf-force:` present on a commit whose `aiwf-actor:` is not `human/...`. |
 | `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>`. |
-| `provenance-principal-non-human` | `aiwf-principal:` role is not `human/`. |
-| `provenance-on-behalf-of-non-human` | `aiwf-on-behalf-of:` role is not `human/`. |
-| `provenance-authorized-by-malformed` | `aiwf-authorized-by:` is not 7–40 hex. |
-| `provenance-authorization-missing` | The authorize SHA does not name an `aiwf-verb: authorize / aiwf-scope: opened` commit. |
-| `provenance-authorization-out-of-scope` | The verb's target entity has no reference path to the scope-entity. |
-| `provenance-authorization-ended` | The scope was already ended — by a closing promote or cancel, or by `aiwf authorize <id> --end`. |
-| `provenance-authorization-paused` | The scope was paused by `aiwf authorize <id> --pause` when the commit landed. |
-| `provenance-no-active-scope` | An actor that is not `human/...` (`ai/...`, `bot/...`) produced a commit with no `aiwf-on-behalf-of:`. |
-| `provenance-audit-only-non-human` | `aiwf-audit-only:` present on a non-human actor's commit. |
+| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has an `aiwf-actor:` that is not `human/<id>`, and no `aiwf-principal:` names a human. A commit an older release made for an agent carries both and passes. |
 
 ## Don't
 
