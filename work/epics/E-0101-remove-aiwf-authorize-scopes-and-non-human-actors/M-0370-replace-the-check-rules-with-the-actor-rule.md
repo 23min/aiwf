@@ -9,7 +9,7 @@ tdd: required
 acs:
     - id: AC-1
       title: aiwf check reports a non-human actor without a human principal
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-2
       title: aiwf check reports an aiwf commit with no aiwf-actor
