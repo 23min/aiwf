@@ -17,7 +17,7 @@ acs:
       tdd_phase: done
     - id: AC-3
       title: aiwf check passes on this repository
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-4
       title: aiwf check emits none of the codes E-0101 removes
