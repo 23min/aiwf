@@ -199,6 +199,26 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 
 ## Validation
 
+### M-0370/AC-3
+
+Measured 2026-12-30 in this repository's full clone at `7d331cdfc`, with a binary built
+from that commit, on Linux 7.0.14, git 2.51.1, go1.25.12.
+
+- `aiwf check`: expected exit 0 and no error; observed exit 0, 0 errors, 21 warnings.
+  Nineteen are `terminal-entity-not-archived`, one is `archive-sweep-pending`, and one is
+  `provenance-untrailered-scope-undefined`, because the branch has no upstream.
+- `aiwf check --since origin/main`, with `origin/main` at `ffee82aab`, which also runs the
+  checks that need a range: expected exit 0; observed exit 0, 0 errors, and the first two
+  kinds of warning.
+- The agent commits among those reachable from HEAD, counted from the trailers in
+  `git log HEAD`: 92 carry `aiwf-verb` and an actor that is not `human/<id>`. Each has a
+  human `aiwf-principal` and an `aiwf-on-behalf-of`. No commit with `aiwf-verb` or
+  `aiwf-force` lacks an actor.
+- `aiwf check` from a build that differs only in `actorFinding` ignoring the principal:
+  expected to report agent commits; observed exit 1 with 87 `provenance-no-human-actor`
+  errors. The other 5 are commits `aiwf acknowledge illegal` names. The exemption in
+  M-0370/AC-1 is therefore what lets the 87 pass.
+
 ## Deferrals
 
 - (none)
