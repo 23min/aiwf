@@ -2,7 +2,6 @@ package check
 
 import (
 	"slices"
-	"sort"
 	"strings"
 	"testing"
 
@@ -28,20 +27,6 @@ var offendingTrailerSets = []struct {
 			{Key: gitops.TrailerActor, Value: "ai/claude"},
 		},
 	},
-}
-
-// codesFrom collapses findings to their sorted, de-duplicated code set.
-func codesFrom(findings []Finding) []string {
-	seen := map[string]bool{}
-	var out []string
-	for i := range findings {
-		if !seen[findings[i].Code] {
-			seen[findings[i].Code] = true
-			out = append(out, findings[i].Code)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // TestRunProvenance_AcknowledgmentClearsOneCommit pins the scope of a

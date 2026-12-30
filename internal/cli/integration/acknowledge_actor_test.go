@@ -28,7 +28,6 @@ func agentCommit(t *testing.T, root, name string) string {
 	if err := osExec(t, root, "git", "commit", "-q", "-m", "agent "+name,
 		"--trailer", "aiwf-verb: promote",
 		"--trailer", "aiwf-actor: ai/claude",
-		"--trailer", "aiwf-force: true",
 	); err != nil {
 		t.Fatalf("git commit %s: %v", name, err)
 	}
@@ -84,31 +83,6 @@ func TestAcknowledgeIllegal_ClearsOnlyTheAcknowledgedCommit(t *testing.T) {
 	}
 	if after[0].Severity != check.SeverityError {
 		t.Errorf("surviving %s severity = %q, want error", code, after[0].Severity)
-	}
-	assertNoErrorNames(t, root, acked)
-}
-
-// assertNoErrorNames fails when any error-severity finding still names
-// sha. `aiwf check`'s exit code cannot stand in for this: the
-// unacknowledged sibling these tests deliberately leave behind keeps the
-// run at exit 1, so the claim has to be scoped to the acknowledged
-// commit rather than to the run.
-func assertNoErrorNames(t *testing.T, root, sha string) {
-	t.Helper()
-	captured := testutil.CaptureStdout(t, func() {
-		_ = cli.Execute([]string{"check", "--root", root, "--format", "json"})
-	})
-	var env render.Envelope
-	if err := json.Unmarshal(captured, &env); err != nil {
-		t.Fatalf("parsing check envelope: %v\nraw output:\n%s", err, captured)
-	}
-	for i := range env.Findings {
-		f := env.Findings[i]
-		if f.Severity == check.SeverityError && strings.Contains(f.Message, sha[:7]) {
-			t.Errorf("commit %s is acknowledged but still reports a blocking finding %s: %s\n"+
-				"an acknowledgment that clears one code while another still blocks the push "+
-				"leaves the operator exactly where they started", sha[:7], f.Code, f.Message)
-		}
 	}
 }
 

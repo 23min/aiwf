@@ -59,9 +59,6 @@ func PromoteAuditOnly(ctx context.Context, t *tree.Tree, id string, newStatus en
 		return nil, fmt.Errorf("aiwf promote --audit-only: %s is at %q, not %q (audit-only records what's already true; use --force --reason to transition)", id, e.Status, newStatus)
 	}
 	trailers := auditOnlyTrailers("promote", id, actor, reason, string(newStatus))
-	if err := finalizeAuditOnlyPlanCheck(trailers); err != nil {
-		return nil, err
-	}
 	subject := fmt.Sprintf("aiwf promote %s %s [audit-only]", entity.Canonicalize(id), newStatus)
 	result := plan(&Plan{
 		Subject:    subject,
@@ -92,9 +89,6 @@ func PromoteACPhaseAuditOnly(ctx context.Context, t *tree.Tree, compositeID, new
 		return nil, fmt.Errorf("aiwf promote --audit-only --phase: %s is at phase %q, not %q (audit-only records what's already true)", compositeID, ac.TDDPhase, newPhase)
 	}
 	trailers := auditOnlyTrailers("promote", compositeID, actor, reason, newPhase)
-	if err := finalizeAuditOnlyPlanCheck(trailers); err != nil {
-		return nil, err
-	}
 	subject := fmt.Sprintf("aiwf promote %s --phase %s [audit-only]", entity.Canonicalize(compositeID), newPhase)
 	result := plan(&Plan{
 		Subject:    subject,
@@ -148,9 +142,6 @@ func CancelAuditOnly(ctx context.Context, t *tree.Tree, id, actor, reason string
 	// Cancel does not emit aiwf-to: per the existing convention; the
 	// terminal target is implicit per kind.
 	trailers := auditOnlyTrailers("cancel", id, actor, reason, "")
-	if err := finalizeAuditOnlyPlanCheck(trailers); err != nil {
-		return nil, err
-	}
 	subject := fmt.Sprintf("aiwf cancel %s [audit-only]", entity.Canonicalize(id))
 	result := plan(&Plan{
 		Subject:    subject,
@@ -174,9 +165,6 @@ func promoteACAuditOnly(t *tree.Tree, compositeID string, newStatus entity.Statu
 		return nil, fmt.Errorf("aiwf promote --audit-only: %s is at %q, not %q (audit-only records what's already true)", compositeID, ac.Status, newStatus)
 	}
 	trailers := auditOnlyTrailers("promote", compositeID, actor, reason, string(newStatus))
-	if err := finalizeAuditOnlyPlanCheck(trailers); err != nil {
-		return nil, err
-	}
 	subject := fmt.Sprintf("aiwf promote %s %s [audit-only]", entity.Canonicalize(compositeID), newStatus)
 	result := plan(&Plan{
 		Subject:    subject,
@@ -197,9 +185,6 @@ func cancelACAuditOnly(t *tree.Tree, compositeID, actor, reason string) (*Result
 		return nil, fmt.Errorf("aiwf cancel --audit-only: %s is at %q, not %q (audit-only records what's already true)", compositeID, ac.Status, entity.StatusCancelled)
 	}
 	trailers := auditOnlyTrailers("cancel", compositeID, actor, reason, "")
-	if err := finalizeAuditOnlyPlanCheck(trailers); err != nil {
-		return nil, err
-	}
 	subject := fmt.Sprintf("aiwf cancel %s [audit-only]", entity.Canonicalize(compositeID))
 	result := plan(&Plan{
 		Subject:    subject,
@@ -227,17 +212,6 @@ func auditOnlyTrailers(verbName, id, actor, reason, to string) []gitops.Trailer 
 	}
 	trailers = append(trailers, gitops.Trailer{Key: gitops.TrailerAuditOnly, Value: strings.TrimSpace(reason)})
 	return trailers
-}
-
-// finalizeAuditOnlyPlanCheck checks the shape of every trailer an audit-only
-// commit will carry, so a malformed value is refused before the commit.
-func finalizeAuditOnlyPlanCheck(trailers []gitops.Trailer) error {
-	for _, tr := range trailers {
-		if err := gitops.ValidateTrailer(tr.Key, tr.Value); err != nil {
-			return fmt.Errorf("aiwf audit-only: %w", err)
-		}
-	}
-	return nil
 }
 
 // isKnownStatus reports whether status is a recognized status for

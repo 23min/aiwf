@@ -49,29 +49,17 @@ func parseCommitDAG(out string) *CommitDAG {
 	return &CommitDAG{parents: parents}
 }
 
-// FirstParentChain returns the SHAs along the first-parent path from tip
-// back to a root — tip, then tip's first parent, then that commit's first
-// parent, and so on — matching `git rev-list --first-parent <tip>`
-// (newest-first). First parent is parents[0] because `git rev-list
-// --parents` lists parents first-parent-first. A commit absent from the
-// map (or a root) ends the chain. The seen-guard is defensive against a
-// hypothetical cycle; a real git DAG is acyclic. Empty tip yields nil.
-func (d *CommitDAG) FirstParentChain(tip string) []string {
-	if tip == "" {
-		return nil
-	}
-	var chain []string
-	seen := make(map[string]bool)
-	for cur := tip; cur != "" && !seen[cur]; {
-		seen[cur] = true
-		chain = append(chain, cur)
-		ps := d.parents[cur]
-		if len(ps) == 0 {
-			break
+// firstParents returns tip and the commits its first-parent path reaches, the
+// set `git rev-list --first-parent <tip>` lists. An empty tip yields an empty set.
+func (d *CommitDAG) firstParents(tip string) map[string]bool {
+	seen := map[string]bool{}
+	for tip != "" && !seen[tip] {
+		seen[tip] = true
+		if ps := d.parents[tip]; len(ps) > 0 {
+			tip = ps[0]
 		}
-		cur = ps[0]
 	}
-	return chain
+	return seen
 }
 
 // isAncestor reports whether old is an ancestor of newer — reachable from

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/23min/aiwf/internal/branchparse"
 	"github.com/23min/aiwf/internal/check"
 	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/entity"
@@ -59,7 +58,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	// the commit DAG for ancestry, so it finds an activation commit
 	// whatever the name of the branch it landed on. A nil DAG (the
 	// rev-list failed) silences it.
-	if branchTips, bErr := ritualBranchTips(ctx, root, trunkShort); bErr == nil {
+	if branchTips, bErr := localBranchTips(ctx, root); bErr == nil {
 		dag, _ := check.BuildCommitDAG(ctx, root)
 		expectedBranches := expectedParentBranchesForPromote(t, trunkShort)
 		// G-0270 Part 3: candidate commits for THIS rule alone are
@@ -321,11 +320,8 @@ func ParseUntrailedCommits(s string) []check.UntrailedCommit {
 	return out
 }
 
-// ritualBranchTips maps the short name of the configured trunk branch and of
-// each local ritual branch (epic/E-NNNN-…, milestone/M-NNNN-…, patch/…) to its
-// tip SHA. A branch of any other shape is left out: no entity names one as the
-// branch its activating promote belongs on.
-func ritualBranchTips(ctx context.Context, root, trunkShort string) (map[string]string, error) {
+// localBranchTips maps the short name of each local branch to its tip SHA.
+func localBranchTips(ctx context.Context, root string) (map[string]string, error) {
 	cmd := exec.CommandContext(ctx, "git", "for-each-ref", "refs/heads/", "--format=%(refname:short)%00%(objectname)")
 	cmd.Dir = root
 	out, err := cmd.Output()
@@ -335,7 +331,7 @@ func ritualBranchTips(ctx context.Context, root, trunkShort string) (map[string]
 	tips := map[string]string{}
 	for _, line := range strings.Split(string(out), "\n") {
 		name, tip, ok := strings.Cut(strings.TrimSpace(line), "\x00")
-		if ok && (name == trunkShort || branchparse.ParseEntityFromBranch(name) != "") {
+		if ok {
 			tips[name] = tip
 		}
 	}
@@ -364,7 +360,7 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 //
 // Scoped to local branches (`--branches`), not `--all` (which also
 // pulls in remote-tracking refs and tags): the branchTips map this
-// rule checks candidates against (ritualBranchTips) is itself
+// rule checks candidates against (localBranchTips) is itself
 // local-heads-only. Widening the
 // candidate scope past that would judge a remote-only commit — or a
 // correct on-trunk activation sitting on a fetched-but-not-yet-merged

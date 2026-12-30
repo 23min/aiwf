@@ -16,7 +16,7 @@ import (
 // provenance_gather_activation_test.go — G-0270 (round-2 independent
 // review finding): gatherActivationCommitsLocalBranches must be scoped
 // to LOCAL branches only (`git log --branches`), symmetric with
-// branchTips (built by ritualBranchTips, which also reads
+// branchTips (built by localBranchTips, which also reads
 // refs/heads/ only). Using `--all` instead also pulls in remote-tracking
 // refs — surfacing a commit that exists only on `refs/remotes/origin/*`
 // as a candidate with no local tip to judge it against, so

@@ -47,7 +47,7 @@ func TestRunProvenance_ActorRule(t *testing.T) {
 		{"agent, principal not human", []gitops.Trailer{verb, actor("ai/claude"), principal("ai/other")}, noHuman, notHuman},
 		{"agent, principal with no id", []gitops.Trailer{verb, actor("ai/claude"), principal("human/")}, noHuman, notHuman},
 		{"agent, human principal, no scope", []gitops.Trailer{verb, actor("ai/claude"), principal("human/peter")}, nil, ""},
-		{"agent, human principal, every older trailer", append([]gitops.Trailer{verb, actor("ai/claude"), principal("human/peter")}, oldScope...), nil, ""},
+		{"agent, human principal, every older trailer", append([]gitops.Trailer{{Key: gitops.TrailerVerb, Value: "authorize"}, actor("ai/claude"), principal("human/peter")}, oldScope...), nil, ""},
 		{"agent, on a commit that is not judged", []gitops.Trailer{actor("ai/claude")}, nil, ""},
 		{"agent, then human", []gitops.Trailer{verb, actor("ai/claude"), actor("human/peter")}, nil, ""},
 		{"no actor, verb", []gitops.Trailer{verb}, noHuman, missing},

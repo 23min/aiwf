@@ -33,9 +33,8 @@ func TestRatifiableByAcknowledgment_MatchesWhatRunProvenanceEmits(t *testing.T) 
 	t.Parallel()
 	emitted := map[string]bool{}
 	for _, tc := range offendingTrailerSets {
-		for _, code := range codesFrom(RunProvenance(
-			[]HeadCommit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil)) {
-			emitted[code] = true
+		for _, f := range RunProvenance([]HeadCommit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil) {
+			emitted[f.Code] = true
 		}
 	}
 	if len(emitted) < 2 {

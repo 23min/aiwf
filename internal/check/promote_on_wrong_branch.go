@@ -142,13 +142,7 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 	// directly on trunk" from "arrived via a merged-in side branch"
 	// (see the doc comment above), which full ancestry alone can't
 	// tell apart.
-	var onTrunkFirstParent map[string]bool
-	if trunkTip := branchTips[trunkShort]; trunkTip != "" {
-		onTrunkFirstParent = make(map[string]bool, len(dag.parents))
-		for _, sha := range dag.FirstParentChain(trunkTip) {
-			onTrunkFirstParent[sha] = true
-		}
-	}
+	onTrunkFirstParent := dag.firstParents(branchTips[trunkShort])
 	// Git keeps a branch whose commits it can no longer read, and the DAG lacks
 	// its tip. What was on such a branch is unknown, so nothing is judged
 	// against it.

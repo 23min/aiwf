@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -86,8 +85,8 @@ func stringLiterals(t *testing.T, f FileEntry) string {
 	}
 	var b strings.Builder
 	ast.Inspect(parsed, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-			if s, err := strconv.Unquote(lit.Value); err == nil {
+		if e, ok := n.(ast.Expr); ok {
+			if s, ok := goStringLit(e); ok {
 				b.WriteString(s + "\n")
 			}
 		}
