@@ -27,7 +27,7 @@ acs:
       tdd_phase: done
     - id: AC-6
       title: forced-untrailered names a missing human actor
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-7
       title: The legal-workflow spec has no agent, isolation or scope-reach rules
