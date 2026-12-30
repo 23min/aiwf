@@ -194,6 +194,5 @@ for the project's commitments.
 | Kind | Verb | Preconditions (AND) | Outcome | Rejection layer | Strict blocking | Error code |
 |---|---|---|---|---|---|---|
 |  | authorize | self.kind != epic AND self.kind != milestone | Illegal | verb-time | true | authorize-kind-not-allowed |
-|  |  | scope-reach == false | Illegal | verb-time | true | provenance-authorization-out-of-scope |
 |  | authorize | target-agent-role == ai AND ritual-branch-context-present == false AND force == false | Illegal | verb-time | true | branch-context-required |
 |  | authorize | target-agent-role == ai AND rung-pair-legal == false AND force == false | Illegal | verb-time | true | rung-pair-illegal |

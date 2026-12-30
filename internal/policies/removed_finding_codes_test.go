@@ -16,12 +16,10 @@ import (
 // and agents. aiwf records only human actors, so no check raises them (ADR-0059).
 var removedFindingCode = regexp.MustCompile(`\b(isolation-escape[a-z-]*|provenance-(authorized-by-malformed|no-active-scope|principal-non-human|on-behalf-of-non-human|force-non-human|audit-only-non-human|trailer-incoherent|authorization-[a-z-]+))\b`)
 
-// removedCodeExempt holds the places that may still name one: the skill of
-// `aiwf authorize`, whose verb still refuses with some of them, and the
-// descriptor the global scope-reach rule names, which nothing raises.
+// removedCodeExempt holds the one place that may still name them: the skill of
+// `aiwf authorize`, whose verb still refuses with some.
 var removedCodeExempt = map[string]string{
 	"internal/skills/embedded/aiwf-authorize/SKILL.md": "provenance-",
-	"internal/check/provenance.go":                     "provenance-authorization-out-of-scope",
 }
 
 // TestRemovedFindingCodes_AreNamedNowhere pins that the check layer holds no

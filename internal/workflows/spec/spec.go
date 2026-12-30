@@ -78,15 +78,12 @@ const (
 )
 
 // Predicate is a precondition expressed against the planning tree at
-// verb-time. Subject vocabulary is closed to five forms:
+// verb-time. Subject vocabulary is closed to four forms:
 //
 //	self.<field>         — the entity the verb operates on
 //	parent.<field>       — the entity's parent (e.g., milestone's epic)
 //	all-children.<field> — every child satisfies the predicate
 //	any-child.<field>    — at least one child satisfies
-//	scope-reach          — actor's active-scope-entity reaches target via
-//	                       the scope-tree edges (D-0006); not a field
-//	                       comparison
 //
 // Op vocabulary is closed to six forms: ==, !=, ∈, ∉, non-empty, exists.
 //
@@ -129,7 +126,7 @@ type RuleSource struct {
 // Conflict classes).
 //
 // Cross-cutting precondition rules without a transition coordinate
-// (ADR-0013, e.g. the scope-reach rule) live in [GlobalRules], a
+// (ADR-0013, e.g. the kinds `aiwf authorize` takes) live in [GlobalRules], a
 // separate accessor — they are deliberately absent from [Rules] so every
 // per-cell consumer iterates cells only, with no per-rule exclusion. The
 // code- and verb-oriented AC-5 drift arms union the two.

@@ -177,8 +177,8 @@ func canonicalFromStates(k entity.Kind) []string {
 }
 
 // TestM0123_AC2_DecisionSourcesPopulatedForFPOnlyAndConflict asserts that
-// every cell carrying a non-empty Sources.Decision is one we expect (D-0002
-// through D-0007). Cells in Agreement / Audit-only class have empty
+// every cell carrying a non-empty Sources.Decision names one of the
+// expectedDecisions below. Cells in Agreement / Audit-only class have empty
 // Decision. AC-6 will assert the D-NNNN ids resolve to real entities in
 // the planning tree.
 func TestM0123_AC2_DecisionSourcesPopulatedForFPOnlyAndConflict(t *testing.T) {
@@ -189,7 +189,6 @@ func TestM0123_AC2_DecisionSourcesPopulatedForFPOnlyAndConflict(t *testing.T) {
 		"D-0003": true, // Q5 FP-only
 		"D-0004": true, // Q6 FP-only
 		"D-0005": true, // Q7 FP-only
-		"D-0006": true, // Q14 FP-only (predicate not cell; may or may not show in Rules)
 		"D-0007": true, // Q15 FP-only
 	}
 

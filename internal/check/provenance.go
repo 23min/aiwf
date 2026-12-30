@@ -5,9 +5,6 @@ import (
 	"regexp"
 	"strings"
 
-	// Aliased: the check package has a top-level codes() test helper that
-	// would clash with a plain `codes` import name.
-	codespkg "github.com/23min/aiwf/internal/codes"
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/scope"
@@ -47,21 +44,14 @@ const (
 	CodeProvenanceUntrailedScopeUndefined = "provenance-untrailered-scope-undefined"
 )
 
-// CodeProvenanceAuthorizationOutOfScope is the typed kernel-code
-// descriptor the global scope-reach spec rule names (ADR-0013, E-0037), and
-// declares [codes.ClassLegality] so the legality set holds it (D-0011 /
-// ADR-0012). Nothing raises it: no verb runs as an agent, and no check judges a
-// scope (ADR-0059).
-var CodeProvenanceAuthorizationOutOfScope = codespkg.Code{ID: "provenance-authorization-out-of-scope", Class: codespkg.ClassLegality}
-
 // RunProvenance reports each commit whose aiwf-actor trailer does not name the
 // human accountable for it (ADR-0059).
 //
 // A commit aiwf made carries aiwf-verb, and one that overrode a rule carries
 // aiwf-force; those two mark the commits that must name an actor, and one that
 // names none is reported. An older release let an agent run a verb for a human
-// and recorded both, so an agent beside a human aiwf-principal passes. What else those older trailers say, about
-// scopes and who opened them, is not judged.
+// and recorded both, so an agent beside a human aiwf-principal passes. What else
+// those older trailers say, about scopes and who opened them, is not judged.
 //
 // ackedSHAs holds the commits a human has ratified (M-0292). They report nothing:
 // docs/design/provenance-model.md §Ratification says why the exemption belongs to
@@ -145,7 +135,7 @@ func actorFinding(c *scope.Commit) *Finding {
 // transitively at write time inside the reallocate verb — not to
 // turn this reader into a multi-hop walker. The returned value is
 // `prior.ID` verbatim (on-disk width), so callers must canonicalize
-// before string-comparing; `Tree.Reaches` already does.
+// before string-comparing.
 func resolveViaPriorIDs(id string, t *tree.Tree) string {
 	if id == "" || t == nil {
 		return id

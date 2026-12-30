@@ -162,7 +162,7 @@ func scopeAllows(scope Scope, verb Verb, target Entity) bool {
 }
 ```
 
-An entity reaches scope-entity S when it is S, when its chain of `parent` links leads to S, or when its `discovered_in` names an entity that reaches S that way. An acceptance criterion counts as its milestone. No other reference carries reach: a `depends_on`, `addressed_by` or `relates_to` link can cross from one epic's work into another's, and a scope stops at that boundary. `ReachesScope` in `internal/tree/tree.go` holds the rule.
+An entity reaches scope-entity S when it is S, when its chain of `parent` links leads to S, or when its `discovered_in` names an entity that reaches S that way. An acceptance criterion counts as its milestone. No other reference carries reach: a `depends_on`, `addressed_by` or `relates_to` link can cross from one epic's work into another's, and a scope stops at that boundary.
 
 ### Composition with entity FSMs
 

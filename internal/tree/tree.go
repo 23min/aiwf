@@ -50,8 +50,7 @@ type Tree struct {
 	// ReverseRefs maps each entity id (and each composite id mentioned
 	// as a reference target) to the ids of entities that reference it.
 	// Built from entity.ForwardRefs at Load time; consumed by aiwf show's
-	// referenced_by field, by aiwf check audits ("ADR is unreferenced"),
-	// and by the I2.5 provenance scope-reachability check.
+	// referenced_by field and by aiwf check audits ("ADR is unreferenced").
 	//
 	// Composite-id targets roll up to their parent: a gap with
 	// `addressed_by: M-007/AC-1` appears in the AC's referrer list AND
@@ -421,71 +420,6 @@ func buildReverseRefs(entities []*entity.Entity) map[string][]string {
 // buildReverseRefs).
 func (t *Tree) ReferencedBy(id string) []string {
 	return t.ReverseRefs[entity.Canonicalize(id)]
-}
-
-// ReachesScope reports whether `target` is within the scope-tree rooted
-// at `scopeEntity`, per D-0006's three-edge reachability model. Unlike
-// the (deprecated) full-graph Reaches, exactly three edges traverse:
-//
-//  1. parent forward    — target's parent chain reaches scopeEntity.
-//  2. composite rollup  — an AC `M/AC-N` is reachable iff M is.
-//  3. discovered_in rev — target's discovered_in points into the
-//     scope subtree (one hop, then parent-climb).
-//
-// No governance edge (depends_on, addressed_by, relates_to, supersedes,
-// superseded_by, linked_adrs) traverses — scope is a governance
-// boundary, not the full reference grammar. The function reads
-// e.Parent / e.DiscoveredIn directly rather than filtering ForwardRefs,
-// so a future governance edge cannot silently re-broaden it.
-func (t *Tree) ReachesScope(target, scopeEntity string) bool {
-	target = compositeParentOrSame(target)
-	scope := compositeParentOrSame(scopeEntity)
-	// Edges 1 + 2: parent chain (composite already rolled up above).
-	if t.parentChainReaches(target, scope) {
-		return true
-	}
-	// Edge 3: one discovered_in hop, then parent-climb into the subtree.
-	if e := t.ByID(target); e != nil && e.DiscoveredIn != "" {
-		if t.parentChainReaches(compositeParentOrSame(e.DiscoveredIn), scope) {
-			return true
-		}
-	}
-	return false
-}
-
-// parentChainReaches climbs `from`'s parent chain — canonicalizing each
-// hop — and reports whether it reaches `to`. The visited guard
-// terminates on a malformed parent cycle: the loader tolerates invalid
-// parent edges (errors-are-findings) that the FSM/ref checks flag
-// separately, so reachability must not assume an acyclic chain.
-func (t *Tree) parentChainReaches(from, to string) bool {
-	cur := from
-	visited := map[string]bool{}
-	for cur != "" && !visited[cur] {
-		if cur == to {
-			return true
-		}
-		visited[cur] = true
-		e := t.ByID(cur)
-		if e == nil {
-			return false
-		}
-		cur = compositeParentOrSame(e.Parent)
-	}
-	return false
-}
-
-// compositeParentOrSame returns the parent id of a composite (e.g.
-// "M-007/AC-1" → "M-007"); returns the input unchanged when it isn't
-// a composite. The result is also passed through entity.Canonicalize
-// so callers comparing two ids in the reach graph never compare a
-// narrow form against a canonical form. The shared trim used by
-// Reaches / ReachesAny.
-func compositeParentOrSame(id string) string {
-	if parent, _, ok := entity.ParseCompositeID(id); ok {
-		return entity.Canonicalize(parent)
-	}
-	return entity.Canonicalize(id)
 }
 
 // registerStub appends a path-derived stub entity to tree.Stubs so that

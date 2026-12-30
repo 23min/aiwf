@@ -74,8 +74,8 @@ func AntiRules() []AntiRule {
 		},
 		{
 			ID:        "ANTI-0010",
-			Statement: "--force cannot be wielded by a non-human actor. A future delegated-force flag is deferred.",
-			Reasoning: "Codified in provenance-model.md. Sovereign acts always trace to a named human (principal x agent x scope).",
+			Statement: "--force cannot be wielded by a non-human actor.",
+			Reasoning: "Codified in provenance-model.md. Sovereign acts always trace to a named human.",
 			Sources:   RuleSource{FP: []string{"R-FP-0175"}},
 		},
 		{
