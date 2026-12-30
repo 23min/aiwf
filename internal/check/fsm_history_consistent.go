@@ -41,8 +41,8 @@ const CodeFSMHistoryConsistent = "fsm-history-consistent"
 //     is outside entity.AllowedTransitions and Trailers lacks
 //     aiwf-force.
 //   - AC-3: forced-untrailered subcode — sovereign-act-shape
-//     transition (per entity.IsSovereignActShape) without aiwf-force
-//     trailer.
+//     transition (per entity.IsSovereignActShape) with neither a human
+//     actor nor an aiwf-force trailer.
 //   - AC-4: manual-edit subcode — catch-all: legal-in-FSM AND not
 //     sovereign-act-shape AND no aiwf-verb trailer. Includes audit-
 //     only suppression.
@@ -649,7 +649,7 @@ func revListAncestors(ctx context.Context, root, sha string) map[string]bool {
 // forcedUntraileredFindings emits one fsm-history-consistent finding
 // per observation whose (Prior, Next) is a sovereign-act-shape (per
 // entity.IsSovereignActShape), whose commit's aiwf-actor trailer is
-// NOT human/-prefixed, whose commit lacks an aiwf-force trailer, AND
+// absent or NOT human/-prefixed, whose commit lacks an aiwf-force trailer, AND
 // whose commit is not a merge.
 //
 // M-0130/AC-3 predicate per the spec body §3:
@@ -735,7 +735,7 @@ func forcedUntraileredFindings(observations []statusChange, ackedSHAs map[string
 			Message: "entity " + o.EntityID + " status changed " + string(o.Prior) + " → " + string(o.Next) +
 				" in commit " + shortHash(o.Commit) +
 				" — sovereign-act-shape " + string(o.EntityKind) +
-				" transition by non-human actor without aiwf-force trailer",
+				" transition with neither a human actor nor an aiwf-force trailer",
 			Path:     o.Path,
 			EntityID: o.EntityID,
 			Field:    "status",

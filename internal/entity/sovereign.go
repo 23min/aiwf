@@ -23,8 +23,8 @@ type SovereignActShape struct {
 //   - `forcedUntraileredFindings` (internal/check/
 //     fsm_history_consistent.go, M-0130/AC-3) — historical audit,
 //     emits the `fsm-history-consistent/forced-untrailered` subcode
-//     when a sovereign-act-shape commit lacks the `aiwf-force`
-//     trailer.
+//     when a sovereign-act-shape commit has neither a human actor
+//     nor the `aiwf-force` trailer.
 //   - `auditUnforcedSovereignActPromote` (internal/policies/
 //     aiwf_promote_epic_active_audit.go) — static CI/script audit,
 //     derives its patterns from `entity.SovereignActShapes()` so

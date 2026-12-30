@@ -273,13 +273,13 @@ var hintTable = map[string]string{
 	// commit bypasses the kernel's FSM in a way the per-subcode predicate
 	// catches. Three subcodes cover the territory: illegal-transition
 	// (change outside the FSM), forced-untrailered (sovereign-act-shape
-	// change without aiwf-force), manual-edit (legal FSM step but no
+	// change with neither a human actor nor aiwf-force), manual-edit (legal FSM step but no
 	// aiwf-verb trailer at all). Hints land here ahead of M-0130/AC-2/3/4
 	// per the A2 sequencing decision: PolicyFindingCodesHaveHints is
 	// one-directional (fires on emitted codes lacking hints, not on hints
 	// lacking codes), so landing the hints first is safe.
 	"fsm-history-consistent/illegal-transition": "the status change is not a legal step in the kind's FSM and the commit has no `aiwf-force:` trailer; re-route through `aiwf promote <id> <to>` (which only accepts legal moves), or wield sovereign override via `aiwf <verb> --force --reason \"...\"` when the exceptional flip is genuinely warranted",
-	"fsm-history-consistent/forced-untrailered": "the status change matches a sovereign-act shape (e.g., epic `proposed → active`) that requires explicit override but the commit has no `aiwf-force:` trailer; re-run the mutation as `aiwf <verb> <id> --force --reason \"...\"` so the override lands in the trailers, or undo the change via the corresponding inverse verb",
+	"fsm-history-consistent/forced-untrailered": "a person must answer for this status change (e.g., epic `proposed → active`), and the commit names none in `aiwf-actor:`; if the commit is not pushed yet, drop it and run `aiwf promote <id> <status>` or `aiwf cancel <id>`, which records you as the actor. Ratify a commit already in history with `aiwf acknowledge illegal <sha> --reason \"...\"`",
 	"fsm-history-consistent/manual-edit":        "the status change has no `aiwf-verb:` trailer (manual `git commit` bypassed the kernel); re-route through the appropriate verb (`aiwf promote`, `aiwf cancel`), or record the exceptional flip via `aiwf <verb> --audit-only --reason \"...\"` after correcting the file by hand — the audit-only commit clears the finding",
 	// M-0137/AC-4: history-walk-error subcode. The M-0130 walker
 	// silently swallowed walker failures; M-0137 surfaces them as

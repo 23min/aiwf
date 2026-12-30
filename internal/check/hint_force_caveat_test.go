@@ -26,7 +26,6 @@ import (
 // expectation offersForceAsRemedy is measured against, so deriving it
 // from that predicate would leave nothing to compare.
 var forceOfferingHintKeys = []string{
-	"fsm-history-consistent/forced-untrailered",
 	"fsm-history-consistent/illegal-transition",
 	"milestone-done-incomplete-acs",
 }

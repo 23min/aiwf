@@ -503,14 +503,16 @@ matched every updated record. The inventories were sorted again.
 ## One rule for a commit's actor
 
 M-0370 replaces the check rules on scopes, principals and agents with one rule on a
-commit's actor, and the skill listed below names its code in their place. The six
-inventories change only that record; all other records stay frozen.
+commit's actor, and `aiwf-check` names its code in their place. Both skills listed below
+also correct what they say about `forced-untrailered`. The six inventories change only
+those records; all other records stay frozen.
 
 Provenance: derived in the Linux development container on 2026-12-30 without the renderer.
-The artifact's embedded source at `4604e441f`, which carries no `{{aiwf:…}}` token,
+Each artifact's embedded source at `4604e441f`, which carries no `{{aiwf:…}}` token,
 reproduces its frozen record, and the changed source gives the updated one. The candidate
-binary's materialized file matched it. The inventories were sorted again.
+binary's materialized files matched them. The inventories were sorted again.
 
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
-| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `ebc39b430eac27e2faad14737cee48b94277cf72c9c175dbe6fcba3a5d245c55` |
+| `aiwf-acknowledge/SKILL.md` | `796c1400e2cdc5399ea24d61032f976121a6dcc9784662eccabd5f60f5330672` | `048d1fd27665e37bf8c05060caf592b92197ca92a2e347f520da2fc403b7f6af` |
+| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `2e0eccbfb9ac4b824885bcc0d90df7df2baba1e71f57228cfc41c5048630b462` |
