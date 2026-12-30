@@ -10,7 +10,7 @@ acs:
     - id: AC-1
       title: aiwf check reports a non-human actor without a human principal
       status: open
-      tdd_phase: green
+      tdd_phase: done
     - id: AC-2
       title: aiwf check reports an aiwf commit with no aiwf-actor
       status: open
