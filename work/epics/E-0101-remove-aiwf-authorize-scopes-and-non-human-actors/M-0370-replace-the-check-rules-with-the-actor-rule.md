@@ -41,7 +41,14 @@ principal or an agent's branch.
 
 ## Closes
 
-- (none)
+- G-0550: `aiwf check` reports a commit that carries `aiwf-force` and no `aiwf-actor`
+  (M-0370/AC-2).
+- G-0751: `aiwf check` no longer looks up the commit `aiwf-authorized-by` names, so a
+  rebase cannot make that lookup fail (M-0370/AC-4).
+- G-0779: the `isolation-escape` rule goes, and with it the agent commits it skipped
+  (M-0370/AC-4).
+- G-0791: `aiwf check` no longer judges whether a scope was paused or ended when a commit
+  landed, so a merge cannot turn an accepted agent commit into an error (M-0370/AC-4).
 
 ## Context
 
