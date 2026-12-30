@@ -239,7 +239,7 @@ A scope is addressed by the SHA of its `authorize` commit. There is no separate 
 
 ## `aiwf check` rules
 
-Both are errors, and judge every commit reachable from HEAD on every push.
+Both are errors, and judge every commit reachable from HEAD on every push. A shallow clone holds only part of that history, and `aiwf check` then says so with a `shallow-history` warning.
 
 | Code | Trigger |
 |---|---|

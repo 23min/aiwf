@@ -52,8 +52,12 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	if !cliutil.HasCommits(ctx, root) {
 		return nil, nil
 	}
+	findings, sErr := shallowHistoryFindings(ctx, root)
+	if sErr != nil { //coverage:ignore HasCommits has already run git in this repository, and `git rev-parse --is-shallow-repository` fails only outside one
+		return nil, sErr
+	}
 	commits := provenanceCommitsFromHead(head)
-	findings := check.RunProvenance(commits, ackedSHAs)
+	findings = append(findings, check.RunProvenance(commits, ackedSHAs)...)
 	// M-0106: isolation-escape rule. Wire the git-backed BranchOracle
 	// (built once per check invocation across the ritual-branch set)
 	// to the kernel rule. An oracle-construction error is non-fatal —
@@ -96,9 +100,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 		findings = append(findings, check.RunOrphanedAICommits(orphans, ackedSHAs)...)
 		// M-0161/AC-3 + AC-4 + AC-5 / D-0019: surface oracle
 		// coverage gaps. Per-ref failures emit isolation-escape
-		// -oracle-failure (advisory; AC-3); the shallow-clone
-		// capability emits the separate isolation-escape-
-		// shallow-clone warning (AC-4); the reflog-disabled
+		// -oracle-failure (advisory; AC-3); the reflog-disabled
 		// capability rides AC-3's advisory per AC-5 body
 		// line 350. All ride fail-shut on correctness — the
 		// isolation-escape rule does not fire on commits whose
@@ -106,12 +108,7 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 		for _, oe := range oracle.OracleErrors() {
 			switch oe.Capability {
 			case "shallow-clone":
-				findings = append(findings, check.Finding{
-					Code:     check.CodeIsolationEscapeShallowClone.ID,
-					Severity: check.SeverityWarning,
-					Message:  "isolation-escape coverage is incomplete: this repository is a shallow clone (rev-list returns commits only within the shallow boundary).",
-					Hint:     "unshallow with `git fetch --unshallow`, or in CI use `actions/checkout@vN` with `fetch-depth: 0`; after unshallowing, re-run `aiwf check`.",
-				})
+				// shallowHistoryFindings reports this for every rule.
 			case "reflog-disabled":
 				findings = append(findings, check.Finding{
 					Code:     check.CodeIsolationEscapeOracleFailure.ID,

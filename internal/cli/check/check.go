@@ -152,7 +152,7 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	ackedSHAEntities := check.WalkAcknowledgedSHAEntities(ctx, resolved, head)
 
 	provenanceFindings, pErr := RunProvenanceCheck(ctx, resolved, tr, since, registeredVerbs, ackedSHAs, ackedSHAEntities, head)
-	if pErr != nil { //coverage:ignore passes on RunProvenanceCheck's error, which only a failing `git log` in ReadUntrailedCommits raises: ResolveUntrailedRange degrades to an advisory instead of returning one. git has resolved the range and the trunk ref by then, so that takes a broken repository or a worktree file at the trunk ref's own path; TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that the error is returned
+	if pErr != nil { //coverage:ignore passes on RunProvenanceCheck's error, which only `git rev-parse --is-shallow-repository`, or a failing `git log` in ReadUntrailedCommits, raises: ResolveUntrailedRange degrades to an advisory instead of returning one. git has resolved the range and the trunk ref by then, so that takes a broken repository or a worktree file at the trunk ref's own path; TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that the error is returned
 		cliutil.Errorf("aiwf check: %v\n", pErr)
 		return cliutil.ExitInternal
 	}

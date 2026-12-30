@@ -305,7 +305,7 @@ func writeFile(t *testing.T, root, rel, content string) {
 // the per-SHA map is left empty (no false positives from
 // half-walked first-parent indexes) and a typed OracleErr with
 // Capability="shallow-clone" surfaces so the consumer
-// (RunProvenanceCheck) emits isolation-escape-shallow-clone at
+// (RunProvenanceCheck) emits shallow-history at
 // warning severity. Composes with AC-3's typed-error contract.
 //
 // Fixture mechanic: write any valid SHA into .git/shallow; git

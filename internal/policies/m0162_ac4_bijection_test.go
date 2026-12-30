@@ -171,7 +171,6 @@ func bijectionAllowlist() map[string]string {
 		// claim names the unit-level chokepoint for the rule code;
 		// the integration ordinals carry the matrix coverage.
 		"branch-cell-isolation-escape-oracle-failure":     "primary test TestNewGitBranchOracle_AC3_PerRefTolerance_OneCorruptedRef in internal/cli/check/",
-		"branch-cell-isolation-escape-shallow-clone":      "primary test TestNewGitBranchOracle_AC4_ShallowDetection_EmptyMapPlusTypedError in internal/cli/check/",
 		"branch-cell-isolation-escape-orphaned-ai-commit": "primary test TestForcePushOrphan_AC5_Matrix in internal/cli/integration/",
 		"branch-cell-isolation-escape-rename-survival":    "primary test TestBranchOracle_AC6_RenameResolution_Matrix in internal/cli/integration/",
 		"branch-cell-detached-head-preflight":             "primary test TestDetachedHEAD_AC7_PreflightRefusesWithRefinedMessage in internal/cli/integration/",

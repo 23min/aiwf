@@ -31,6 +31,10 @@ import (
 // takes with its own markers (an aiwf body never contains this line).
 const headRecMarker = "===AIWF-HEADREC==="
 
+// CodeShallowHistory warns that the clone is shallow: git keeps no commit beyond
+// the shallow boundary, so no rule that reads history judged one.
+const CodeShallowHistory = "shallow-history"
+
 // HeadCommit is one HEAD-reachable commit captured by WalkHeadCommits:
 // the union of fields the five trailer-reading gather rules need, plus
 // the author date and subject the render single pass (M-0221) reads.

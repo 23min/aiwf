@@ -90,7 +90,7 @@ type gitBranchOracle struct {
 //     "shallow-clone". The isolation-escape rule sees no branch
 //     data and stays silent for every commit (fail-shut on
 //     correctness); RunProvenanceCheck emits the new
-//     isolation-escape-shallow-clone warning so the coverage gap
+//     shallow-history warning so the coverage gap
 //     is mechanically visible to the operator.
 //
 // Empty-repo guard: a repo with zero local branches (e.g. a fresh
@@ -207,28 +207,6 @@ func isReflogDisabled(ctx context.Context, root string) (bool, error) {
 	}
 	val := strings.TrimSpace(strings.ToLower(string(out)))
 	return val == "false", nil
-}
-
-// isShallowRepository runs `git rev-parse --is-shallow-repository`
-// in root and reports whether the repository is shallow. Git
-// emits "true"/"false" on stdout for this plumbing query.
-//
-// AC-4 fixture-aware: any depth-N clone (or a manually-written
-// .git/shallow file) flips this to true. The detection is
-// repo-level, not per-ref, so a single shallow boundary disables
-// the whole rule per the fail-shut contract.
-func isShallowRepository(ctx context.Context, root string) (bool, error) {
-	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--is-shallow-repository")
-	cmd.Dir = root
-	out, err := cmd.Output()
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			return false, fmt.Errorf("git rev-parse --is-shallow-repository: %w\n%s", err, strings.TrimSpace(string(exitErr.Stderr)))
-		}
-		return false, fmt.Errorf("git rev-parse --is-shallow-repository: %w", err)
-	}
-	return strings.TrimSpace(string(out)) == "true", nil
 }
 
 // FirstParentBranches implements [check.BranchOracle].
