@@ -117,14 +117,17 @@ func TestGatherActivationCommitsLocalBranches_IncludesLocalNonHEADBranch(t *test
 
 // TestRunProvenanceCheck_JudgesActivationsHEADCannotReach pins that an
 // activation is judged against its expected branch wherever HEAD is: the one on
-// trunk is silent from a branch cut before it, and the one on another branch is
-// reported from there.
+// the configured trunk is silent from a branch cut before it, and the one on
+// another branch is reported from there.
 func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	root := t.TempDir()
-	gitRun(t, root, "init", "-q", "--initial-branch=main")
+	gitRun(t, root, "init", "-q", "--initial-branch=develop")
 	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	if err := os.WriteFile(filepath.Join(root, "aiwf.yaml"), []byte("allocate:\n  trunk: refs/heads/develop\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	activate := func(id string) {
 		gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "aiwf promote "+id+" proposed -> active",
 			"--trailer", "aiwf-verb: promote", "--trailer", "aiwf-entity: "+id, "--trailer", "aiwf-actor: human/test", "--trailer", "aiwf-to: active")
@@ -132,7 +135,7 @@ func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
 	gitRun(t, root, "branch", "old")
 	gitRun(t, root, "checkout", "-q", "-b", "stray")
 	activate("E-0002")
-	gitRun(t, root, "checkout", "-q", "main")
+	gitRun(t, root, "checkout", "-q", "develop")
 	activate("E-0001")
 	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "later work on trunk")
 	gitRun(t, root, "checkout", "-q", "old")
@@ -150,8 +153,8 @@ func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
 	}
 }
 
-// TestRunProvenanceCheck_JudgesPastAnUnreadableBranch pins what a branch whose
-// commits git no longer has does to the rule: an activation expected on that
+// TestRunProvenanceCheck_JudgesPastAnUnreadableBranch pins what a branch and a tag
+// whose commits git no longer has do to the rule: an activation expected on that
 // branch is not judged, though another branch still holds it, and one expected on
 // any other branch is.
 func TestRunProvenanceCheck_JudgesPastAnUnreadableBranch(t *testing.T) {
@@ -169,8 +172,18 @@ func TestRunProvenanceCheck_JudgesPastAnUnreadableBranch(t *testing.T) {
 	gitRun(t, root, "checkout", "-q", "-b", "epic/E-0001-broken", "main")
 	activate("M-0001", "in_progress")
 	gitRun(t, root, "checkout", "-q", "-b", "milestone/M-0001-readable")
-	if err := os.WriteFile(filepath.Join(root, ".git", "refs", "heads", "epic", "E-0001-broken"), []byte(strings.Repeat("12", 20)+"\n"), 0o600); err != nil {
+	missing := strings.Repeat("12", 20)
+	tagFile := filepath.Join(t.TempDir(), "tag")
+	if err := os.WriteFile(tagFile, []byte("object "+missing+"\ntype commit\ntag broken\ntagger t <t@example.com> 0 +0000\n\nbroken\n"), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	for ref, sha := range map[string]string{
+		"heads/epic/E-0001-broken": missing,
+		"tags/broken":              gitOutput(t, root, "hash-object", "-t", "tag", "-w", "--literally", tagFile),
+	} {
+		if err := os.WriteFile(filepath.Join(root, ".git", "refs", filepath.FromSlash(ref)), []byte(sha+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	tr := &tree.Tree{Entities: []*entity.Entity{

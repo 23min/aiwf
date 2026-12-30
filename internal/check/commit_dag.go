@@ -7,25 +7,26 @@ import (
 	"strings"
 )
 
-// CommitDAG is an in-memory parent map of the commits reachable from any ref,
-// built from a single `git rev-list --all --parents` subprocess. A ref that
-// points at a commit git does not have contributes nothing. It answers
-// ancestry queries in memory, so a rule that asks about many commits spawns no
-// `git merge-base --is-ancestor` for each.
+// CommitDAG is an in-memory parent map of the commits reachable from any local
+// branch, built from a single `git rev-list --branches --parents` subprocess. A
+// branch that points at a commit git does not have contributes nothing. It
+// answers ancestry queries in memory, so a rule that asks about many commits
+// spawns no `git merge-base --is-ancestor` for each.
 type CommitDAG struct {
 	parents map[string][]string
 }
 
-// BuildCommitDAG runs one `git rev-list --all --parents` and parses it into a
-// SHA→parents map. --ignore-missing keeps one broken ref from failing the walk of
-// every other. It returns an error only on a git failure, which callers
-// treat as "cannot determine ancestry".
+// BuildCommitDAG runs one `git rev-list --branches --parents` and parses it into a
+// SHA→parents map. --ignore-missing keeps one broken branch from failing the walk
+// of every other. It has no such effect on an annotated tag whose commit is
+// missing, so the walk reads branches only. It returns an error only on a git
+// failure, which callers treat as "cannot determine ancestry".
 func BuildCommitDAG(ctx context.Context, root string) (*CommitDAG, error) {
-	cmd := exec.CommandContext(ctx, "git", "rev-list", "--ignore-missing", "--all", "--parents")
+	cmd := exec.CommandContext(ctx, "git", "rev-list", "--ignore-missing", "--branches", "--parents")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git rev-list --all --parents: %w", err) //coverage:ignore git rev-list fails only on a corrupt repo
+		return nil, fmt.Errorf("git rev-list --branches --parents: %w", err) //coverage:ignore git rev-list fails only on a corrupt repo
 	}
 	return parseCommitDAG(string(out)), nil
 }

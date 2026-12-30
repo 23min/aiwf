@@ -15,6 +15,7 @@ func TestLocalBranchTips(t *testing.T) {
 	gitRun(t, root, "init", "-q", "-b", "main")
 	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
 	gitRun(t, root, "tag", "main")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "trunk work")
 	gitRun(t, root, "checkout", "-q", "-b", "epic/E-0001-engine")
 	mainTip := gitOutput(t, root, "rev-parse", "refs/heads/main")
 	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "epic work")
