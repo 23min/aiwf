@@ -34,7 +34,7 @@ acs:
       status: open
     - id: AC-8
       title: aiwf check warns when a shallow clone hides history
-      status: open
+      status: met
       tdd_phase: done
 ---
 
