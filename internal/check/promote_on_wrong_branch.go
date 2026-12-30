@@ -63,8 +63,7 @@ var CodePromoteOnWrongBranch = codespkg.Code{ID: "promote-on-wrong-branch", Clas
 // parent-branch short name; empty/missing values silence the
 // rule for that entity (fail-shut on correctness).
 //
-// commits must be ordered oldest-first (matches the
-// RunProvenance convention). The rule asks "is this commit
+// The rule asks "is this commit
 // correctly reachable from the expected branch," via dag,
 // branchTips, and trunkShort. It does not ask which branches hold
 // the commit: that needs a list of branches filtered by name, and
@@ -126,13 +125,9 @@ var CodePromoteOnWrongBranch = codespkg.Code{ID: "promote-on-wrong-branch", Clas
 // by the *current* tree's ids; a commit that predates a
 // reallocate carries the freed id verbatim in its trailer, and
 // that id may since have been reclaimed by an unrelated entity.
-// Resolving the trailer id through the rename chain (in-window
-// aiwf-prior-entity: trailers) and then prior_ids frontmatter
-// (out-of-window reallocations) finds the expectation for the
-// commit's *actual* entity instead of the id's current claimant. A
-// nil t skips only the prior_ids fallback; in-window rename-chain
-// resolution (walkRenameChain) still applies since it reads solely
-// from commits.
+// Resolving the trailer id through prior_ids frontmatter finds the
+// expectation for the commit's *actual* entity instead of the id's
+// current claimant. A nil t skips it.
 func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string]string, dag *CommitDAG, branchTips map[string]string, trunkShort string, ackedSHAs map[string]bool, t *tree.Tree) []Finding {
 	if dag == nil {
 		return nil
@@ -151,7 +146,6 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 		_, known := dag.parents[tip]
 		return tip != "" && !known
 	}
-	renameChain := buildRenameChain(commits)
 	var findings []Finding
 	for i := range commits {
 		c := &commits[i]
@@ -171,7 +165,7 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 		if ackedSHAs[c.SHA] {
 			continue
 		}
-		resolvedID := resolveViaPriorIDs(walkRenameChain(entityID, renameChain), t)
+		resolvedID := resolveViaPriorIDs(entityID, t)
 		expected, hasExpectation := expectedBranches[resolvedID]
 		if !hasExpectation || expected == "" {
 			continue // No expectation — gap entity, non-ritual kind, or parent lookup failed (fail-shut).

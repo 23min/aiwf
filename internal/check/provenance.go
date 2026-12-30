@@ -8,7 +8,6 @@ import (
 
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
-	"github.com/23min/aiwf/internal/scope"
 	"github.com/23min/aiwf/internal/tree"
 )
 
@@ -122,12 +121,7 @@ func actorFinding(c *HeadCommit) *Finding {
 }
 
 // resolveViaPriorIDs maps a possibly-old id to the current id of the
-// entity whose `prior_ids:` frontmatter lists it. This is the
-// tree-side companion to walkRenameChain (which follows
-// aiwf-prior-entity commit trailers): together they cover the case
-// where a reallocate happened before the audit window so the rename
-// trailer isn't in scope but the renumbered entity's frontmatter still
-// witnesses the lineage (G-0118).
+// entity whose `prior_ids:` frontmatter lists it (G-0118).
 //
 // An entity that lists id in prior_ids wins over one that carries id
 // now. When a different entity reclaimed the id after a rename (the
@@ -389,42 +383,6 @@ func isShaEntityAcked(commitSHA, entityID string, acked map[string]map[string]bo
 		return false
 	}
 	return inner[entity.Canonicalize(entity.CompositeRoot(entityID))]
-}
-
-// buildRenameChain maps prior-entity ids to the new id assigned by
-// the most recent reallocate. Cycles (defensive — corrupted history)
-// are broken by visit-once.
-func buildRenameChain(commits []scope.Commit) map[string]string {
-	out := map[string]string{}
-	for i := range commits {
-		c := &commits[i]
-		idx := indexCommitTrailersForProvenance(c.Trailers)
-		prior := idx[gitops.TrailerPriorEntity]
-		now := idx[gitops.TrailerEntity]
-		if prior == "" || now == "" || prior == now {
-			continue
-		}
-		out[prior] = now
-	}
-	return out
-}
-
-// walkRenameChain follows id forward through the rename map until it
-// stops moving, with a visit-once cycle guard.
-func walkRenameChain(id string, chain map[string]string) string {
-	if id == "" {
-		return id
-	}
-	visited := map[string]bool{id: true}
-	current := id
-	for {
-		next, ok := chain[current]
-		if !ok || visited[next] {
-			return current
-		}
-		visited[next] = true
-		current = next
-	}
 }
 
 // indexCommitTrailersForProvenance is a local key→value lookup for a

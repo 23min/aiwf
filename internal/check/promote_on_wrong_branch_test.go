@@ -67,7 +67,6 @@ import (
 //     unenumerable-by-name) → fires (G-0270's core fix)
 //   - pre-reallocation promote resolves via prior_ids → silent (G-0308)
 //   - pre-reallocation promote, genuine wrong branch → still fires (G-0308)
-//   - in-window aiwf-prior-entity trailer resolves forward → silent (G-0308)
 
 func makePromoteCommit(sha, entityID, targetStatus string, force bool) scope.Commit {
 	trailers := []gitops.Trailer{
@@ -461,44 +460,6 @@ func TestPromoteOnWrongBranch_AC8_ReallocatedEntity_GenuineWrongBranch_StillFire
 	}
 	if !strings.Contains(got[0].Message, "epic/E-0001-platform") {
 		t.Errorf("Message %q does not name the resolved entity's expected branch", got[0].Message)
-	}
-}
-
-// TestPromoteOnWrongBranch_AC8_InWindowReallocateTrailer_ResolvesForward_Silent
-// covers the sibling resolution path: when the reallocate commit
-// itself is within the audited commit window, buildRenameChain +
-// walkRenameChain resolve the old id forward from the
-// aiwf-prior-entity: trailer alone — no tree lookup needed (t is
-// nil here to isolate the in-window path from the prior_ids
-// fallback exercised by the tests above). expectedBranches carries
-// a deliberately WRONG entry under the freed id (M-0099) so that a
-// naive unresolved lookup would misfire; only the resolved id
-// (M-0001) reaches the correct (matching) expectation.
-func TestPromoteOnWrongBranch_AC8_InWindowReallocateTrailer_ResolvesForward_Silent(t *testing.T) {
-	t.Parallel()
-	commits := []scope.Commit{
-		{
-			SHA: "realloc1",
-			Trailers: []gitops.Trailer{
-				{Key: gitops.TrailerVerb, Value: "reallocate"},
-				{Key: gitops.TrailerEntity, Value: "M-0001"},
-				{Key: gitops.TrailerPriorEntity, Value: "M-0099"},
-				{Key: gitops.TrailerActor, Value: "human/peter"},
-			},
-		},
-		makePromoteCommit("ccc3", "M-0099", "in_progress", false),
-	}
-	dag := testDAG(map[string][]string{"ccc3": nil})
-	branchTips := map[string]string{
-		"epic/E-0001-platform": "ccc3",
-	}
-	expectedBranches := map[string]string{
-		"M-0001": "epic/E-0001-platform",  // resolved-forward entity — matches the commit's actual branch
-		"M-0099": "epic/E-0009-unrelated", // freed id's naive (wrong) expectation — must NOT be consulted
-	}
-	got := RunPromoteOnWrongBranch(commits, expectedBranches, dag, branchTips, "main", nil, nil)
-	if len(got) != 0 {
-		t.Fatalf("findings = %v; in-window aiwf-prior-entity trailer must resolve the old id forward and stay silent", findingCodes(got))
 	}
 }
 

@@ -455,50 +455,6 @@ func TestRoleIDOK(t *testing.T) {
 	}
 }
 
-// TestWalkRenameChain covers three branches:
-//   - empty input passes through;
-//   - a healthy chain walks forward to the terminal id;
-//   - a cycle (defensive — corrupted history) is broken by the
-//     visit-once guard, returning the current position rather than
-//     looping.
-func TestWalkRenameChain(t *testing.T) {
-	t.Parallel()
-	t.Run("empty id", func(t *testing.T) {
-		if got := walkRenameChain("", map[string]string{"E-0001": "E-0002"}); got != "" {
-			t.Errorf("got %q, want empty", got)
-		}
-	})
-	t.Run("healthy chain", func(t *testing.T) {
-		chain := map[string]string{
-			"E-0001": "E-0002",
-			"E-0002": "E-0003",
-		}
-		if got := walkRenameChain("E-0001", chain); got != "E-0003" {
-			t.Errorf("got %q, want E-03", got)
-		}
-	})
-	t.Run("not in chain", func(t *testing.T) {
-		if got := walkRenameChain("E-0099", map[string]string{"E-0001": "E-0002"}); got != "E-0099" {
-			t.Errorf("got %q, want E-99 (unchanged)", got)
-		}
-	})
-	t.Run("cycle broken", func(t *testing.T) {
-		// E-01 → E-02 → E-01 (corrupted; should not loop forever).
-		chain := map[string]string{
-			"E-0001": "E-0002",
-			"E-0002": "E-0001",
-		}
-		got := walkRenameChain("E-0001", chain)
-		// The cycle guard returns the latest unvisited position
-		// before the cycle closes. Either E-01 or E-02 is acceptable
-		// (the implementation visits E-01 first, walks to E-02, then
-		// E-02→E-01 hits the visited set and returns E-02).
-		if got != "E-0002" && got != "E-0001" {
-			t.Errorf("got %q, want E-01 or E-02 (cycle broken without looping)", got)
-		}
-	})
-}
-
 // TestResolveViaPriorIDs covers every branch of the helper introduced
 // for G-0118: empty id, nil tree, no prior_ids match, and a found
 // prior_ids match (returning the current id of the renamed entity).
