@@ -154,7 +154,7 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 
 ## Constraints
 
-- No commit that passes `aiwf check` before this milestone is newly reported, except one whose `aiwf-actor` is missing or malformed, or is not human while no `aiwf-principal` names a human. In a repository where a local branch cannot be read, `promote-on-wrong-branch` also reports what it was silent about there.
+- No commit that passes `aiwf check` before this milestone is newly reported, except one whose `aiwf-actor` is missing or malformed, or is not human while no `aiwf-principal` names a human. In a repository where a local branch points at a commit git no longer has, or a tag does, `promote-on-wrong-branch` also reports what it was silent about there.
 - The actor rule reads every commit reachable from HEAD, not a recent range (ADR-0059). Where a shallow clone keeps it from doing so, `aiwf check` says so.
 
 ## Design notes
@@ -162,7 +162,7 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 - ADR-0059 decides the actor rule and its exemption for old agent commits.
 - The rule takes a finding code of its own (D-0113), with a hint and a row in the `aiwf-check` skill.
 - D-0062 gets a note: its refusal of a cell registry stands, and what it says of the nine rules and their derived lists now covers one.
-- What only the isolation rules use goes with them: the branch oracle, the reflog walk and the cherry-pick gathering. The shallow-clone warning stays under a new code, since it says when history was not judged. `promote-on-wrong-branch` reads the commit graph and the tips of the local branches, which stay; the second moves out of `isolation_escape_oracle.go`.
+- What only the isolation rules use goes with them: the branch oracle, the reflog walk and the cherry-pick gathering. The shallow-clone warning stays under a new code, since it says when history was not judged. `promote-on-wrong-branch` reads the commit graph and the tips of the local branches, which stay; the second moves out of `isolation_escape_oracle.go`. It resolves a renumbered entity through `prior_ids` alone, because the commits it is given carry no `aiwf-prior-entity`.
 - `TestPolicy_AcksHelperLift` lists the isolation rules among the readers of acknowledgments and changes with them.
 - The release note says to ratify a newly reported commit with `aiwf acknowledge illegal`, as the epic's risk table promises.
 - `roleIDOK` in `internal/check/provenance.go` is a second copy of the identity shape in `internal/gitops/trailers.go`, and accepts Unicode spaces and control characters that one refuses. The actor rule settles which of the two judges history.
@@ -226,13 +226,15 @@ with the aiwf command. Otherwise ratify it with
 and says that commits beyond a shallow clone's boundary were not judged. In CI, set
 `fetch-depth: 0` on `actions/checkout`.
 
-**Reworded:** `fsm-history-consistent/forced-untrailered` says that the commit has no human
-actor, and its hint no longer tells a person to use `--force`.
+**Changed:** `fsm-history-consistent/forced-untrailered` says that the commit has no human
+actor, and its hint no longer tells a person to use `--force`. When a commit carries two
+`aiwf-actor` lines it judges the last, so adding a human's line with `git commit --amend`
+clears it.
 
-**Fixed:** two cases of `promote-on-wrong-branch`. One local branch pointing at a commit git
-no longer has made it report nothing in the whole repository; it now judges nothing against
-that branch and still reports an activation misplaced elsewhere. A tag with the trunk
-branch's name made it report a correctly activated epic.
+**Fixed:** two cases of `promote-on-wrong-branch`. One local branch or tag pointing at a
+commit git no longer has made it report nothing in the whole repository; it now judges
+nothing against such a branch and still reports an activation misplaced elsewhere. A tag
+with the name of the trunk or of an epic's branch made it report a correct activation there.
 
 ## Decisions made during implementation
 
@@ -246,13 +248,13 @@ one; the comment on `roleIDOK` in `internal/check/provenance.go` says why.
 
 Measured 2026-12-30 on Linux 7.0.14, git 2.51.1, go1.25.12.
 
-- `make ci` at `fc1c9aaab`: expected exit 0; observed exit 0. It runs vet, the linters, every
+- `make ci` at `be94dda16`: expected exit 0; observed exit 0. It runs vet, the linters, every
   test with the race detector, the coverage gate and the self-check. On a loaded machine it
   can fail on `TestFSMHistoryConsistent_PerfBudget` alone (G-0730).
 
 ### M-0370/AC-3
 
-Measured in this repository's full clone at `fc1c9aaab`, with a binary built from that
+Measured in this repository's full clone at `be94dda16`, with a binary built from that
 commit. The warnings depend on which branches the clone holds; the exit code does not.
 
 - `aiwf check`: expected exit 0 and no error; observed exit 0, 0 errors, 21 warnings.
