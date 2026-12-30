@@ -35,6 +35,7 @@ acs:
     - id: AC-8
       title: aiwf check warns when a shallow clone hides history
       status: open
+      tdd_phase: red
 ---
 
 ## Goal
