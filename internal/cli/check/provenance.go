@@ -320,9 +320,10 @@ func ParseUntrailedCommits(s string) []check.UntrailedCommit {
 	return out
 }
 
-// localBranchTips maps the short name of each local branch to its tip SHA.
+// localBranchTips maps the name of each local branch, without refs/heads/, to its
+// tip SHA.
 func localBranchTips(ctx context.Context, root string) (map[string]string, error) {
-	cmd := exec.CommandContext(ctx, "git", "for-each-ref", "refs/heads/", "--format=%(refname:short)%00%(objectname)")
+	cmd := exec.CommandContext(ctx, "git", "for-each-ref", "refs/heads/", "--format=%(refname:lstrip=2)%00%(objectname)")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
