@@ -368,9 +368,6 @@ func authorizeOpen(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resu
 	// implicit binding explicit in the commit record (per AC-3).
 	//
 	// Force + Reason path bypasses the preflight as a sovereign act.
-	// The trailer-coherence rules already forbid Force for non-human
-	// actors (see internal/verb/coherence.go), so the override is
-	// structurally human-sovereign — no new gate needed here.
 	if strings.HasPrefix(agent, "ai/") && !opts.Force {
 		branchExplicit := strings.TrimSpace(opts.Branch)
 		if branchExplicit != "" {
@@ -442,9 +439,6 @@ func authorizeOpen(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resu
 	if err := validateAuthorizeTrailers(trailers); err != nil {
 		return nil, err
 	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
-		return nil, err
-	}
 
 	subject := fmt.Sprintf("aiwf authorize %s --to %s", entity.Canonicalize(e.ID), agent)
 	result := plan(&Plan{
@@ -486,9 +480,6 @@ func authorizeTransition(
 		{Key: gitops.TrailerReason, Value: r},
 	}
 	if err := validateAuthorizeTrailers(trailers); err != nil {
-		return nil, err
-	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
 		return nil, err
 	}
 
@@ -560,10 +551,6 @@ func authorizeEnd(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resul
 	// termination has always been recorded by aiwf-scope-ends alone, and
 	// adding a fourth event value would fork one fact across two keys.
 	if err := validateAuthorizeTrailers(trailers); err != nil {
-		return nil, err
-	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
-		//coverage:ignore no coherence rule can fire on this trailer set: every rule keys on a trailer this mode never emits (principal, on-behalf-of, authorized-by, audit-only, force), and Authorize has already required a human/ actor. The call stays so the set is still checked if it ever grows one of those.
 		return nil, err
 	}
 

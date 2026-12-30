@@ -160,7 +160,7 @@ func scanFuncBody(body *ast.BlockStmt, gitopsLocal string) (commits, guarded boo
 	return commits, guarded
 }
 
-// PolicyCoherenceGuardChokepoint holds the sovereign-force guard at the
+// PolicyCoherenceGuardChokepoint holds the trailer-coherence guard at the
 // verb-commit seam (M-0291/AC-3).
 //
 // The no-bypass property is structural rather than policed once the

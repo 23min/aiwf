@@ -6,30 +6,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/23min/aiwf/internal/check"
+	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/verb"
 )
 
-// TestApply_RefusesAnIncoherentTrailerSet covers M-0291/AC-1 at the seam
-// itself.
-//
-// The integration table in internal/cli/integration drives the real
-// binary, which is what proves the refusal reaches an operator — but a
-// subprocess contributes nothing to the coverage profile, so the guard's
-// own lines read as untested. This is the direct call: same property,
-// one layer down, and the arm that returns is exercised in-process.
+// TestApply_RefusesAnIncoherentTrailerSet covers the seam every verb commits
+// through. promote and cancel refuse --force with --audit-only from their
+// flags, so only a direct call reaches the seam with both trailers.
 func TestApply_RefusesAnIncoherentTrailerSet(t *testing.T) {
 	t.Parallel()
 	r := newApplyTestRepo(t)
 
-	// force + a non-human actor: sovereign, and the actor is not human.
 	p := unrelatedPlan()
 	p.Trailers = []gitops.Trailer{
 		{Key: gitops.TrailerVerb, Value: "promote"},
 		{Key: gitops.TrailerEntity, Value: "E-0099"},
-		{Key: gitops.TrailerActor, Value: "ai/claude"},
-		{Key: gitops.TrailerPrincipal, Value: "human/peter"},
-		{Key: gitops.TrailerForce, Value: "escalation"},
+		{Key: gitops.TrailerActor, Value: "human/peter"},
+		{Key: gitops.TrailerForce, Value: "override"},
+		{Key: gitops.TrailerAuditOnly, Value: "recovery"},
 	}
 
 	before := headSHA(t, r.root)
@@ -41,8 +37,8 @@ func TestApply_RefusesAnIncoherentTrailerSet(t *testing.T) {
 	if sha != "" {
 		t.Errorf("Apply returned sha %q alongside an error; the contract is sha-empty-on-error", sha)
 	}
-	if _, rule := verb.AsCoherenceError(err); rule == "" {
-		t.Errorf("Apply refused with %v, which is not a coherence error; the refusal came from some other guard", err)
+	if code, _ := entity.Code(err); code != check.CodeProvenanceTrailerIncoherent {
+		t.Errorf("Apply refused with %v (code %q); the refusal came from some other guard", err, code)
 	}
 	if after := headSHA(t, r.root); after != before {
 		t.Errorf("HEAD moved %s -> %s; the guard must refuse before committing", before[:8], after[:8])

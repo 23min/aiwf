@@ -82,34 +82,6 @@ func TestPromoteAuditOnly_RequiresReason(t *testing.T) {
 	}
 }
 
-// TestPromoteAuditOnly_RefusesNonHumanActor: the audit-only commit
-// goes through CheckTrailerCoherence and is refused. With the cmd-
-// supplied trailer set (no aiwf-principal), the principal-missing-
-// for-non-human-actor rule fires first; with a principal supplied,
-// audit-only-non-human fires. Both are correct refusals for "non-
-// human actor cannot wield audit-only" — the specific rule depends
-// on what other trailers came along.
-func TestPromoteAuditOnly_RefusesNonHumanActor(t *testing.T) {
-	t.Parallel()
-	r := newRunner(t)
-	r.must(verb.Add(r.ctx, r.tree(), entity.KindEpic, "Engine", testActor, verb.AddOptions{}))
-	_, err := verb.PromoteAuditOnly(r.ctx, r.tree(), "E-0001", "proposed", "ai/claude", "trying to backfill from a bot")
-	if err == nil {
-		t.Fatal("expected refusal for non-human actor")
-	}
-	ce, _ := verb.AsCoherenceError(err)
-	if ce == nil {
-		t.Fatalf("expected coherence error; got %v", err)
-	}
-	switch ce.Rule {
-	case verb.CoherenceRulePrincipalMissingForNonHumanActor,
-		verb.CoherenceRuleAuditOnlyNonHuman:
-		// Both are valid refusals — see comment above.
-	default:
-		t.Errorf("expected non-human refusal rule; got %q (msg %q)", ce.Rule, ce.Message)
-	}
-}
-
 // TestPromoteAuditOnly_RejectsUnknownStatus: an unknown status
 // (typo, wrong kind) fails before the state-mismatch check fires.
 func TestPromoteAuditOnly_RejectsUnknownStatus(t *testing.T) {

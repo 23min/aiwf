@@ -14,7 +14,7 @@ import (
 //
 // This widens the naming contract that verbs_validate_then_write.go
 // pins for the verb layer (G-0235). A function named IsValid, HasRef,
-// CheckTrailerCoherence, or ValidateID promises its caller it is a
+// CheckForceTrailerCoherence, or ValidateID promises its caller it is a
 // pure query: it reads state and answers a question. If such a
 // function quietly writes a cache file, stages a path, or removes a
 // directory, the name lies and the lie ships silently — the exact

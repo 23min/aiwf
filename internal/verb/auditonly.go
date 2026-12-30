@@ -229,18 +229,15 @@ func auditOnlyTrailers(verbName, id, actor, reason, to string) []gitops.Trailer 
 	return trailers
 }
 
-// finalizeAuditOnlyPlanCheck runs the I2.5 trailer-coherence rules
-// (mutex with force, audit-only-non-human, etc.) before the verb
-// commits. Audit-only never carries aiwf-force or aiwf-on-behalf-of,
-// but the coherence check is the canonical surface for the human-only
-// rule and we want every audit-only commit to pass it.
+// finalizeAuditOnlyPlanCheck checks the shape of every trailer an audit-only
+// commit will carry, so a malformed value is refused before the commit.
 func finalizeAuditOnlyPlanCheck(trailers []gitops.Trailer) error {
 	for _, tr := range trailers {
 		if err := gitops.ValidateTrailer(tr.Key, tr.Value); err != nil {
 			return fmt.Errorf("aiwf audit-only: %w", err)
 		}
 	}
-	return CheckTrailerCoherence(trailers)
+	return nil
 }
 
 // isKnownStatus reports whether status is a recognized status for

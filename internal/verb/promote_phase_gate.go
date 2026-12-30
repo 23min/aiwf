@@ -29,9 +29,7 @@ import (
 // guarantee on its own.
 //
 // Opt-in: a no-op unless tdd.test_paths is configured, and silent for any phase
-// other than red. The caller has already verified !force; --force is the
-// explicit human-only override (via the existing provenance rule), so this
-// helper does not re-check it.
+// other than red. The caller has already verified !force.
 func requireDiffShapeForPhasePromote(ctx context.Context, t *tree.Tree, newPhase string) error {
 	if newPhase != entity.TDDPhaseRed {
 		return nil
