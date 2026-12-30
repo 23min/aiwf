@@ -154,7 +154,7 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 
 ## Constraints
 
-- No commit that passes `aiwf check` before this milestone is newly reported, except one with no `aiwf-actor`.
+- No commit that passes `aiwf check` before this milestone is newly reported, except one whose `aiwf-actor` is missing or malformed, or is not human while no `aiwf-principal` names a human.
 - The actor rule reads every commit reachable from HEAD, not a recent range (ADR-0059). Where a shallow clone keeps it from doing so, `aiwf check` says so.
 
 ## Design notes
@@ -194,16 +194,64 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 
 ## Release note
 
+**Changed:** `aiwf check` has a new rule for who made a commit. A commit that carries
+`aiwf-verb`, `aiwf-force`, `aiwf-force-for` or `aiwf-audit-only` must name a human in
+`aiwf-actor`; otherwise it is an error, `provenance-no-human-actor`. A commit an older
+release made for an agent passes this rule when its `aiwf-principal` names the human. The
+rule reads every commit reachable from HEAD, as the rules it replaces did, and reads a
+trailer the way git does, so `Aiwf-Verb:` and `aiwf-verb :` count too.
+
+**Still an error in old history:** an agent commit made by an `aiwf contract` command, which
+recorded no principal, and an agent commit that activated, finished or cancelled an epic,
+which `fsm-history-consistent/forced-untrailered` reports.
+
+**Newly reported:** a commit with one of those four trailers and no `aiwf-actor`. No aiwf
+command writes one, so it was made by hand or by another tool; a wrap commit typed without its
+`aiwf-actor` line is one. If it is not pushed yet, add the line with
+`git commit --amend --trailer "aiwf-actor: human/<id>"`, or drop the commit and make the change
+with the aiwf command. Otherwise ratify it with
+`aiwf acknowledge illegal <sha> --reason "..."`.
+
+**Removed:** the findings about scopes, principals and agent commits:
+`provenance-no-active-scope`, `provenance-authorization-missing`,
+`provenance-authorization-out-of-scope`, `provenance-authorization-ended`,
+`provenance-authorization-paused`, `provenance-authorized-by-malformed`,
+`provenance-principal-non-human`, `provenance-on-behalf-of-non-human`,
+`provenance-force-non-human`, `provenance-audit-only-non-human`,
+`provenance-trailer-incoherent`, `isolation-escape`, `isolation-escape-oracle-failure` and
+`isolation-escape-orphaned-ai-commit`. `aiwf check` no longer reads `aiwf-on-behalf-of` or
+`aiwf-authorized-by`, and no longer says that an agent worked on the wrong branch.
+
+**Renamed:** `isolation-escape-shallow-clone` is now `shallow-history`. It is still a warning,
+and says that commits beyond a shallow clone's boundary were not judged. In CI, set
+`fetch-depth: 0` on `actions/checkout`.
+
+**Reworded:** `fsm-history-consistent/forced-untrailered` says that the commit has no human
+actor, and its hint no longer tells a person to use `--force`.
+
 ## Decisions made during implementation
 
-- (none)
+- D-0114: a commit written by hand that clears a finding, with `aiwf-force-for` or
+  `aiwf-audit-only`, is judged by the actor rule too.
+
+Which of the two identity shapes judges history, left open under Design notes, is the looser
+one; the comment on `roleIDOK` in `internal/check/provenance.go` says why.
 
 ## Validation
 
+Measured 2026-12-30 on Linux 7.0.14, git 2.51.1, go1.25.12.
+
+- `make ci` on the content of `e670cc73b`, before it was committed: expected exit 0;
+  observed exit 0. It runs vet, the linters, every test with the race detector, the coverage
+  gate and the self-check. Two earlier runs failed on `TestFSMHistoryConsistent_PerfBudget`
+  alone, which has a 10-second limit, while other work loaded the machine.
+- That test alone, `go test -race -run '^TestFSMHistoryConsistent_PerfBudget$'
+  ./internal/check`: 5.0 s, against 5.0 s and 6.4 s at `c170315b4`, where the branch starts.
+
 ### M-0370/AC-3
 
-Measured 2026-12-30 in this repository's full clone at `7d331cdfc`, with a binary built
-from that commit, on Linux 7.0.14, git 2.51.1, go1.25.12.
+Measured in this repository's full clone at `e670cc73b`, with a binary built from that
+commit. The warnings depend on which branches the clone holds; the exit code does not.
 
 - `aiwf check`: expected exit 0 and no error; observed exit 0, 0 errors, 21 warnings.
   Nineteen are `terminal-entity-not-archived`, one is `archive-sweep-pending`, and one is
@@ -213,8 +261,8 @@ from that commit, on Linux 7.0.14, git 2.51.1, go1.25.12.
   kinds of warning.
 - The agent commits among those reachable from HEAD, counted from the trailers in
   `git log HEAD`: 92 carry `aiwf-verb` and an actor that is not `human/<id>`. Each has a
-  human `aiwf-principal` and an `aiwf-on-behalf-of`. No commit with `aiwf-verb` or
-  `aiwf-force` lacks an actor.
+  human `aiwf-principal` and an `aiwf-on-behalf-of`. No commit the rule judges lacks an
+  actor.
 - `aiwf check` from a build that differs only in `actorFinding` ignoring the principal:
   expected to report agent commits; observed exit 1 with 87 `provenance-no-human-actor`
   errors. The other 5 are commits `aiwf acknowledge illegal` names. The exemption in
