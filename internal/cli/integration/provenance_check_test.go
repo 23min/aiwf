@@ -34,11 +34,12 @@ func TestProvenanceCheck_CleanRepoSilent(t *testing.T) {
 	}
 }
 
-// TestProvenanceCheck_AgentCommits pins which agent commits `aiwf check`
-// reports: one with no human principal, here reachable from HEAD only through a
-// merge. The history an older release wrote for an agent working in a scope
-// passes, whatever its scope's state was.
-func TestProvenanceCheck_AgentCommits(t *testing.T) {
+// TestProvenanceCheck_ActorRule pins which commits `aiwf check` reports for
+// their actor: an agent's with no human principal, and a forced one with no
+// actor, here reachable from HEAD only through a merge. The history an older
+// release wrote for an agent working in a scope passes, whatever its scope's
+// state was.
+func TestProvenanceCheck_ActorRule(t *testing.T) {
 	t.Parallel()
 	binDir := filepath.Dir(testutil.AiwfBinary(t))
 	root := testutil.SetupGitRepoWithUpstream(t, "peter@example.com")
@@ -69,13 +70,18 @@ func TestProvenanceCheck_AgentCommits(t *testing.T) {
 
 	mainline := git("rev-parse", "--abbrev-ref", "HEAD")
 	git("checkout", "-q", "-b", "side")
-	unaccountable := commit("no human", "aiwf-verb: promote", "aiwf-actor: ai/claude")
+	reported := []string{
+		commit("no human", "aiwf-verb: promote", "aiwf-actor: ai/claude"),
+		commit("no actor", "aiwf-force: by hand"),
+	}
 	git("checkout", "-q", mainline)
 	git("merge", "-q", "--no-ff", "-m", "merge side", "side")
 
 	out, _ := testutil.RunBin(t, root, binDir, nil, "check")
-	if want := check.CodeProvenanceNoHumanActor + ": commit " + unaccountable[:7]; strings.Count(out, check.CodeProvenanceNoHumanActor) != 1 || !strings.Contains(out, want) {
-		t.Errorf("want one %q; got:\n%s", want, out)
+	for _, sha := range reported {
+		if want := check.CodeProvenanceNoHumanActor + ": commit " + sha[:7]; strings.Count(out, want) != 1 {
+			t.Errorf("want one %q; got:\n%s", want, out)
+		}
 	}
 	for _, sha := range []string{opened, ended, after} {
 		if strings.Contains(out, sha[:7]) {

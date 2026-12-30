@@ -58,9 +58,9 @@ var CodeProvenanceAuthorizationOutOfScope = codespkg.Code{ID: "provenance-author
 // human accountable for it (ADR-0059).
 //
 // A commit aiwf made carries aiwf-verb, and one that overrode a rule carries
-// aiwf-force; those two mark the commits that must name an actor. An older
-// release let an agent run a verb for a human and recorded both, so an agent
-// beside a human aiwf-principal passes. What else those older trailers say, about
+// aiwf-force; those two mark the commits that must name an actor, and one that
+// names none is reported. An older release let an agent run a verb for a human
+// and recorded both, so an agent beside a human aiwf-principal passes. What else those older trailers say, about
 // scopes and who opened them, is not judged.
 //
 // ackedSHAs holds the commits a human has ratified (M-0292). They report nothing:
@@ -100,13 +100,19 @@ func actorFinding(c *scope.Commit) *Finding {
 	if !hasVerb && !hasForce {
 		return nil
 	}
-	if actor == "" || isHumanRoleID(actor) || isHumanRoleID(idx[gitops.TrailerPrincipal]) {
+	var message string
+	switch {
+	case actor == "":
+		message = fmt.Sprintf("commit %s: no aiwf-actor: names who made it", short(c.SHA))
+	case isHumanRoleID(actor) || isHumanRoleID(idx[gitops.TrailerPrincipal]):
 		return nil
+	default:
+		message = fmt.Sprintf("commit %s: aiwf-actor: %q is not human/<id>, and no aiwf-principal: names a human", short(c.SHA), actor)
 	}
 	return &Finding{
 		Code:     CodeProvenanceNoHumanActor,
 		Severity: SeverityError,
-		Message:  fmt.Sprintf("commit %s: aiwf-actor: %q is not human/<id>, and no aiwf-principal: names a human", short(c.SHA), actor),
+		Message:  message,
 		EntityID: idx[gitops.TrailerEntity],
 	}
 }

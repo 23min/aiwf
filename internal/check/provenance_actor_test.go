@@ -9,10 +9,11 @@ import (
 	"github.com/23min/aiwf/internal/scope"
 )
 
-// TestRunProvenance_ActorRule pins who a commit aiwf made may name as its
+// TestRunProvenance_ActorRule pins who a commit aiwf made must name as its
 // actor: a human, or, in a commit an older release made for an agent, an agent
-// beside its human principal. A commit draws at most one finding, and nothing
-// else the older trailers say is judged.
+// beside its human principal. A principal does not stand in for an actor that is
+// missing. A commit draws at most one finding, and nothing else the older
+// trailers say is judged.
 func TestRunProvenance_ActorRule(t *testing.T) {
 	t.Parallel()
 	verb := gitops.Trailer{Key: gitops.TrailerVerb, Value: "promote"}
@@ -40,6 +41,12 @@ func TestRunProvenance_ActorRule(t *testing.T) {
 		{"agent, human principal, no scope", []gitops.Trailer{verb, actor("ai/claude"), principal("human/peter")}, nil},
 		{"agent, human principal, every older trailer", append([]gitops.Trailer{verb, actor("ai/claude"), principal("human/peter")}, oldScope...), nil},
 		{"agent, neither verb nor force", []gitops.Trailer{actor("ai/claude")}, nil},
+		{"no actor, verb", []gitops.Trailer{verb}, []string{"error " + CodeProvenanceNoHumanActor}},
+		{"no actor, force and no verb", []gitops.Trailer{force}, []string{"error " + CodeProvenanceNoHumanActor}},
+		{"no actor, human principal", []gitops.Trailer{verb, principal("human/peter")}, []string{"error " + CodeProvenanceNoHumanActor}},
+		{"empty actor", []gitops.Trailer{verb, actor("")}, []string{"error " + CodeProvenanceNoHumanActor}},
+		{"no actor, neither verb nor force", []gitops.Trailer{{Key: gitops.TrailerEntity, Value: "E-0001"}}, nil},
+		{"no trailer", nil, nil},
 		{"malformed actor", []gitops.Trailer{verb, actor("claude")}, []string{"error " + CodeProvenanceActorMalformed}},
 	}
 	for _, tt := range tests {

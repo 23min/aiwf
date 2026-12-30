@@ -194,7 +194,7 @@ These fire on commit history, not tree state. Each names the offending commit's 
 | Code | Meaning |
 |---|---|
 | `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>`. |
-| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has an `aiwf-actor:` that is not `human/<id>`, and no `aiwf-principal:` names a human. A commit an older release made for an agent carries both and passes. |
+| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has no `aiwf-actor:`, or has one that is not `human/<id>` while no `aiwf-principal:` names a human. A commit an older release made for an agent carries a human principal and passes. |
 
 ## Don't
 

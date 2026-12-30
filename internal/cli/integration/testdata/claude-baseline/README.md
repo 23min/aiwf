@@ -513,4 +513,4 @@ binary's materialized file matched it. The inventories were sorted again.
 
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
-| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `c00f352d74dc616198cd52d3c84fb205f84bb78ba2c3ad1245f5899473a0f60e` |
+| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `ebc39b430eac27e2faad14737cee48b94277cf72c9c175dbe6fcba3a5d245c55` |

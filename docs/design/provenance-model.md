@@ -244,7 +244,7 @@ Both are errors, and judge every commit reachable from HEAD on every push.
 | Code | Trigger |
 |---|---|
 | `provenance-actor-malformed` | `aiwf-actor:` does not match `<role>/<id>`. |
-| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has an `aiwf-actor:` that is not `human/<id>`, and no `aiwf-principal:` names a human. |
+| `provenance-no-human-actor` | A commit carrying `aiwf-verb:` or `aiwf-force:` has no `aiwf-actor:`, or has one that is not `human/<id>` while no `aiwf-principal:` names a human. |
 
 No verb writes a commit that draws either. They catch one made by hand or by another tool.
 
