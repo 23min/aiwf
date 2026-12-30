@@ -8,7 +8,8 @@ import (
 )
 
 // CommitDAG is an in-memory parent map of the commits reachable from any ref,
-// built from a single `git rev-list --all --parents` subprocess. It answers
+// built from a single `git rev-list --all --parents` subprocess. A ref that
+// points at a commit git does not have contributes nothing. It answers
 // ancestry queries in memory, so a rule that asks about many commits spawns no
 // `git merge-base --is-ancestor` for each.
 type CommitDAG struct {
@@ -16,10 +17,11 @@ type CommitDAG struct {
 }
 
 // BuildCommitDAG runs one `git rev-list --all --parents` and parses it into a
-// SHA→parents map. It returns an error only on a git failure, which callers
+// SHA→parents map. --ignore-missing keeps one broken ref from failing the walk of
+// every other. It returns an error only on a git failure, which callers
 // treat as "cannot determine ancestry".
 func BuildCommitDAG(ctx context.Context, root string) (*CommitDAG, error) {
-	cmd := exec.CommandContext(ctx, "git", "rev-list", "--all", "--parents")
+	cmd := exec.CommandContext(ctx, "git", "rev-list", "--ignore-missing", "--all", "--parents")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
@@ -80,9 +82,8 @@ func (d *CommitDAG) FirstParentChain(tip string) []string {
 // Note: the reflexive short-circuit returns true for old == newer even when
 // that SHA is unknown to the DAG, whereas `git merge-base --is-ancestor`
 // errors (→ false) on an unknown commit. RunPromoteOnWrongBranch cannot reach
-// that divergence: it compares a commit SHA against a branch tip, and every
-// branch tip is a key of a DAG built with `--all`. A caller comparing against
-// a SHA from elsewhere must check that the DAG knows it.
+// that divergence: it judges nothing against a branch tip the DAG does not
+// know. Any other caller must check that too.
 func (d *CommitDAG) isAncestor(old, newer string) bool {
 	if old == newer {
 		return true

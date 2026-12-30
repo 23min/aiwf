@@ -382,12 +382,13 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 // for — reusing it would pay that cost across the whole history just
 // to read two trailers. `--grep` lets git discard non-matching commits
 // during the walk itself, so only activation-shaped commits are ever
-// parsed here.
+// parsed here. --ignore-missing leaves out a branch whose commits git no longer
+// has, which would otherwise fail the walk of every other.
 func gatherActivationCommitsLocalBranches(ctx context.Context, root string) ([]scope.Commit, error) {
 	const fieldSep = "\x1f"
 	const recSep = "\x1e"
 	args := []string{
-		"log", "--branches", "--reverse", "-E", "--grep", activationPromoteGrepPattern,
+		"log", "--ignore-missing", "--branches", "--reverse", "-E", "--grep", activationPromoteGrepPattern,
 		"--pretty=tformat:" + recSep + "%H" + fieldSep + "%(trailers:only=true,unfold=true)",
 	}
 	cmd := exec.CommandContext(ctx, "git", args...)

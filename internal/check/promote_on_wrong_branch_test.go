@@ -61,6 +61,7 @@ import (
 //   - per-SHA ack via ackedSHAs → silent
 //   - trunk itself unresolvable (branchTips has no entry at all) →
 //     fires for an epic activation (not fail-shut)
+//   - trunk's or the expected branch's tip not in the DAG → silent
 //   - nil dag → silent
 //   - commit unreachable from ANY known branch's ancestry (not just
 //     unenumerable-by-name) → fires (G-0270's core fix)
@@ -346,6 +347,18 @@ func TestPromoteOnWrongBranch_AC8_TrunkTipUnresolvable_Fires(t *testing.T) {
 	got := RunPromoteOnWrongBranch(commits, map[string]string{"E-0001": "main"}, promoteOnWrongBranchFixtureDAG(), map[string]string{}, "main", nil, nil)
 	if len(got) != 1 {
 		t.Fatalf("expected 1 finding when trunk's own tip is unresolvable; got %d", len(got))
+	}
+}
+
+// TestPromoteOnWrongBranch_UnreadableTrunk_Silent pins that nothing is judged
+// against a trunk whose tip the DAG lacks. The activation arrived on trunk through
+// an epic branch that is since deleted, which only trunk's history can show.
+func TestPromoteOnWrongBranch_UnreadableTrunk_Silent(t *testing.T) {
+	t.Parallel()
+	commits := []scope.Commit{makePromoteCommit("epic-tip", "M-0010", "in_progress", false)}
+	got := RunPromoteOnWrongBranch(commits, map[string]string{"M-0010": "epic/E-0001-engine"}, promoteOnWrongBranchMergedEpicFixtureDAG(), map[string]string{"main": "lost-tip"}, "main", nil, nil)
+	if len(got) != 0 {
+		t.Errorf("findings = %v, want none", findingCodes(got))
 	}
 }
 

@@ -2,6 +2,10 @@ package check
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/23min/aiwf/internal/check"
@@ -141,15 +145,57 @@ func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []string
-	for i := range findings {
-		if findings[i].Code == check.CodePromoteOnWrongBranch.ID {
-			got = append(got, findings[i].EntityID)
-		}
-	}
-	if len(got) != 1 || got[0] != "E-0002" {
+	if got := misplacedActivations(findings); !slices.Equal(got, []string{"E-0002"}) {
 		t.Errorf("misplaced activations reported for %v, want only E-0002", got)
 	}
+}
+
+// TestRunProvenanceCheck_JudgesPastAnUnreadableBranch pins what a branch whose
+// commits git no longer has does to the rule: an activation expected on that
+// branch is not judged, though another branch still holds it, and one expected on
+// any other branch is.
+func TestRunProvenanceCheck_JudgesPastAnUnreadableBranch(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	root := t.TempDir()
+	gitRun(t, root, "init", "-q", "--initial-branch=main")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	activate := func(id, status string) {
+		gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "aiwf promote "+id+" -> "+status,
+			"--trailer", "aiwf-verb: promote", "--trailer", "aiwf-entity: "+id, "--trailer", "aiwf-actor: human/test", "--trailer", "aiwf-to: "+status)
+	}
+	gitRun(t, root, "checkout", "-q", "-b", "stray")
+	activate("E-0002", "active")
+	gitRun(t, root, "checkout", "-q", "-b", "epic/E-0001-broken", "main")
+	activate("M-0001", "in_progress")
+	gitRun(t, root, "checkout", "-q", "-b", "milestone/M-0001-readable")
+	if err := os.WriteFile(filepath.Join(root, ".git", "refs", "heads", "epic", "E-0001-broken"), []byte(strings.Repeat("12", 20)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	tr := &tree.Tree{Entities: []*entity.Entity{
+		{ID: "E-0001", Kind: entity.KindEpic, Path: "work/epics/E-0001-broken/epic.md"},
+		{ID: "E-0002", Kind: entity.KindEpic, Path: "work/epics/E-0002-wrong/epic.md"},
+		{ID: "M-0001", Kind: entity.KindMilestone, Parent: "E-0001", Path: "work/epics/E-0001-broken/M-0001-readable.md"},
+	}}
+	findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"promote": {}}, nil, nil, mustHead(t, ctx, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := misplacedActivations(findings); !slices.Equal(got, []string{"E-0002"}) {
+		t.Errorf("misplaced activations reported for %v, want only E-0002", got)
+	}
+}
+
+// misplacedActivations returns the entity of each promote-on-wrong-branch finding.
+func misplacedActivations(findings []check.Finding) []string {
+	var ids []string
+	for i := range findings {
+		if findings[i].Code == check.CodePromoteOnWrongBranch.ID {
+			ids = append(ids, findings[i].EntityID)
+		}
+	}
+	return ids
 }
 
 // TestParseActivationCommitsLocalBranches_DropsMalformedRecord pins

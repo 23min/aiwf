@@ -149,6 +149,14 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 			onTrunkFirstParent[sha] = true
 		}
 	}
+	// Git keeps a branch whose commits it can no longer read, and the DAG lacks
+	// its tip. What was on such a branch is unknown, so nothing is judged
+	// against it.
+	unreadable := func(branch string) bool {
+		tip := branchTips[branch]
+		_, known := dag.parents[tip]
+		return tip != "" && !known
+	}
 	renameChain := buildRenameChain(commits)
 	var findings []Finding
 	for i := range commits {
@@ -173,6 +181,9 @@ func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string
 		expected, hasExpectation := expectedBranches[resolvedID]
 		if !hasExpectation || expected == "" {
 			continue // No expectation — gap entity, non-ritual kind, or parent lookup failed (fail-shut).
+		}
+		if unreadable(expected) || unreadable(trunkShort) {
+			continue
 		}
 		// For an epic, expected == trunkShort, so this alone already
 		// covers "made directly on trunk" and "made on a branch
