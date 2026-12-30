@@ -17,7 +17,7 @@ import (
 var removedFindingCode = regexp.MustCompile(`\b(isolation-escape[a-z-]*|provenance-(authorized-by-malformed|no-active-scope|principal-non-human|on-behalf-of-non-human|force-non-human|audit-only-non-human|trailer-incoherent|authorization-[a-z-]+))\b`)
 
 // removedCodeExempt holds the one place that may still name them: the skill of
-// `aiwf authorize`, whose verb still refuses with some.
+// `aiwf authorize`, which M-0369 deletes together with this entry.
 var removedCodeExempt = map[string]string{
 	"internal/skills/embedded/aiwf-authorize/SKILL.md": "provenance-",
 }

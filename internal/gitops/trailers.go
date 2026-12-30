@@ -223,9 +223,7 @@ var scopeEvents = map[string]struct{}{
 // require a non-empty value after trim. Aiwf-audit-only follows the
 // reason shape (non-empty, free text).
 //
-// SHA-points-to-a-real-authorize-commit is verified at READ time, not
-// here — write-time checks against historical SHAs would race with
-// rebases and force-pushes. See provenance-model.md §"Trailer set".
+// Only the shape of a SHA is checked, not whether it names a commit.
 func ValidateTrailer(key, value string) error {
 	switch key {
 	case TrailerActor:

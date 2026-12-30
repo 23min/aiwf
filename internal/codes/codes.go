@@ -22,9 +22,10 @@ const (
 	// illegal spec cells (e.g. an FSM transition the kind forbids).
 	ClassLegality
 	// ClassBranchChoreography marks findings that police ADR-0010's
-	// branch model. The class exists as a distinct kernel-layer carve-out per ADR-0011 (layer-4 branch
-	// choreography) so consumers can enumerate the branch-policing
-	// findings independently of structural integrity or legality.
+	// branch model. The class exists as a distinct kernel-layer
+	// carve-out per ADR-0011 (layer-4 branch choreography) so consumers
+	// can enumerate the branch-policing findings independently of
+	// structural integrity or legality.
 	ClassBranchChoreography
 )
 

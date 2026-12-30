@@ -63,7 +63,7 @@ If the promote needs to land via a sovereign-act override (e.g. a recovery flow 
 aiwf promote M-NNNN in_progress --force --reason "<one-sentence justification>"
 ```
 
-The standard provenance-coherence rule still requires the `--force` invocation itself to come from a `human/` actor, so the override remains human-sovereign by construction. Use sparingly; the default path is the right one.
+Every verb refuses an actor that is not `human/<id>`, so the override remains a person's act. Use sparingly; the default path is the right one.
 
 This is **commit 1** of the start ritual — landed on the parent epic branch.
 

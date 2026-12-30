@@ -516,8 +516,7 @@ func TestResolveViaPriorIDs(t *testing.T) {
 		{name: "absent id with no prior match passes through", id: "M-0500", t: tr, want: "M-0500"},
 		{name: "live id with no prior match passes through", id: "M-0001", t: tr, want: "M-0001"},
 		// The function returns prior.ID as-loaded from frontmatter
-		// (canonical width here). Downstream Reaches() canonicalizes
-		// both sides anyway, so on-disk width passes through unchanged.
+		// (canonical width here); callers canonicalize before comparing.
 		{name: "old id resolves forward via prior_ids", id: "M-0099", t: tr, want: "M-0001"},
 	}
 	for _, tt := range tests {

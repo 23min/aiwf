@@ -129,9 +129,10 @@ var CodePromoteOnWrongBranch = codespkg.Code{ID: "promote-on-wrong-branch", Clas
 // Resolving the trailer id through the rename chain (in-window
 // aiwf-prior-entity: trailers) and then prior_ids frontmatter
 // (out-of-window reallocations) finds the expectation for the
-// commit's *actual* entity instead of the id's current claimant. A nil t skips only the prior_ids fallback; in-window
-// rename-chain resolution (walkRenameChain) still applies since it
-// reads solely from commits.
+// commit's *actual* entity instead of the id's current claimant. A
+// nil t skips only the prior_ids fallback; in-window rename-chain
+// resolution (walkRenameChain) still applies since it reads solely
+// from commits.
 func RunPromoteOnWrongBranch(commits []scope.Commit, expectedBranches map[string]string, dag *CommitDAG, branchTips map[string]string, trunkShort string, ackedSHAs map[string]bool, t *tree.Tree) []Finding {
 	if dag == nil {
 		return nil

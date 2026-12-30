@@ -83,7 +83,7 @@ Oldest first. After two renumberings, the third id carries `[G-035, G-037]`.
 
 The list is the canonical source for tree-readable consumers — `aiwf show`, the HTML render, future projections — which now read lineage straight from the file with no git log involved. A merge that brings a renamed entity into trunk carries the lineage along in the frontmatter, automatically.
 
-The reallocate commit also keeps writing the existing `aiwf-prior-entity: <old-id>` trailer for git-log-readable consumers (`aiwf history`'s chain grep, scope-chain resolution in the I2.5 provenance audit). The two surfaces are not redundant: the trailer makes lineage queryable from `git log` without loading the entity tree, which the framework already relies on for scope and history; the frontmatter makes it readable from a tree value without shelling out to git, which the new tree-only consumers need. Both are written on every reallocate; neither is the "secondary copy."
+The reallocate commit also keeps writing the existing `aiwf-prior-entity: <old-id>` trailer for git-log-readable consumers (`aiwf history`'s chain grep, and the `promote-on-wrong-branch` rule when it looks up a renumbered entity). The two surfaces are not redundant: the trailer makes lineage queryable from `git log` without loading the entity tree, which the framework already relies on for history; the frontmatter makes it readable from a tree value without shelling out to git, which the new tree-only consumers need. Both are written on every reallocate; neither is the "secondary copy."
 
 ---
 

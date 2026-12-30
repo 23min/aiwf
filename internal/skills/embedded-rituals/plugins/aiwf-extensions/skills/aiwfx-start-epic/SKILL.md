@@ -78,7 +78,7 @@ The override path exists for genuine sovereign-act-shaped exceptions (a recovery
 aiwf promote E-NNNN active --force --reason "<one-sentence justification>"
 ```
 
-The standard provenance-coherence rule still requires the `--force` invocation itself to come from a `human/` actor, so the override remains human-sovereign by construction. Use it sparingly; the default gated path above is the right one.
+Every verb refuses an actor that is not `human/<id>`, so the override remains a person's act. Use it sparingly; the default gated path above is the right one.
 
 This is **commit 1** — the verb writes exactly one commit on `main` with the standard `aiwf-verb: promote`, `aiwf-entity: E-NNNN`, `aiwf-actor: human/<id>` trailers.
 

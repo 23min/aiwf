@@ -42,9 +42,9 @@
 0644 940a80a2d380af6c91f0fd728ab7354de404c94a03ebae199f90cf2613b1cf91 .claude/templates/personal.md
 0644 962442f6739d2e3a56cd46572b8da7f5333aba7e33d041884186aa8623d12bf1 .claude/agents/personal.md
 0644 9a8fb3e5684021ef69c044353679f44cd64ffb9bf13633b9f4a8f46e7b4aa2e2 .claude/skills/aiwf-show/SKILL.md
-0644 9b2719daf78939d0e321b9f3f7e516a239c65feec437d2b8e454ed851564331c .claude/skills/aiwfx-start-epic/SKILL.md
 0644 9fcdae72a5de60ee11baf4e68961b5b5c8da9fe2cee5ffdba4759de666081ef2 .claude/skills/aiwf-edit-body/SKILL.md
 0644 a313c51937d01fc4c7aa632f6b367f2381c7edfca4067a3872b4c09fdf850f4a .claude/skills/aiwf-personal/SKILL.md
+0644 a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6 .claude/skills/aiwfx-start-epic/SKILL.md
 0644 a745818d1d35b97c05f30ab8306a44ec5b01dbbf319efc2a6e185eb33e0840b3 .claude/skills/aiwf-add/SKILL.md
 0644 aa8849ac527f6e8de0f477db0ffa5307ec2212edd087e6d6601b4b64ff29faac .claude/skills/aiwf-render/SKILL.md
 0644 abac99f217f926687f0e5d08a210c839fbe0709a6d1ddaabf3e9b73c11436001 .claude/agents/planner.md
@@ -57,7 +57,7 @@
 0644 db3ae26e01bbd148c6312f74f8c5797be8c3f669a9d84bb56c334e97dab8e725 .claude/skills/wf-rethink/SKILL.md
 0644 e09312b1a5d18c33a74012763b0a46850c23a94a00e65920ce81172357a53e91 .claude/skills/aiwfx-release/SKILL.md
 0644 e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3 .claude/skills/aiwf-check/SKILL.md
-0644 eeb2e049ddccb031496a1e81658458427e05a292302fd1d3eea09b373e9bd427 .claude/skills/aiwfx-start-milestone/SKILL.md
+0644 eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370 .claude/skills/aiwfx-start-milestone/SKILL.md
 0644 f44603add5322372af4f3fcd806b84024ddd925968e6ca01446834f7285746b1 aiwf.yaml
 0644 f94f50abdb93ca954f1ddc7cd8256c6be0b0efb69875974aecb8fccb74d6167e .claude/skills/aiwfx-record-decision/SKILL.md
 0644 fa5a658ca1a1e1de4f8b20b4719756e61f06d993eff8a07efe720f0cac8600b1 .claude/skills/wf-structural-sweep/SKILL.md

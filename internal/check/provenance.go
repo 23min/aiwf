@@ -129,18 +129,13 @@ func actorFinding(c *HeadCommit) *Finding {
 // trailer isn't in scope but the renumbered entity's frontmatter still
 // witnesses the lineage (G-0118).
 //
-// When id resolves directly to a live entity, that entity is
-// authoritative — the bare lookup wins. Only when the id is absent
-// from current state, OR when a different entity reclaims the id
-// post-rename (the parallel-allocation collision case in G-0118), do
-// we fall through to ByPriorID. In the collision case ByID returns
-// the wrong entity, so we always check ByPriorID and prefer it when
-// it returns a distinct entity that actually claims this id as a
-// prior.
+// An entity that lists id in prior_ids wins over one that carries id
+// now. When a different entity reclaimed the id after a rename (the
+// parallel-allocation collision case in G-0118), a lookup by id returns
+// the wrong entity.
 //
-// Returns id unchanged when t is nil, when id is empty, when no
-// entity claims id via prior_ids, or when the prior-id lookup would
-// land on the same entity already returned by ByID.
+// Returns id unchanged when t is nil, when id is empty, or when no
+// entity claims id via prior_ids.
 //
 // Single-hop by design: each `aiwf reallocate` appends exactly one
 // predecessor to the renumbered entity's prior_ids list, so one
@@ -158,10 +153,6 @@ func resolveViaPriorIDs(id string, t *tree.Tree) string {
 	if prior == nil {
 		return id
 	}
-	// Prefer the prior-ids match. If ByID returned the same entity,
-	// this is a no-op; if ByID returned a different (parallel-
-	// allocation collision) entity, the prior-ids match is the
-	// renumbered-forward entity G-0118 needs to reach.
 	return prior.ID
 }
 

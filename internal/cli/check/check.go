@@ -122,7 +122,6 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 		// store / partial clone where HEAD resolves but the walk fails)
 		// must fail loud, not silently disable the provenance gathers
 		// that derive from this single walk.
-		// Restores the pre-refactor readProvenanceCommits fail-loud path.
 		// The error itself is unit-tested in internal/check
 		// (TestWalkHeadCommits_FailsLoudOnUnreadableHistory); this handler
 		// mirrors the sibling contractErr/pErr/mErr propagators in this
