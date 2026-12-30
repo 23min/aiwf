@@ -32,7 +32,7 @@ acs:
       tdd_phase: done
     - id: AC-7
       title: The legal-workflow spec has no agent, isolation or scope-reach rules
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-8
       title: aiwf check warns when a shallow clone hides history
