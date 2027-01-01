@@ -10,8 +10,7 @@ own unpushed verb commit, as ADR-0058 decides.
 
 ## Context
 
-- ADR-0058 is proposed, and so is ADR-0057, whose operation ids an amended commit carries. Both
-  name ADR-0056's scope ids, which E-0101 removes, so both are revised after E-0101.
+- ADR-0058 is proposed, and so is ADR-0057, whose operation ids an amended commit carries.
 - `M-0366` models what a verb commits under ADR-0058. E-0100 planned it and closes without it.
 - Work here waits for E-0101, for the epic that replaces TDD phases with test evidence, and for a
   measurement of planning commits per milestone under the flow those two leave (`TODO.md`). That
@@ -35,7 +34,7 @@ own unpushed verb commit, as ADR-0058 decides.
 
 ## Success criteria
 
-- [ ] ADR-0058 is accepted, revised where E-0101 or the measurement changes it.
+- [ ] ADR-0058 is accepted, revised where the measurement changes it.
 - [ ] Consecutive verbs on an unpushed branch leave one commit, and `aiwf history` lists each
       operation it records.
 - [ ] `spine conform` reports no divergence between the ratified spine and `aiwf`.
