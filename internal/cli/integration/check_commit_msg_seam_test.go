@@ -33,6 +33,7 @@ func TestRun_CheckCommitMsgReachesTheGuards(t *testing.T) {
 	}{
 		{"clean message passes", "chore(x): a subject\n\naiwf-verb: promote\naiwf-entity: M-0001\n", cliutil.ExitOK},
 		{"unknown verb is refused", "chore(x): a subject\n\naiwf-verb: frobnicate\naiwf-entity: M-0001\n", cliutil.ExitFindings},
+		{"a verb only an older release had is refused", "chore(x): a subject\n\naiwf-verb: authorize\naiwf-entity: M-0001\n", cliutil.ExitFindings},
 		{"an AC-scoped subject without its trailer is refused", "feat(x): a thing (M-0001/AC-1)\n\naiwf-entity: M-0001\n", cliutil.ExitFindings},
 		{"a hidden trailer block is refused", "chore(x): a subject\n\naiwf-verb: promote\naiwf-entity: M-0001\n\nCo-Authored-By: A <a@example.com>\n", cliutil.ExitFindings},
 	} {
