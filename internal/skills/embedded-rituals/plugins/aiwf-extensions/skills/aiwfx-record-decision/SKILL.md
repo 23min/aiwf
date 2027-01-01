@@ -86,7 +86,7 @@ Catches things like a misnamed reference, an out-of-set status, or a broken supe
 
 ### 6. Mirror the id back to the caller's context
 
-If invoked from `aiwfx-start-milestone` mid-flight: add the new id under `## Decisions made during implementation` in the milestone spec, as that ritual's step 6 directs.
+If invoked from `aiwfx-start-milestone` mid-flight: add the new id under `## Decisions made during implementation` in the milestone spec, as that ritual's step 4 directs.
 If from `aiwfx-wrap-epic`'s ADR harvest: add to `## ADRs ratified` or `## Decisions captured` in `wrap.md`.
 If from `wf-review-code`: list it under "Track for later" in the review report.
 

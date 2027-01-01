@@ -32,24 +32,9 @@ func loadAiwfxStartEpicFixture(t *testing.T) string {
 	return string(data)
 }
 
-// TestAiwfxStartEpic_AC1_FixtureAndWorkflow pins M-0096/AC-1
-// (updated by M-0104/AC-1): the fixture SKILL.md exists at the
-// canonical authoring location with frontmatter declaring
-// `name: aiwfx-start-epic` plus a non-empty `description:`, and the
-// body contains a `## Workflow` section holding the named orchestration
-// steps.
-//
-// M-0104 reduced the step count from 10 to 9 by merging the old
-// worktree-placement (step 5) and branch-shape (step 6) Q&A steps
-// into a single worktree-placement-and-branch-creation step at the
-// new step 8 — the branch shape is now settled by ADR-0010 and no
-// longer surfaced as a separate prompt.
-//
-// The 9-step count is asserted structurally — exactly the integers
-// 1..9 appear as `### N.` subheadings under `## Workflow`, with no
-// gaps and no extras. A flat substring search for the word "Workflow"
-// would pass even if the steps were renumbered or missing; the
-// numbered-heading enumeration ensures the structural promise holds.
+// TestAiwfxStartEpic_AC1_FixtureAndWorkflow: the skill declares its name and a
+// description, and the headings under `## Workflow` number its steps without a
+// gap or an extra.
 func TestAiwfxStartEpic_AC1_FixtureAndWorkflow(t *testing.T) {
 	t.Parallel()
 	body := loadAiwfxStartEpicFixture(t)
@@ -72,7 +57,7 @@ func TestAiwfxStartEpic_AC1_FixtureAndWorkflow(t *testing.T) {
 	for _, m := range matches {
 		seen[m[1]] = true
 	}
-	want := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}
+	want := []string{"1", "2", "3", "4", "5", "6", "7"}
 	for _, n := range want {
 		if !seen[n] {
 			t.Errorf("AC-1: `## Workflow` must contain a `### %s.` step heading", n)
@@ -115,111 +100,6 @@ func findWorktreePromptSection(body string) string {
 		}
 	}
 	return ""
-}
-
-// findSovereignPromotionSection locates the sovereign-promotion
-// subsection inside `## Workflow`. The locator is heading-content
-// driven (case-insensitive match on both "sovereign" and "promot")
-// so a future reshuffle that moves the step to a different number
-// does not silently break the structural check.
-//
-// Returns the section body, or "" if no matching heading is found.
-func findSovereignPromotionSection(body string) string {
-	workflow := extractMarkdownSection(body, 2, "Workflow")
-	if workflow == "" {
-		return ""
-	}
-	for _, line := range strings.Split(workflow, "\n") {
-		if !strings.HasPrefix(line, "### ") {
-			continue
-		}
-		text := strings.TrimPrefix(line, "### ")
-		lower := strings.ToLower(text)
-		if strings.Contains(lower, "sovereign") && strings.Contains(lower, "promot") {
-			return extractMarkdownSection(body, 3, text)
-		}
-	}
-	return ""
-}
-
-// TestFindSovereignPromotionSection_BranchCoverage covers the
-// defensive return arms of findSovereignPromotionSection that the
-// happy-path fixture test does not reach.
-func TestFindSovereignPromotionSection_BranchCoverage(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name string
-		body string
-		want string
-	}{
-		{"missing-workflow", "prose only", ""},
-		{"workflow-without-promote-heading", "## Workflow\n\n### 1. Some other step\n\nbody\n", ""},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := findSovereignPromotionSection(tc.body); got != tc.want {
-				t.Errorf("findSovereignPromotionSection(%q) = %q; want %q", tc.name, got, tc.want)
-			}
-		})
-	}
-}
-
-// findSovereignAuthorizeSection locates the sovereign-authorize
-// subsection inside `## Workflow`. Mirrors findSovereignPromotionSection's
-// shape — heading-content driven (case-insensitive match on both
-// "sovereign" and "authoriz") so a future reshuffle that moves the
-// step to a different number does not silently break the structural
-// check.
-//
-// Distinct from the sovereign-promotion locator because the heading
-// for the authorize step is a peer, not a sub-step.
-//
-// Returns the section body, or "" if no matching heading is found.
-func findSovereignAuthorizeSection(body string) string {
-	workflow := extractMarkdownSection(body, 2, "Workflow")
-	if workflow == "" {
-		return ""
-	}
-	for _, line := range strings.Split(workflow, "\n") {
-		if !strings.HasPrefix(line, "### ") {
-			continue
-		}
-		text := strings.TrimPrefix(line, "### ")
-		lower := strings.ToLower(text)
-		if strings.Contains(lower, "sovereign") && strings.Contains(lower, "authoriz") {
-			return extractMarkdownSection(body, 3, text)
-		}
-	}
-	return ""
-}
-
-// TestFindSovereignAuthorizeSection_BranchCoverage covers the
-// defensive return arms of findSovereignAuthorizeSection that the
-// happy-path fixture test does not reach.
-func TestFindSovereignAuthorizeSection_BranchCoverage(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name string
-		body string
-		want string
-	}{
-		{"missing-workflow", "prose only", ""},
-		{"workflow-without-authorize-heading", "## Workflow\n\n### 1. Some other step\n\nbody\n", ""},
-		{
-			// Heading mentions "sovereign" but not "authoriz" — the
-			// promotion step's heading; locator must not match.
-			name: "only-sovereign-promotion-heading",
-			body: "## Workflow\n\n### 6. Sovereign promotion\n\nbody\n",
-			want: "",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := findSovereignAuthorizeSection(tc.body); got != tc.want {
-				t.Errorf("findSovereignAuthorizeSection(%q) = %q; want %q", tc.name, got, tc.want)
-			}
-		})
-	}
 }
 
 // TestFindWorktreePromptSection_BranchCoverage exercises the

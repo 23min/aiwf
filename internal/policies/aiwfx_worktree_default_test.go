@@ -98,7 +98,7 @@ func TestStartRituals_M0190_AC2_OverrideRetained(t *testing.T) {
 
 	ms := findStartMilestoneCutSection(loadAiwfxStartMilestoneFixture(t))
 	if ms == "" {
-		t.Fatal("AC-2: start-milestone must contain a `### …cut…` subsection (step 5)")
+		t.Fatal("AC-2: start-milestone must contain a `### …cut…` subsection")
 	}
 	assertMarkers(t, "AC-2: start-milestone cut subsection", ms, []marker{
 		{"the override framing", "override", true},

@@ -387,9 +387,8 @@ func TestDoctorReport_ConfigLoadError(t *testing.T) {
 	}
 }
 
-// TestDoctorReport_DetachedHead: a detached HEAD (currentBranch=="" and
-// headIsDetached) yields the advisory `head:` line and a warn problem —
-// doctor.go:247.
+// TestDoctorReport_DetachedHead: a detached HEAD yields the advisory `head:`
+// line and a warn problem, and the command it names is one that refuses there.
 func TestDoctorReport_DetachedHead(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -409,14 +408,14 @@ func TestDoctorReport_DetachedHead(t *testing.T) {
 	if !strings.Contains(out, "detached-head") {
 		t.Errorf("want a detached-head advisory line; got:\n%s", out)
 	}
-	var sawWarn bool
+	var advisory string
 	for i := range problems {
 		if problems[i].Severity == SeverityWarn && strings.Contains(problems[i].Message, "detached-head") {
-			sawWarn = true
+			advisory = problems[i].Message
 		}
 	}
-	if !sawWarn {
-		t.Errorf("want a warn problem for the detached HEAD; got %+v", problems)
+	if !strings.Contains(advisory, "`aiwf promote`") {
+		t.Errorf("want a warn problem for the detached HEAD naming `aiwf promote`, which refuses there; got %+v", problems)
 	}
 }
 

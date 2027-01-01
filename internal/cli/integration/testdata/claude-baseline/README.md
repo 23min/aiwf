@@ -524,3 +524,23 @@ matched every updated record. The inventories were sorted again.
 | `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3` |
 | `aiwfx-start-epic/SKILL.md` | `bc621275db18763a0bc2c9cd8e4b1cc1f3f070a12c2f446f30b32a20ea432b72` | `a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6` |
 | `aiwfx-start-milestone/SKILL.md` | `a468660323e607cd303ab68005d686b89d2dc680e8ca605ae3e17d047b9c8d5d` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` |
+
+## Start rituals without delegation
+
+M-0369 removes the delegation steps from the two start rituals and renumbers the steps
+after them. `aiwfx-wrap-milestone`, `aiwfx-record-decision` and `wf-tdd-cycle` change only
+the start-milestone step numbers they cite. The six inventories change only the records
+listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+`init --no-prompt` with a binary built from `01af77c3b` reproduced each frozen record, and
+the source edit applied to those bytes gave the updated ones. The candidate binary's
+materialized files matched every updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwfx-record-decision/SKILL.md` | `f94f50abdb93ca954f1ddc7cd8256c6be0b0efb69875974aecb8fccb74d6167e` | `d993cd572204643befc0aab1e365823a9e96092cfc9f36e59d0b295ede403422` |
+| `aiwfx-start-epic/SKILL.md` | `a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6` | `475a138c583966911fcbe120a6849284ce812a1309abf6f7843b3cd68f3dee9a` |
+| `aiwfx-start-milestone/SKILL.md` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` | `924e5dea489766b2d3c72d0f7fe6859e3497f4fb13013f8c82e123a4290c16a6` |
+| `aiwfx-wrap-milestone/SKILL.md` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` | `e6d40a0e0d2a0d01ff63efae28d86dbdbb46f65e0b5b6156774e3a30e0e47e34` |
+| `wf-tdd-cycle/SKILL.md` | `b7357134d273b3b89f17b15abcbc4ac6b03ff83d68b6666bd97224745fc8b73b` | `ee54defa6d9d10adff75e81ac1a04d6b7a0e67c6f60edc24dd9c264ffeacec07` |

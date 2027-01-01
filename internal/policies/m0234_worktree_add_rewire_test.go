@@ -18,7 +18,7 @@ import (
 // package; reused here rather than duplicated.
 
 // TestM0234_AC1_StartMilestoneCutStepInvokesWorktreeAdd pins AC-1:
-// aiwfx-start-milestone's cut-branch step (step 5) names `aiwf worktree
+// aiwfx-start-milestone's cut-branch step names `aiwf worktree
 // add` for the "isolate this milestone in its own worktree" case, scoped
 // to the step's own subsection.
 func TestM0234_AC1_StartMilestoneCutStepInvokesWorktreeAdd(t *testing.T) {
@@ -27,7 +27,7 @@ func TestM0234_AC1_StartMilestoneCutStepInvokesWorktreeAdd(t *testing.T) {
 
 	section := findStartMilestoneCutSection(body)
 	if section == "" {
-		t.Fatal("AC-1: start-milestone must contain a `### …cut…` subsection (step 5)")
+		t.Fatal("AC-1: start-milestone must contain a `### …cut…` subsection")
 	}
 	assertMarkers(t, "AC-1: start-milestone cut subsection", section, []marker{
 		{"the aiwf worktree add verb", "aiwf worktree add", false},

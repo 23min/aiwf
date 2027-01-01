@@ -9,7 +9,7 @@ Closes a milestone. Verifies completeness, finalizes the milestone spec's wrap-s
 
 ## When to use
 
-The milestone's implementation is complete and the readiness check has passed (`aiwfx-start-milestone` step 7 ran clean). The user says: *"wrap M-NNNN"*, *"finish the auth milestone"*, *"close out the cache milestone"*.
+The milestone's implementation is complete and the readiness check has passed (`aiwfx-start-milestone` step 5 ran clean). The user says: *"wrap M-NNNN"*, *"finish the auth milestone"*, *"close out the cache milestone"*.
 
 If the milestone isn't actually done — failing tests, unmet ACs, broken build — stop and report. Don't paper over.
 
@@ -91,7 +91,7 @@ For ACs that were `cancelled` mid-implementation, link to the `D-NNNN` decision 
 
 ### 5. 🛑 Commit gate
 
-The implementation is already committed, per-AC, from `aiwfx-start-milestone` step 6, so this commit adds no source or test files. It commits the wrap-side prose step 4 finished, which is still uncommitted in the milestone spec. Leave the spec unstaged: `aiwf edit-body` refuses a staged copy of the file it writes. If `git diff HEAD` shows no change to the spec, there is nothing to commit and the verb would refuse: confirm step 4's sections are in the committed spec, then go on to the push gate (step 6).
+The implementation is already committed, per-AC, from `aiwfx-start-milestone` step 4, so this commit adds no source or test files. It commits the wrap-side prose step 4 finished, which is still uncommitted in the milestone spec. Leave the spec unstaged: `aiwf edit-body` refuses a staged copy of the file it writes. If `git diff HEAD` shows no change to the spec, there is nothing to commit and the verb would refuse: confirm step 4's sections are in the committed spec, then go on to the push gate (step 6).
 
 Show the user:
 - `git diff HEAD -- work/epics/E-NNNN-<slug>/M-NNNN-<slug>.md` — exactly what the commit will hold.
@@ -149,7 +149,7 @@ If the project uses an epic-integration branch, follow the same pattern as `aiwf
 
 **Move into the epic branch's worktree; do not check the epic branch out.** A branch
 can be checked out in one worktree at a time. Where the milestone was cut into its
-own worktree — which `aiwfx-start-milestone` step 5 offers — the epic branch is held
+own worktree — which `aiwfx-start-milestone` step 3 offers — the epic branch is held
 elsewhere and `git checkout epic/E-NNNN-<slug>` fails with *"fatal: … is already used
 by worktree at …"*. Changing directory into the worktree that already holds it moves
 no branch and cannot fail that way. Do it once, here — steps 9 through 11 then run
@@ -265,7 +265,7 @@ After the declared-sequence gate, finish up. The origin-branch delete is an **ou
 - 🛑 **The terminal local sequence — local merge, promote-done (including any gap tracker closure it triggers), local cleanup — runs under one declared-sequence gate (step 7)**, enumerated verbatim and subset-approvable. Push and any origin-branch delete are outward and excluded; they keep their own gates.
 - All ACs must be green before wrap proceeds. Wrap does not bury failure.
 - Branch-coverage hard rule applies — re-run the audit if any code changed since `aiwfx-start-milestone`'s readiness check.
-- Deferrals are captured as `aiwfx-start-milestone` step 6 requires — the cheap-fix test decides, and what survives it becomes a gap entity.
+- Deferrals are captured as `aiwfx-start-milestone` step 4 requires — the cheap-fix test decides, and what survives it becomes a gap entity.
 - A gap this milestone's own body claims to fix is settled at wrap (step 10) — closed with `aiwf promote G-NNNN addressed --by-commit <sha>` before the milestone's own promote-done, or, where the work advanced it without finishing it, its claim corrected to say what landed. Don't leave the tracker silently overstating what's still open, and don't close a partly-addressed gap to clear the list.
 
 ## Anti-patterns
