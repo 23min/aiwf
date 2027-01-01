@@ -10,7 +10,7 @@ import (
 // CodeTrailerVerbUnknown fires when a commit carries
 // `aiwf-verb: <value>` whose value is none of these: a verb path
 // registered in the running binary's Cobra command tree, a value an
-// embedded ritual stamps, or a verb an older release had.
+// embedded ritual stamps, or one of olderReleaseVerbs.
 //
 // `aiwf history` reads the trailer as a verb event, so a made-up value
 // lists a hand-rolled commit as something aiwf did.
@@ -23,9 +23,10 @@ import (
 // Closes G-0150 and G-0794.
 const CodeTrailerVerbUnknown = "trailer-verb-unknown"
 
-// olderReleaseVerbs are the verbs an older release had and wrote commits
-// with. Such a commit is history aiwf made, so the rule accepts it. The
-// commit-msg hook judges new commits and does not read this set.
+// olderReleaseVerbs are verbs aiwf no longer has whose old commits the rule
+// still accepts. A removed verb belongs here unless the record that removes it
+// ends its trailer value too, as ADR-0039 does for `rewidth`. The commit-msg
+// hook judges new commits and does not read this set.
 var olderReleaseVerbs = map[string]struct{}{
 	"authorize": {},
 }
