@@ -62,7 +62,6 @@ Execution topology is adjacent to that mission, not because aiwf should own
 developer ergonomics, but because topology can affect the truth of aiwf state:
 
 - a state-transition commit can land on the wrong branch;
-- a delegated agent can act outside its authorized scope;
 - a worktree can be unreachable inside a devcontainer;
 - a worktree under `$HOME` can disappear on container rebuild;
 - duplicate nested worktrees can confuse tree loaders and policy scans;

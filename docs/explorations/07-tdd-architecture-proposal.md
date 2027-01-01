@@ -1,13 +1,13 @@
 # AIWF TDD architecture proposal
 
-> ADR-0059 removes `aiwf authorize`, its scopes and agent actors. The parts of this proposal that reuse them, P9 and the sub-scopes, role-tagged actors and verb gate of Slice 6, need another basis before it is built.
+> ADR-0059 removes `aiwf authorize`, its scopes and agent actors. Where this proposal reuses them, as in P9 and Slice 6, it needs another basis before it is built.
 
 **Status.** Working synthesis. Not a final landing — expect further iteration before the migration slices are filed as epics.
 
 **Companion documents.**
 - [`06-tdd-diagnostic.md`](06-tdd-diagnostic.md) — fact-grounded analysis of the current architecture's structural tensions. Motivates this synthesis. Independently readable; unchanged across revisions.
 - [`docs/archive/pocv3/agent-orchestration.md`](../archive/pocv3/agent-orchestration.md) — substrate design for subagent execution, capability registry, pipeline schema, cycle envelope. Subsumed by Slices 6–7 of this synthesis.
-- [`docs/adr/ADR-0003-add-finding-f-nnn-as-a-seventh-entity-kind.md`](../adr/ADR-0003-add-finding-f-nnn-as-a-seventh-entity-kind.md) — F-NNN as 7th entity kind. Implemented in Slice 2.
+- [`docs/adr/archive/ADR-0003-add-finding-f-nnn-as-a-seventh-entity-kind.md`](../adr/archive/ADR-0003-add-finding-f-nnn-as-a-seventh-entity-kind.md) — F-NNN as 7th entity kind. Implemented in Slice 2.
 - [`docs/adr/ADR-0004-uniform-archive-convention-for-terminal-status-entities.md`](../adr/ADR-0004-uniform-archive-convention-for-terminal-status-entities.md) — uniform archive convention. Lands with Slice 2.
 
 **Audience.** AIWF maintainers and contributors evaluating the next set of milestones. Assumes familiarity with the existing kernel, the `aiwfx-*` and `wf-*` skill families, and CLAUDE.md's commitments.

@@ -1,6 +1,6 @@
 # Policy model
 
-> ADR-0059 removes `aiwf authorize`, its scopes and agent actors. The parts of this proposal that reuse them, §"Authorize-scope coverage", the two agent postures in §"Governance gate" and the `provenance-model.md` pointer, need another basis before it is built.
+> ADR-0059 removes `aiwf authorize`, its scopes and agent actors. Where this proposal reuses them, as in §"Authorize-scope coverage" and the agent postures of §"Governance gate", it needs another basis before it is built.
 
 This is the design proposal for **policy** as an aiwf primitive: a normative claim about state or process, written down with authority, intended to bind future actors — humans and AI agents alike. Policy is an **opt-in module**: a consumer who has not added `policy` to their `aiwf.yaml` `modules:` list sees no `work/policies/` scaffolding, no policy verbs in `aiwf --help`, no policy skill materialized into the AI host. When opted in, policy becomes a seventh entity kind whose subject is the *rules under which work happens* rather than the work itself.
 
