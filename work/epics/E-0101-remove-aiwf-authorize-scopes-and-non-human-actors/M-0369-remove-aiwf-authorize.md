@@ -99,11 +99,10 @@ commits; a verb that never existed, which is still reported. **Code references**
 ### AC-4 — The commit-msg hook refuses a new authorize commit
 
 The commit-msg hook refuses a message carrying `aiwf-verb: authorize`, as it refuses any
-unregistered verb. The hook and `trailer-verb-unknown` read one registered set today, so
-the historical verb has to be known to the check and not to the hook. **Edge cases**: an
-old `authorize` commit replayed by a clean rebase or by `git cherry-pick --allow-empty`,
-for which git does not run the hook, and which the check accepts (M-0369/AC-3). The test calls the hook on a
-message file. **Code references**: `runCommitMsg` in
+unregistered verb. The check accepts old `authorize` commits (M-0369/AC-3), so the verb is
+known to the check and not to the hook. **Edge cases**: an old `authorize` commit replayed
+by a clean rebase or by `git cherry-pick --allow-empty`, for which git does not run the
+hook. The test calls the hook on a message file. **Code references**: `runCommitMsg` in
 `internal/cli/check/commit_msg.go`.
 
 ### AC-5 — The legal-workflow spec has no authorize or global rules
@@ -119,8 +118,8 @@ reference drops its global-restrictions section. **Code references**:
 ### AC-6 — No shipped skill, help text or doctor advice names aiwf authorize
 
 No shipped skill or ritual, command help text or `aiwf doctor` message names
-`aiwf authorize`. **Edge cases**: doctor's detached-HEAD advisory, which today gives
-running `authorize` as its reason; the rituals `aiwfx-start-epic` and
+`aiwf authorize`. **Edge cases**: doctor's detached-HEAD advisory, whose reason is
+the promotes aiwf refuses there; the rituals `aiwfx-start-epic` and
 `aiwfx-start-milestone`, whose delegation steps go; ADR-0006 lists the skill as shipped
 and gets a note. The policy that resolves a skill's backticked verbs covers the skills;
 the help and doctor text need a check of their own. **Code references**:
@@ -237,7 +236,7 @@ None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
 ## Validation
 
 - The steps of `make check-fast`, run on 2027-01-01 in the Linux development container
-  (`go1.25.12`) at `490cfb14b`. `make vet lint` and `make test` were each expected to exit 0
+  (`go1.25.12`) on the source `0689adfd6` holds. `make vet lint` and `make test` were each expected to exit 0
   and did: the linters reported `0 issues.`, and no package failed.
 - M-0369/AC-9, run on 2027-01-01 in the Linux development container (`go1.25.12`), on the
   working tree that held the removal of the command and of the scenario. `make stress-tests`
