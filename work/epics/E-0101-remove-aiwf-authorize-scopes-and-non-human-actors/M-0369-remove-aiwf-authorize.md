@@ -220,6 +220,32 @@ record exercises today is exercised on the operation records, or is named as dro
   The catalog lists no scenario that opens a scope:
   `go run ./cmd/stresstest run --scenario archive-during-active-scope` was expected to
   refuse the name and did.
+- M-0369/AC-7, run on 2027-01-01 in the same container, on the working tree that held the
+  changed documents. This search was expected to match only text about old commits, a
+  retired rule, a dated record or the word in another sense:
+
+  ```
+  git grep -n -E 'authorize([^d]|$)|--principal|aiwf-on-behalf-of' -- README.md CLAUDE.md docs/design docs/initiatives
+  ```
+
+  `README.md` and `CLAUDE.md` have no match. Why each other match stays:
+  - `docs/design/provenance-model.md`: the link to ADR-0059, and the section on commits
+    older releases wrote.
+  - `docs/design/design-decisions.md`: the link to ADR-0059, and the ordinary verb
+    "authorizes".
+  - `docs/design/legal-workflows-audit.md` and
+    `docs/design/legal-workflows-first-principles.md`: rows marked retired, rows on the
+    format of an older commit, the row that says a verb writes none of these trailers, and
+    the ordinary verb "authorizes" once. A retired rule keeps its row, so that a reference
+    to its id still resolves.
+  - `docs/design/performance.md`: measurements of reading history, and the search for old
+    opening commits that they time.
+  - `docs/initiatives/agent-agnostic-execution-topology.md`: the title of G-0116.
+  - `docs/initiatives/tdd-cycle-subagent-boundaries.md`: the link to ADR-0059, which it
+    cites for the removal.
+  - `docs/initiatives/current-context-as-a-first-class-projection.md`: the ordinary verb
+    "authorize".
+  - `docs/initiatives/archive/verb-layer-cleanup.md`: an archived record.
 
 ## Deferrals
 
