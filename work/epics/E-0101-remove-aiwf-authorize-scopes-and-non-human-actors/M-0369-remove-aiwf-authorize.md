@@ -29,7 +29,7 @@ acs:
       tdd_phase: done
     - id: AC-6
       title: No shipped skill, help text or doctor advice names aiwf authorize
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-7
       title: README and the design docs name the removed surface only as history
