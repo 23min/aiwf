@@ -25,6 +25,7 @@ acs:
     - id: AC-5
       title: The legal-workflow spec has no authorize or global rules
       status: open
+      tdd_phase: red
     - id: AC-6
       title: No shipped skill, help text or doctor advice names aiwf authorize
       status: open
