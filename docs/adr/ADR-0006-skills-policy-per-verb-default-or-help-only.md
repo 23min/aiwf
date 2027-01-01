@@ -3,6 +3,9 @@ id: ADR-0006
 title: 'Skills policy: per-verb default; topical for concepts; no skill if --help OK'
 status: accepted
 ---
+> **Partly superseded by ADR-0059,** which removes `aiwf authorize`. Retired:
+> `aiwf-authorize` in the list of skills under §"Per-verb skill (default for
+> mutating verbs that carry decision logic)". The four-case rule stands.
 
 ## Context
 
