@@ -1,7 +1,7 @@
 ---
 id: M-0370
 title: Replace the check rules with the actor rule
-status: in_progress
+status: done
 parent: E-0101
 depends_on:
     - M-0368
