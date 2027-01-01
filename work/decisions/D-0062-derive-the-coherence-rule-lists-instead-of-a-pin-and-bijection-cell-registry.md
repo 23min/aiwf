@@ -7,6 +7,14 @@ relates_to:
     - E-0079
     - D-0060
 ---
+> **Narrowed by ADR-0059,** which leaves `audit-only-with-force` as the only
+> coherence rule. The refusal of a cell registry stands. Retired: the
+> declaration this decision adopts, and the lists and checks derived from it. A
+> single rule needs no list, and its condition is its declaration. A second
+> coherence rule would bring the question back, and this decision answers it.
+> ADR-0059 also supersedes D-0060; the guard at `verb.Apply` stands under
+> ADR-0040.
+
 ## Context
 
 E-0079's scope recorded a cell registry for rule spaces with no FSM coordinate as

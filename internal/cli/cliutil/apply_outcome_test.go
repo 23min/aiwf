@@ -436,28 +436,25 @@ func TestFinishVerbOutcome_ApplySuccess_FindingsRenderInTextMode(t *testing.T) {
 // the exit class of a refusal raised at the commit seam rather than
 // inside the verb.
 //
-// A sovereign-force refusal is the case that matters. Reported as
-// ExitInternal it tells an operator that aiwf broke, and leaves a
-// pipeline unable to tell a denial from a crash — so it takes the same
-// exit as a Coded verb error, which is also the exit `aiwf check`
-// reports for the same violation class once the act has landed. The
-// envelope carries the code for the same reason: a machine consumer
-// needs a discriminator, not prose.
+// Reported as ExitInternal, the refusal tells an operator that aiwf broke,
+// and leaves a pipeline unable to tell a denial from a crash, so it takes
+// the same exit as a Coded verb error. The envelope carries the code for the
+// same reason: a machine consumer needs a discriminator, not prose.
 //
 // SERIAL (do not add t.Parallel): uses captureStdStreams.
 func TestFinishVerbOutcome_CodedApplyError_ExitsAsALegalityRefusal(t *testing.T) {
 	root := seedRepo(t)
-	// A force trailer with a non-human actor: verb.Apply's guard
-	// refuses it. The Ops are real, so a guard that failed to refuse
-	// would commit rather than fall through to "nothing to commit" —
-	// the refusal under test cannot be produced by an empty plan.
+	// A force trailer beside an audit-only one: verb.Apply's guard refuses
+	// the pair. The Ops are real, so a guard that failed to refuse would
+	// commit rather than fall through to "nothing to commit" — the refusal
+	// under test cannot be produced by an empty plan.
 	outcome := &Outcome{Plans: []*verb.Plan{{
-		Subject: "forced by an agent",
+		Subject: "forced and audit-only",
 		Trailers: []gitops.Trailer{
 			{Key: gitops.TrailerVerb, Value: "promote"},
-			{Key: gitops.TrailerActor, Value: "ai/claude"},
-			{Key: gitops.TrailerPrincipal, Value: "human/peter"},
-			{Key: gitops.TrailerForce, Value: "escalation"},
+			{Key: gitops.TrailerActor, Value: "human/peter"},
+			{Key: gitops.TrailerForce, Value: "override"},
+			{Key: gitops.TrailerAuditOnly, Value: "recovery"},
 		},
 		Ops: []verb.FileOp{{Type: verb.OpWrite, Path: "forced.md", Content: []byte("x\n")}},
 	}}}
@@ -473,7 +470,7 @@ func TestFinishVerbOutcome_CodedApplyError_ExitsAsALegalityRefusal(t *testing.T)
 			t.Errorf("sha = %q, want empty: nothing was committed", sha)
 		}
 	})
-	if !strings.Contains(stdOut, `"code":"provenance-force-non-human"`) {
+	if !strings.Contains(stdOut, `"code":"provenance-trailer-incoherent"`) {
 		t.Errorf("envelope carries no routable error code:\n%s", stdOut)
 	}
 }

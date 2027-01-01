@@ -21,10 +21,8 @@ import (
 // predicates' core gates.
 
 // TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce
-// is the load-bearing positive case: epic proposed → active (the
-// kernel's only sovereign-act-shape today) by a non-human actor without
-// aiwf-force fires the finding. Mirrors M-0095's verb gate (refuses
-// non-human actor without --force).
+// is the load-bearing positive case: epic proposed → active by a
+// non-human actor without aiwf-force fires the finding.
 func TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce(t *testing.T) {
 	t.Parallel()
 	obs := []statusChange{
@@ -61,21 +59,11 @@ func TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce(t *
 	if !strings.Contains(got[0].Message, "sovereign-act-shape") {
 		t.Errorf("message should classify the change as sovereign-act-shape; got %q", got[0].Message)
 	}
-	if !strings.Contains(got[0].Message, "non-human actor") {
-		t.Errorf("message should classify the actor as non-human; got %q", got[0].Message)
-	}
-	if !strings.Contains(got[0].Message, "aiwf-force") {
-		t.Errorf("message should mention the missing aiwf-force trailer; got %q", got[0].Message)
-	}
 }
 
-// TestForcedUntraileredFindings_HumanActorExempts pins the corrected
-// predicate (mirrors M-0095's verb gate): an aiwf-actor: human/...
-// trailer satisfies the sovereign-act discipline by default and exempts
-// the finding even when aiwf-force is absent. The kernel's provenance
-// doctrine treats the human-actor case as the default-authorized path;
-// --force is the alternative for non-human actors. Either gesture is
-// accepted.
+// TestForcedUntraileredFindings_HumanActorExempts pins that an
+// aiwf-actor: human/... trailer exempts the commit when aiwf-force is
+// absent: a sovereign act needs a human, not an override.
 func TestForcedUntraileredFindings_HumanActorExempts(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -112,28 +100,27 @@ func TestForcedUntraileredFindings_HumanActorExempts(t *testing.T) {
 	}
 }
 
-// TestForcedUntraileredFindings_NonHumanActors_AllFire pins that
-// ai/, bot/, and missing actor each fire (the gate inverse of the
-// human-actor exemption).
+// TestForcedUntraileredFindings_NonHumanActors_AllFire pins that ai/, bot/
+// and missing actors each fire (the gate inverse of the human-actor
+// exemption), and that the message is true of all of them: it says what the
+// commit lacks, since a plain `git commit` names no actor to call non-human.
 func TestForcedUntraileredFindings_NonHumanActors_AllFire(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name  string
-		actor string
+		name     string
+		trailers map[string]string
 	}{
-		{"ai actor", "ai/claude"},
-		{"bot actor", "bot/ci"},
-		{"missing actor (empty trailer)", ""},
-		{"malformed actor (no slash)", "peter"},
-		{"actor with human as substring not prefix", "ai/human-helper"},
+		{"ai actor", map[string]string{gitops.TrailerVerb: "promote", gitops.TrailerActor: "ai/claude"}},
+		{"ai actor for a human principal", map[string]string{gitops.TrailerVerb: "promote", gitops.TrailerActor: "ai/claude", gitops.TrailerPrincipal: "human/peter"}},
+		{"bot actor", map[string]string{gitops.TrailerVerb: "promote", gitops.TrailerActor: "bot/ci"}},
+		{"verb with no actor", map[string]string{gitops.TrailerVerb: "promote"}},
+		{"plain git commit, no trailer", nil},
+		{"malformed actor (no slash)", map[string]string{gitops.TrailerVerb: "promote", gitops.TrailerActor: "peter"}},
+		{"actor with human as substring not prefix", map[string]string{gitops.TrailerVerb: "promote", gitops.TrailerActor: "ai/human-helper"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			trailers := map[string]string{"aiwf-verb": "promote"}
-			if c.actor != "" {
-				trailers[gitops.TrailerActor] = c.actor
-			}
 			obs := []statusChange{
 				{
 					EntityID:   "E-0001",
@@ -142,12 +129,15 @@ func TestForcedUntraileredFindings_NonHumanActors_AllFire(t *testing.T) {
 					Path:       "work/epics/E-0001-x/epic.md",
 					Prior:      entity.StatusProposed,
 					Next:       entity.StatusActive,
-					Trailers:   trailers,
+					Trailers:   c.trailers,
 				},
 			}
 			got := forcedUntraileredFindings(obs, nil, nil)
 			if len(got) != 1 {
-				t.Errorf("expected 1 finding (non-human actor without force), got %d: %+v", len(got), got)
+				t.Fatalf("expected 1 finding (no human actor and no force), got %d: %+v", len(got), got)
+			}
+			if want := "neither a human actor nor an aiwf-force trailer"; !strings.Contains(got[0].Message, want) {
+				t.Errorf("message %q does not say %q", got[0].Message, want)
 			}
 		})
 	}
@@ -269,11 +259,9 @@ func TestForcedUntraileredFindings_MergeSkippedPerD0010(t *testing.T) {
 }
 
 // TestForcedUntraileredFindings_VerbTrailerDoesNotExempt — an aiwf-verb
-// trailer alone does not exempt the finding. M-0095's verb gate is
-// the write-time chokepoint that refuses non-human-actor sovereign
-// promotes; AC-3 is the tree-level chokepoint behind it, catching
-// anything that slipped past (older binary, frontmatter hand-edit
-// followed by a verb-trailered commit, etc.). Only aiwf-force exempts.
+// trailer alone does not exempt the finding. Every verb refuses a
+// non-human actor before it writes; this rule catches the commit no
+// current verb made, from an older binary or by hand.
 func TestForcedUntraileredFindings_VerbTrailerDoesNotExempt(t *testing.T) {
 	t.Parallel()
 	obs := []statusChange{
@@ -294,7 +282,7 @@ func TestForcedUntraileredFindings_VerbTrailerDoesNotExempt(t *testing.T) {
 	}
 	got := forcedUntraileredFindings(obs, nil, nil)
 	if len(got) != 1 {
-		t.Errorf("expected 1 finding (aiwf-verb does not exempt; only aiwf-force does); got %d: %+v", len(got), got)
+		t.Errorf("expected 1 finding (aiwf-verb does not exempt); got %d: %+v", len(got), got)
 	}
 }
 

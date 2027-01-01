@@ -153,12 +153,9 @@ func AnyAreaHasPaths(areas []AreaPaths) bool {
 // it; the M-0181/AC-6 end-to-end test (ack → suppressed) is the drift guard
 // tying the two literals together.
 //
-// G-0372 Fix 2: derives from the shared HEAD walk (head) instead of spawning
-// its own `git log HEAD` — the CLI gather layer at
-// internal/cli/check/check.go::Run computes WalkHeadCommits once (M-0216/AC-5)
-// and now threads it here too, mirroring WalkCherryPicks / the other
-// FromHead-converted gathers. A nil/empty head yields nil, the same "no
-// commits / no acks" signal the prior git-walk returned.
+// It derives from the shared HEAD walk (head), which
+// internal/cli/check/check.go::Run computes once and threads to every gather.
+// A nil/empty head yields nil: no commits, no acks.
 func WalkAcknowledgedMistags(head []HeadCommit) map[string]bool {
 	if len(head) == 0 {
 		return nil

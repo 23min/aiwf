@@ -335,8 +335,7 @@ func unreferencedLegalityCodes(legality []string, specIllegalCodes map[string]bo
 // specIllegalErrorCodes returns the set of non-empty ExpectedErrorCodes
 // across all OutcomeIllegal spec rules — cells (spec.Rules()) AND global
 // rules (spec.GlobalRules(), ADR-0013). The fourth arm needs every
-// illegal rule's code regardless of cell coordinate, so the reclassified
-// legality code carried by the global scope-reach rule is covered.
+// illegal rule's code regardless of cell coordinate.
 func specIllegalErrorCodes() map[string]bool {
 	out := map[string]bool{}
 	rules := append(spec.Rules(), spec.GlobalRules()...)

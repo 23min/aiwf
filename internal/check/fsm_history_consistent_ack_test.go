@@ -7,40 +7,9 @@ import (
 	"github.com/23min/aiwf/internal/tree"
 )
 
-// fsm_history_consistent_ack_test.go — M-0159/AC-3 red phase: pin
-// that FSMHistoryConsistent accepts an ackedSHAs map[string]bool
-// 4th parameter populated by the CLI gather layer. AC-3 names
-// fsm-history-consistent as one of the THREE consumers driven
-// through the lifted helper; the corresponding RED for the other
-// two (RunIsolationEscape, RunTrailerVerbUnknown) lives in the
-// sibling _ack_test.go files.
-//
-// Compile-RED today: the current public surface is
-// FSMHistoryConsistent(ctx, root, tree) — 3 args. The internal
-// walk computes ackedSHAs at fsm_history_consistent.go:174 via
-// the soon-to-be-lifted walkAcknowledgedSHAs. This test calls the
-// function with the 4-arg shape that the green phase must adopt
-// so the gather layer's single-compute can flow into this rule
-// without re-walking.
-//
-// Without this compile-RED, a green phase that lifts the helper
-// and wires RunIsolationEscape / RunTrailerVerbUnknown to consume
-// the gather-layer-computed map but leaves FSMHistoryConsistent's
-// public signature unchanged (still re-walking internally) would
-// satisfy 2 of the 3 named consumers — defeating the AC's
-// "ackedSHAs ... populated by the CLI gather layer ... single
-// parameter ... three consumers" claim. The compile-RED forces
-// the third consumer's signature to flip in lockstep.
-//
-// The green-phase implementation has discretion on how the public
-// API stays backward-compatible (e.g., a public 3-arg wrapper
-// that delegates to an internal 4-arg shape using the lifted
-// helper internally for callers that don't have ackedSHAs yet,
-// while the gather layer adopts the 4-arg shape directly). What
-// is NOT discretionary: the rule must HAVE the 4-arg seam so the
-// gather layer can flow ackedSHAs through. This test pins the
-// seam's existence; how the wrapper is named is a green-phase
-// choice that downstream tests don't need to constrain.
+// fsm_history_consistent_ack_test.go — M-0159/AC-3: FSMHistoryConsistent
+// reads the acknowledged SHAs from the ackedSHAs parameter the CLI gather
+// layer populates, rather than walking history for them itself.
 
 // TestFSMHistoryConsistent_M0159AC3_AcceptsAckedSHAsParam pins
 // that the rule HAS a callable surface accepting ackedSHAs as a

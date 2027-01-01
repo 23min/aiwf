@@ -54,29 +54,28 @@ func mustHead(t *testing.T, root string) []HeadCommit {
 }
 
 // TestParseHeadCommits covers WalkHeadCommits' pure parser over the
-// M-0221 seven-field layout: a valid two-record stream (asserting the
-// added author-date and subject fields), a record with too few
+// five-field layout: a valid two-record stream (asserting the
+// author-date and subject fields), a record with too few
 // unit-separated fields (dropped), and a record with an empty SHA
-// (dropped). Field order: SHA, author-email, committer-email,
-// author-date, subject, trailers, body.
+// (dropped). Field order: SHA, author-date, subject, trailers, body.
 func TestParseHeadCommits(t *testing.T) {
 	t.Parallel()
 	const m = headRecMarker
 	out := m + "\n" +
-		"sha1\x1fauthor@a\x1fcommitter@a\x1f2026-01-01T00:00:00Z\x1fsubject one\x1faiwf-verb: add\x1fbody one\n" +
+		"sha1\x1f2026-01-01T00:00:00Z\x1fsubject one\x1faiwf-verb: add\x1fbody one\n" +
 		m + "\n" +
-		"\x1fauthor@b\x1fcommitter@b\x1f2026-01-02T00:00:00Z\x1fsubj\x1faiwf-verb: edit\x1fbody\n" + // empty SHA → dropped
+		"\x1f2026-01-02T00:00:00Z\x1fsubj\x1faiwf-verb: edit\x1fbody\n" + // empty SHA → dropped
 		m + "\n" +
-		"sha3-too-few-fields\n" + // no \x1f separators → len(fields)<7 → dropped
+		"sha3-too-few-fields\n" + // no \x1f separators → len(fields)<5 → dropped
 		m + "\n" +
-		"sha4\x1fa@x\x1fb@y\x1f2026-01-03T00:00:00Z\x1fsubject four\x1faiwf-verb: promote\x1fbody four\n"
+		"sha4\x1f2026-01-03T00:00:00Z\x1fsubject four\x1faiwf-verb: promote\x1fbody four\n"
 
 	got := parseHeadCommits(out)
 	if len(got) != 2 {
 		t.Fatalf("parseHeadCommits returned %d records, want 2 (sha1, sha4); got %+v", len(got), got)
 	}
-	if got[0].SHA != "sha1" || got[0].AuthorEmail != "author@a" || got[0].CommitterEmail != "committer@a" {
-		t.Errorf("record 0 identity = %+v, want sha1/author@a/committer@a", got[0])
+	if got[0].SHA != "sha1" {
+		t.Errorf("record 0 = %+v, want sha1", got[0])
 	}
 	if got[0].AuthorDate != "2026-01-01T00:00:00Z" || got[0].Subject != "subject one" {
 		t.Errorf("record 0 date/subject = (%q, %q), want (2026-01-01T00:00:00Z, subject one)", got[0].AuthorDate, got[0].Subject)
@@ -123,8 +122,8 @@ func TestWalkHeadCommits_EmptyAndNonGitReturnNoError(t *testing.T) {
 // TestWalkHeadCommits_FailsLoudOnUnreadableHistory is the Finding-1
 // regression test: a repo whose HEAD resolves (so hasGitCommits is
 // true) but whose reachable history cannot be fully read must return a
-// non-nil error, NOT a silent nil that would disable the provenance /
-// isolation-escape gathers deriving from the walk.
+// non-nil error, NOT a silent nil that would disable the provenance
+// gathers deriving from the walk.
 //
 // The repro removes a non-HEAD parent commit object: `git rev-parse
 // --verify --quiet HEAD` still resolves the tip (hasGitCommits true),
@@ -155,30 +154,6 @@ func TestWalkHeadCommits_FailsLoudOnUnreadableHistory(t *testing.T) {
 	}
 	if got != nil {
 		t.Errorf("WalkHeadCommits: want nil slice alongside error, got %d commits", len(got))
-	}
-}
-
-// TestWalkCherryPicks_FromHead exercises every WalkCherryPicks branch:
-// the empty-head short-circuit, the both-signals predicate (identity gap
-// AND marker), and the skips when either signal is absent.
-func TestWalkCherryPicks_FromHead(t *testing.T) {
-	t.Parallel()
-	if got := WalkCherryPicks(nil); got != nil {
-		t.Errorf("WalkCherryPicks(nil) = %v, want nil", got)
-	}
-	head := []HeadCommit{
-		// qualifies: identity gap + marker.
-		{SHA: "cp", AuthorEmail: "a@x", CommitterEmail: "b@y", Body: "pick\n\n(cherry picked from commit deadbeef)"},
-		// gap but no marker → skip.
-		{SHA: "gap-no-marker", AuthorEmail: "a@x", CommitterEmail: "b@y", Body: "no marker here"},
-		// marker but no gap (same email) → skip.
-		{SHA: "marker-no-gap", AuthorEmail: "a@x", CommitterEmail: "a@x", Body: "(cherry picked from commit abcd1234)"},
-		// missing committer email → skip.
-		{SHA: "no-committer", AuthorEmail: "a@x", CommitterEmail: "", Body: "(cherry picked from commit abcd1234)"},
-	}
-	got := WalkCherryPicks(head)
-	if len(got) != 1 || !got["cp"] {
-		t.Errorf("WalkCherryPicks = %v, want only {cp:true}", got)
 	}
 }
 

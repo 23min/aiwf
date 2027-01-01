@@ -11,8 +11,7 @@ import (
 
 // TestProvenanceCheck_CleanRepoSilent: after `aiwf init` + a couple
 // of normal verb invocations, `aiwf check` produces no provenance
-// findings. The trailer set is well-formed at every step, so all
-// eleven standing rules stay quiet, and the upstream-aware audit
+// findings. Every commit names its human actor, and the upstream-aware audit
 // pass scans an empty unpushed range without firing the
 // scope-undefined advisory.
 func TestProvenanceCheck_CleanRepoSilent(t *testing.T) {
@@ -35,39 +34,62 @@ func TestProvenanceCheck_CleanRepoSilent(t *testing.T) {
 	}
 }
 
-// TestProvenanceCheck_HandEditedAgentCommit: simulates an external
-// agent commit (no scope, ai/... actor, no on-behalf-of) hand-crafted
-// onto the repo. `aiwf check` fires
-// provenance-no-active-scope.
-func TestProvenanceCheck_HandEditedAgentCommit(t *testing.T) {
+// TestProvenanceCheck_ActorRule pins which commits `aiwf check` reports for
+// their actor: an agent's with no human principal, and a forced one with no
+// actor, here reachable from HEAD only through a merge. The history an older
+// release wrote for an agent working in a scope passes, whatever its scope's
+// state was.
+func TestProvenanceCheck_ActorRule(t *testing.T) {
 	t.Parallel()
-	bin := testutil.AiwfBinary(t)
-	binDir := filepath.Dir(bin)
+	binDir := filepath.Dir(testutil.AiwfBinary(t))
 	root := testutil.SetupGitRepoWithUpstream(t, "peter@example.com")
-	if out, err := testutil.RunBin(t, root, binDir, nil, "init"); err != nil {
-		t.Fatalf("aiwf init: %v\n%s", err, out)
+	for _, args := range [][]string{{"init"}, {"add", "epic", "--title", "Engine"}} {
+		if out, err := testutil.RunBin(t, root, binDir, nil, args...); err != nil {
+			t.Fatalf("aiwf %v: %v\n%s", args, err, out)
+		}
 	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add: %v\n%s", err, out)
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := testutil.RunGit(root, args...)
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(out)
 	}
-	// Hand-craft a malformed commit: ai actor, no principal, no
-	// on-behalf-of. The trailer-coherence rule (non-human actor
-	// without principal) plus the no-active-scope rule both fire.
-	msg := "chore: hand-crafted ai commit\n\n" +
-		"aiwf-verb: promote\n" +
-		"aiwf-entity: E-001\n" +
-		"aiwf-actor: ai/claude\n"
-	if out, err := testutil.RunGit(root, "commit", "--allow-empty", "-m", msg); err != nil {
-		t.Fatalf("git commit: %v\n%s", err, out)
+	commit := func(subject string, trailers ...string) string {
+		t.Helper()
+		git("commit", "--allow-empty", "-m", subject+"\n\naiwf-entity: E-0001\n"+strings.Join(trailers, "\n"))
+		return git("rev-parse", "HEAD")
 	}
+
+	// A scope opened, ended by its epic's promote, and used once more after it.
+	opened := commit("open a scope", "aiwf-verb: authorize", "aiwf-actor: human/peter", "aiwf-to: ai/claude", "aiwf-scope: opened")
+	agent := []string{"aiwf-actor: ai/claude", "aiwf-principal: human/peter", "aiwf-on-behalf-of: human/peter", "aiwf-authorized-by: " + opened}
+	ended := commit("end it", append([]string{"aiwf-verb: promote", "aiwf-to: done", "aiwf-scope-ends: " + opened}, agent...)...)
+	after := commit("act after it ended", append([]string{"aiwf-verb: edit-body"}, agent...)...)
+
+	mainline := git("rev-parse", "--abbrev-ref", "HEAD")
+	git("checkout", "-q", "-b", "side")
+	reported := []string{
+		commit("no human", "aiwf-verb: promote", "aiwf-actor: ai/claude"),
+		commit("no actor", "aiwf-force: by hand"),
+	}
+	// Git reads a trailer with a space before its colon like any other.
+	git("commit", "--allow-empty", "-m", "no actor\n\naiwf-force : by hand")
+	reported = append(reported, git("rev-parse", "HEAD"))
+	git("checkout", "-q", mainline)
+	git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+
 	out, _ := testutil.RunBin(t, root, binDir, nil, "check")
-	// `aiwf check` exits 1 on findings, so we ignore the Go error and
-	// inspect stdout.
-	if !strings.Contains(out, check.CodeProvenanceNoActiveScope) {
-		t.Errorf("expected provenance-no-active-scope finding; got:\n%s", out)
+	for _, sha := range reported {
+		if want := check.CodeProvenanceNoHumanActor + ": commit " + sha[:7]; strings.Count(out, want) != 1 {
+			t.Errorf("want one %q; got:\n%s", want, out)
+		}
 	}
-	if !strings.Contains(out, "provenance-trailer-incoherent") {
-		t.Errorf("expected provenance-trailer-incoherent (missing principal); got:\n%s", out)
+	for _, sha := range []string{opened, ended, after} {
+		if strings.Contains(out, sha[:7]) {
+			t.Errorf("commit %s is reported; got:\n%s", sha[:7], out)
+		}
 	}
 }
 
@@ -111,108 +133,5 @@ func TestProvenanceCheck_UntrailedEntityCommit(t *testing.T) {
 	// either shape.
 	if !strings.Contains(out, "error provenance-untrailered-entity-commit:") {
 		t.Errorf("expected error severity; got:\n%s", out)
-	}
-}
-
-// TestProvenanceCheck_AuthorizationMissing: a hand-crafted commit
-// references an authorize SHA that doesn't exist.
-func TestProvenanceCheck_AuthorizationMissing(t *testing.T) {
-	t.Parallel()
-	bin := testutil.AiwfBinary(t)
-	binDir := filepath.Dir(bin)
-	root := testutil.SetupGitRepoWithUpstream(t, "peter@example.com")
-	if out, err := testutil.RunBin(t, root, binDir, nil, "init"); err != nil {
-		t.Fatalf("aiwf init: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add: %v\n%s", err, out)
-	}
-	msg := "chore: hand-crafted scoped commit\n\n" +
-		"aiwf-verb: promote\n" +
-		"aiwf-entity: E-001\n" +
-		"aiwf-actor: ai/claude\n" +
-		"aiwf-principal: human/peter\n" +
-		"aiwf-on-behalf-of: human/peter\n" +
-		"aiwf-authorized-by: 0000000000000000000000000000000000000000\n"
-	if out, err := testutil.RunGit(root, "commit", "--allow-empty", "-m", msg); err != nil {
-		t.Fatalf("git commit: %v\n%s", err, out)
-	}
-	out, _ := testutil.RunBin(t, root, binDir, nil, "check")
-	if !strings.Contains(out, "provenance-authorization-missing") {
-		t.Errorf("expected provenance-authorization-missing; got:\n%s", out)
-	}
-}
-
-// TestProvenanceCheck_WrapBundleAfterPromoteIsTolerated covers G-0120
-// at the seam: drives `aiwf check` end-to-end against a repo whose
-// commit graph matches the pre-G-0119 wrap-ritual order — an agent
-// authorize-opened scope, then a same-entity terminal-promote (which
-// ends the scope), then a `wrap-epic` artefact commit landing AFTER
-// the scope ended. Pre-fix `aiwf check` printed an
-// `provenance-authorization-ended` error against the wrap commit;
-// post-fix the rule recognises the wrap-bundle pattern and stays
-// silent.
-//
-// The commits are hand-crafted (rather than driven through `aiwf
-// authorize` / `aiwf promote`) so the failing case is reproducible
-// without depending on the rituals plugin being installed in the
-// test environment.
-func TestProvenanceCheck_WrapBundleAfterPromoteIsTolerated(t *testing.T) {
-	t.Parallel()
-	bin := testutil.AiwfBinary(t)
-	binDir := filepath.Dir(bin)
-	root := testutil.SetupGitRepoWithUpstream(t, "peter@example.com")
-	if out, err := testutil.RunBin(t, root, binDir, nil, "init"); err != nil {
-		t.Fatalf("aiwf init: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add: %v\n%s", err, out)
-	}
-	// Authorize-opened commit — hand-crafted so we can pin its SHA via
-	// rev-parse and reference it from the subsequent commits.
-	authMsg := "aiwf authorize E-0001 --to ai/claude\n\n" +
-		"aiwf-verb: authorize\n" +
-		"aiwf-entity: E-0001\n" +
-		"aiwf-actor: human/peter\n" +
-		"aiwf-to: ai/claude\n" +
-		"aiwf-scope: opened\n"
-	if out, err := testutil.RunGit(root, "commit", "--allow-empty", "-m", authMsg); err != nil {
-		t.Fatalf("authorize commit: %v\n%s", err, out)
-	}
-	authSHA, err := testutil.RunGit(root, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatalf("rev-parse authorize: %v\n%s", err, authSHA)
-	}
-	authSHA = strings.TrimSpace(authSHA)
-	// Terminal promote that ends the scope — same entity, with
-	// scope-ends trailer naming the auth SHA.
-	promoteMsg := "aiwf promote E-0001 active -> done\n\n" +
-		"aiwf-verb: promote\n" +
-		"aiwf-entity: E-0001\n" +
-		"aiwf-actor: ai/claude\n" +
-		"aiwf-to: done\n" +
-		"aiwf-principal: human/peter\n" +
-		"aiwf-on-behalf-of: human/peter\n" +
-		"aiwf-authorized-by: " + authSHA + "\n" +
-		"aiwf-scope-ends: " + authSHA + "\n"
-	if out, err := testutil.RunGit(root, "commit", "--allow-empty", "-m", promoteMsg); err != nil {
-		t.Fatalf("promote commit: %v\n%s", err, out)
-	}
-	// Wrap-epic artefact commit, lands AFTER the promote that ended
-	// the scope. Pre-G-0120 this fired authorization-ended; post-fix
-	// the wrap-bundle exception suppresses it.
-	wrapMsg := "chore(E-0001): wrap artefact\n\n" +
-		"aiwf-verb: wrap-epic\n" +
-		"aiwf-entity: E-0001\n" +
-		"aiwf-actor: ai/claude\n" +
-		"aiwf-principal: human/peter\n" +
-		"aiwf-on-behalf-of: human/peter\n" +
-		"aiwf-authorized-by: " + authSHA + "\n"
-	if out, err := testutil.RunGit(root, "commit", "--allow-empty", "-m", wrapMsg); err != nil {
-		t.Fatalf("wrap commit: %v\n%s", err, out)
-	}
-	out, _ := testutil.RunBin(t, root, binDir, nil, "check")
-	if strings.Contains(out, "provenance-authorization-ended") {
-		t.Errorf("wrap-bundle commit fired authorization-ended despite same-entity terminal promote:\n%s", out)
 	}
 }

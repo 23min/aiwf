@@ -499,3 +499,28 @@ matched every updated record. The inventories were sorted again.
 | `aiwfx-wrap-epic/SKILL.md` | `401ea9f2e66bee3f57f197e11dae70018eadd329748d8a7be73da66ceaac202e` | `7f047a4eaf675b558458d4084f8e345696dcc64ce166b08449949125fb96e209` |
 | `aiwfx-wrap-milestone/SKILL.md` | `dc4de2d89872255a4543a6731968bfa0fcf21a101f78f31f1a133c4c6dc0b2a6` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` |
 | `wf-patch/SKILL.md` | `0460911f5b4b9ce7c02464c1d8ded8e4393d1468d570525d328d5835aa5e3e8c` | `6f0bbddb8c23339a4d9eb263c64db75a200d80942d322d7a741eda78562b3276` |
+
+## One rule for a commit's actor
+
+M-0370 replaces the check rules on scopes, principals and agents with one rule on a
+commit's actor, and `aiwf-check` names its code in their place, and the shallow-clone
+warning's new one. `aiwf-acknowledge` and `aiwf-check` also correct what they say about
+`forced-untrailered`. The two start rituals drop their mention of the removed isolation
+rule, and say that every verb refuses a non-human actor where they credited a coherence
+rule. The six inventories change only the records listed below; all other
+records stay frozen.
+
+Provenance: derived in the Linux development container on 2026-12-30 without the renderer.
+The start-epic and start-milestone adapters are rendered from fragments: `init
+--no-prompt` with a binary built from `4604e441f` reproduced their frozen records, and the
+source edit applied to those bytes gave the updated ones. For the other two, the embedded
+source at `4604e441f`, which carries no `{{aiwf:…}}` token, reproduces its frozen record,
+and the changed source gives the updated one. The candidate binary's materialized files
+matched every updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-acknowledge/SKILL.md` | `796c1400e2cdc5399ea24d61032f976121a6dcc9784662eccabd5f60f5330672` | `048d1fd27665e37bf8c05060caf592b92197ca92a2e347f520da2fc403b7f6af` |
+| `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3` |
+| `aiwfx-start-epic/SKILL.md` | `bc621275db18763a0bc2c9cd8e4b1cc1f3f070a12c2f446f30b32a20ea432b72` | `a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6` |
+| `aiwfx-start-milestone/SKILL.md` | `a468660323e607cd303ab68005d686b89d2dc680e8ca605ae3e17d047b9c8d5d` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` |

@@ -273,13 +273,13 @@ var hintTable = map[string]string{
 	// commit bypasses the kernel's FSM in a way the per-subcode predicate
 	// catches. Three subcodes cover the territory: illegal-transition
 	// (change outside the FSM), forced-untrailered (sovereign-act-shape
-	// change without aiwf-force), manual-edit (legal FSM step but no
+	// change with neither a human actor nor aiwf-force), manual-edit (legal FSM step but no
 	// aiwf-verb trailer at all). Hints land here ahead of M-0130/AC-2/3/4
 	// per the A2 sequencing decision: PolicyFindingCodesHaveHints is
 	// one-directional (fires on emitted codes lacking hints, not on hints
 	// lacking codes), so landing the hints first is safe.
 	"fsm-history-consistent/illegal-transition": "the status change is not a legal step in the kind's FSM and the commit has no `aiwf-force:` trailer; re-route through `aiwf promote <id> <to>` (which only accepts legal moves), or wield sovereign override via `aiwf <verb> --force --reason \"...\"` when the exceptional flip is genuinely warranted",
-	"fsm-history-consistent/forced-untrailered": "the status change matches a sovereign-act shape (e.g., epic `proposed → active`) that requires explicit override but the commit has no `aiwf-force:` trailer; re-run the mutation as `aiwf <verb> <id> --force --reason \"...\"` so the override lands in the trailers, or undo the change via the corresponding inverse verb",
+	"fsm-history-consistent/forced-untrailered": "a person must answer for this status change (e.g., epic `proposed → active`), and the commit names none in `aiwf-actor:`; if the commit is not pushed yet, drop it and run `aiwf promote <id> <status>` or `aiwf cancel <id>`, which records you as the actor. Ratify a commit already in history with `aiwf acknowledge illegal <sha> --reason \"...\"`",
 	"fsm-history-consistent/manual-edit":        "the status change has no `aiwf-verb:` trailer (manual `git commit` bypassed the kernel); re-route through the appropriate verb (`aiwf promote`, `aiwf cancel`), or record the exceptional flip via `aiwf <verb> --audit-only --reason \"...\"` after correcting the file by hand — the audit-only commit clears the finding",
 	// M-0137/AC-4: history-walk-error subcode. The M-0130 walker
 	// silently swallowed walker failures; M-0137 surfaces them as
@@ -299,27 +299,14 @@ var hintTable = map[string]string{
 	"validator-error":                       "every valid fixture failed — the schema or the validator invocation is likely broken; fix the `command:` under `contracts.validators` in aiwf.yaml (or the schema) and re-run `aiwf contract verify`",
 	"environment":                           "install the validator via `aiwf contract recipe install <name>`, or fix its `command:` under `contracts.validators` in aiwf.yaml",
 
-	// I2.5 provenance standing rules. These fire on commit history,
-	// not on tree state — hints point to the verb / repair path that
-	// would have produced a coherent commit.
-	"provenance-trailer-incoherent": "amend the offending commit via `git commit --amend` so its trailer set obeys the required-together / mutually-exclusive rules in `docs/design/provenance-model.md`",
-	// The actor constraint is not restated here: this hint offers
-	// --force, so forceCaveatSentence supplies it, and leading with it
-	// too put the same claim in adjacent sentences.
-	"provenance-force-non-human":                        "have a human re-run the mutation as `aiwf <verb> <id> --force --reason \"...\"`, or drop the force and re-route through the normal verb",
+	// These fire on commit history, not on tree state. withRatificationHint adds
+	// what to do about a commit that has already been published.
 	"provenance-actor-malformed":                        "set `git config user.email` to a valid address and re-run via `aiwf doctor`; the actor trailer is derived from `<localpart>` of the email",
-	"provenance-principal-non-human":                    "`aiwf-principal:` must be `human/<id>` (agents and bots cannot be principals); amend the trailer via `git commit --amend`",
-	"provenance-on-behalf-of-non-human":                 "`aiwf-on-behalf-of:` must name a human principal; read the originating authorize commit with `aiwf history <scope-entity>` and amend the trailer via `git commit --amend`",
-	"provenance-authorized-by-malformed":                "`aiwf-authorized-by:` must be 7–40 hex (the SHA of the authorize commit); copy it from `aiwf history <scope-entity>`",
-	"provenance-authorization-missing":                  "the SHA does not name an `aiwf-verb: authorize / aiwf-scope: opened` commit; find it with `aiwf history <scope-entity>` and use the full SHA",
-	"provenance-authorization-out-of-scope":             "the scope-entity does not reach the target via the reference graph; open a scope on the right entity with `aiwf authorize <id> --to <agent>`, or run the verb on something the existing scope already reaches",
-	"provenance-authorization-ended":                    "the scope was already ended (by a closing promote or cancel, or by `aiwf authorize <id> --end`); open a fresh scope with `aiwf authorize <id> --to <agent>`",
-	"provenance-authorization-paused":                   "the scope was paused (by `aiwf authorize <id> --pause`) when this commit landed, so it authorized nothing; resume it with `aiwf authorize <id> --resume \"<reason>\"` before the agent works under it again",
-	"provenance-no-active-scope":                        "an actor that is not `human/...` needs an active authorization; run `aiwf authorize <id> --to <agent>` before retrying the verb",
-	"provenance-audit-only-non-human":                   "`--audit-only` is a sovereign act; only humans may backfill audit trails (have a human invoke `aiwf <verb> --audit-only --reason ...`)",
+	"provenance-no-human-actor":                         "aiwf records the human who ran a verb in `aiwf-actor:`; if the commit is not pushed yet, drop it and make the change with `aiwf <verb>`, or, when no verb makes such a commit, add the line with `git commit --amend --trailer \"aiwf-actor: human/<id>\"`",
 	"provenance-untrailered-entity-commit":              "the commit modified this entity via plain `git commit`; two recovery paths: (1) `aiwf acknowledge illegal <sha> --for-entity <id> --reason \"...\"` — SHA-verified per-(commit, entity) ack, the kernel walks `git diff-tree` to confirm the binding (G-0231 item 3); (2) `aiwf promote <id> <state> --audit-only --reason \"...\"` or `aiwf cancel <id> --audit-only --reason \"...\"` — per-entity blanket, no SHA binding. Use (1) for body-edit acks where the SHA is real and the kernel should verify; use (2) for status flips where the per-entity blanket fits. Either clears the matching finding on the next push.",
 	"provenance-untrailered-entity-commit/squash-merge": "the squash-merge from the GitHub UI dropped the original commits' aiwf-verb trailers; switch the repo's merge strategy to rebase-merge or `--no-ff` merge for branches that touch entity files, OR run `aiwf <verb> <id> --audit-only --reason \"...\"` per entity touched to backfill the audit trail",
 	"provenance-untrailered-scope-undefined":            "the audit range is undefined; configure an upstream (`git push -u origin <branch>`) or pass `aiwf check --since <ref>` to opt back in",
+	"shallow-history":                                   "fetch the rest with `git fetch --unshallow`, or in CI set `fetch-depth: 0` on `actions/checkout`; then re-run `aiwf check`",
 
 	// G-0150: trailer-verb-unknown fires when a commit's `aiwf-verb:`
 	// value is neither in the running binary's Cobra verb tree nor in
@@ -356,23 +343,7 @@ var hintTable = map[string]string{
 	// advisory for the operator to resolve.
 	"roadmap-case-collision": "remove one case-variant of the roadmap file (`git rm`) so a single canonical ROADMAP.md (or the lowercase convention the repo already uses) remains at the repo root",
 
-	// isolation-escape — AI-actor commit on a branch that doesn't
-	// match the active scope's recorded aiwf-branch:. Three sovereign
-	// override paths leave a clean audit trail; the hint names all
-	// three so an operator who hits the finding sees a single place
-	// that lists every legitimate way out. acknowledge-illegal is
-	// listed first as the canonical kernel-native path — separate
-	// empty commit, no history rewrite, traces via `aiwf history`
-	// through the aiwf-force-for trailer; the cherry-pick and amend
-	// paths remain documented for the cases where a human re-author
-	// or in-place sovereign override is the right shape. Lineage via
-	// `aiwf history` covers M-0106 (original 2-path hint) and
-	// M-0159/AC-9 (acknowledge-illegal addition).
-	"isolation-escape":                    "the AI-actor commit landed on a branch that doesn't match the active scope's recorded `aiwf-branch:`. Override paths: (a) canonical: run `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor — records a separate audit-trail commit (aiwf-verb: acknowledge-illegal + aiwf-force-for: <sha>) that silences the finding without rewriting the original commit; (b) re-author via `git cherry-pick -x <sha>` — preserves the marker and changes the committer to a human, suppressing the finding; (c) amend the violating commit with `git commit --amend --trailer 'aiwf-force: <reason>'` and an `aiwf-actor: human/<id>` trailer to record the sovereign override. See E-0030 epic body §\"Sovereign override surface\" for the audit trail each path produces.",
-	"isolation-escape-oracle-failure":     "advisory: the branch-choreography oracle could not resolve one or more refs, so isolation-escape could not be checked for the affected commits. It fails shut on correctness (no false positives) and fails open on coverage, so this is operator visibility, not a blocker — inspect the named ref (`git show-ref <ref>`) and re-run `aiwf check` once it resolves. See D-0019 for the contract.",
-	"isolation-escape-shallow-clone":      "the repository is a shallow clone, so the per-commit branch map is left empty and isolation-escape can't run (a total-coverage gap). Unshallow with `git fetch --unshallow`, or in CI use `actions/checkout@vN` with `fetch-depth: 0`.",
-	"isolation-escape-orphaned-ai-commit": "an AI-actor commit was orphaned by a non-fast-forward update (force-push) on a ritual branch, so the kernel can't tell whether it was on the correct branch. Review the commit; if it was deliberate sovereign-human work, record it via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor.",
-	"promote-on-wrong-branch":             "an activating-promote (e.g. `aiwf promote E-NNNN active` / `aiwf promote M-NNNN in_progress`) landed on a branch other than the entity's expected parent branch, contrary to ADR-0010 (sovereign acts land on the parent branch before the ritual branch is cut). Land future activations on the parent branch; if this placement was deliberate, silence the commit via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor, or add an `aiwf-force: <reason>` trailer to the promote commit.",
+	"promote-on-wrong-branch": "an activating-promote (e.g. `aiwf promote E-NNNN active` / `aiwf promote M-NNNN in_progress`) landed on a branch other than the entity's expected parent branch, contrary to ADR-0010 (sovereign acts land on the parent branch before the ritual branch is cut). Land future activations on the parent branch; if this placement was deliberate, silence the commit via `aiwf acknowledge illegal <sha> --reason \"<text>\"` as a human actor, or add an `aiwf-force: <reason>` trailer to the promote commit.",
 }
 
 // HintFor returns the canonical action hint for a given code+subcode.
@@ -387,12 +358,6 @@ var hintTable = map[string]string{
 //
 // Each join supplies a sentence break, since most table hints are
 // written without closing punctuation and a few are not.
-//
-// The two overlap on exactly one code — provenance-force-non-human,
-// which both offers the flag and is ratifiable — and it takes both.
-// Neither is conditioned on the other: the actor constraint has one
-// home, forceCaveatSentence, and a hint that would otherwise state it
-// again leaves it to the caveat.
 func HintFor(code, subcode string) string {
 	if subcode != "" {
 		if h, ok := hintTable[code+"/"+subcode]; ok {
@@ -462,11 +427,13 @@ func ratifiableByAcknowledgment(code string) bool {
 //
 // It states the scope as well as the command, because the scope is the
 // part that surprises: the acknowledgment clears the commit, so a
-// reason written about one finding retires every other finding against
-// the same commit too.
+// reason written about one finding retires the commit's others too. The one
+// it leaves standing is named, because it can sit on the same commit and
+// still block a push.
 const ratificationSentence = "A commit already in history cannot be re-run or corrected in place — " +
 	"ratify it with `aiwf acknowledge illegal <sha> --reason \"...\"`, which clears every " +
-	"provenance finding against that one commit (and nothing on any other)."
+	"provenance finding against that one commit (and nothing on any other), except " +
+	"`provenance-untrailered-entity-commit`: that one needs `--for-entity <id>` as well."
 
 // withRatificationHint appends ratificationSentence when code is
 // ratifiable and hint is non-empty. An empty hint stays empty: a code
@@ -490,11 +457,10 @@ func withRatificationHint(code, hint string) string {
 // offersForceAsRemedy reports whether hint presents `--force` as
 // something the reader can type to clear the finding.
 //
-// The pairing with `--reason` is the discriminator, taken from the
-// kernel's own reading of the flag in internal/policies/sovereign.go:
-// `--force` alone is force-replace on the contract and update verbs, a
-// different word spelled the same, and the sovereign override always
-// requires a reason alongside it. It also separates offering the flag
+// The pairing with `--reason` is the discriminator: `--force` alone is
+// force-replace on the contract and update verbs, a different word spelled
+// the same, and the sovereign override always requires a reason alongside
+// it. It also separates offering the flag
 // from naming it — milestone-cancelled-incomplete-acs mentions `--force`
 // precisely to say no such override exists for that transition, and
 // appending the caveat there would contradict the hint it lengthened.

@@ -62,14 +62,6 @@ func GlobalRules() []Rule {
 			Sources:           RuleSource{Audit: []string{"R-AUDIT-0122"}, FP: []string{"R-FP-0133"}, Decision: "D-0111"},
 		},
 		{
-			Preconditions:     []Predicate{{Subject: "scope-reach", Op: "==", Value: "false"}},
-			Outcome:           OutcomeIllegal,
-			ExpectedErrorCode: "provenance-authorization-out-of-scope",
-			RejectionLayer:    RejectionLayerVerbTime,
-			BlockingStrict:    true,
-			Sources:           RuleSource{Decision: "D-0006"},
-		},
-		{
 			Verb: "authorize",
 			Preconditions: []Predicate{
 				{Subject: "target-agent-role", Op: "==", Value: "ai"},

@@ -15,9 +15,7 @@ import (
 )
 
 // id_rename_untrailered_test.go — M-0160/AC-4 REFACTOR: hint-flow
-// pin for the new id-rename-untrailered rule, mirroring the
-// M-0106/AC-12 + M-0159/AC-9 patterns at
-// internal/cli/check/isolation_escape_test.go.
+// pin for the id-rename-untrailered rule.
 //
 // The unit test at internal/check/id_rename_untrailered_test.go
 // asserts the rule emits a finding with the expected message

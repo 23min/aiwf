@@ -2,13 +2,21 @@ package check
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+
+	"github.com/23min/aiwf/internal/check"
+	"github.com/23min/aiwf/internal/entity"
+	"github.com/23min/aiwf/internal/tree"
 )
 
 // provenance_gather_activation_test.go — G-0270 (round-2 independent
 // review finding): gatherActivationCommitsLocalBranches must be scoped
 // to LOCAL branches only (`git log --branches`), symmetric with
-// branchTips (built from listRitualBranches, which also reads
+// branchTips (built by localBranchTips, which also reads
 // refs/heads/ only). Using `--all` instead also pulls in remote-tracking
 // refs — surfacing a commit that exists only on `refs/remotes/origin/*`
 // as a candidate with no local tip to judge it against, so
@@ -105,6 +113,102 @@ func TestGatherActivationCommitsLocalBranches_IncludesLocalNonHEADBranch(t *test
 	if !found {
 		t.Fatalf("gatherActivationCommitsLocalBranches did not include commit %s on a local branch other than the one currently checked out", localSHA)
 	}
+}
+
+// TestRunProvenanceCheck_JudgesActivationsHEADCannotReach pins that an
+// activation is judged against its expected branch wherever HEAD is: the one on
+// the configured trunk is silent from a branch cut before it, and the one on
+// another branch is reported from there.
+func TestRunProvenanceCheck_JudgesActivationsHEADCannotReach(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	root := t.TempDir()
+	gitRun(t, root, "init", "-q", "--initial-branch=develop")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	if err := os.WriteFile(filepath.Join(root, "aiwf.yaml"), []byte("allocate:\n  trunk: refs/heads/develop\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	activate := func(id string) {
+		gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "aiwf promote "+id+" proposed -> active",
+			"--trailer", "aiwf-verb: promote", "--trailer", "aiwf-entity: "+id, "--trailer", "aiwf-actor: human/test", "--trailer", "aiwf-to: active")
+	}
+	gitRun(t, root, "branch", "old")
+	gitRun(t, root, "checkout", "-q", "-b", "stray")
+	activate("E-0002")
+	gitRun(t, root, "checkout", "-q", "develop")
+	activate("E-0001")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "later work on trunk")
+	gitRun(t, root, "checkout", "-q", "old")
+
+	tr := &tree.Tree{Entities: []*entity.Entity{
+		{ID: "E-0001", Kind: entity.KindEpic, Path: "work/epics/E-0001-right/epic.md"},
+		{ID: "E-0002", Kind: entity.KindEpic, Path: "work/epics/E-0002-wrong/epic.md"},
+	}}
+	findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"promote": {}}, nil, nil, mustHead(t, ctx, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := misplacedActivations(findings); !slices.Equal(got, []string{"E-0002"}) {
+		t.Errorf("misplaced activations reported for %v, want only E-0002", got)
+	}
+}
+
+// TestRunProvenanceCheck_JudgesPastAnUnreadableBranch pins what a branch and a tag
+// whose commits git no longer has do to the rule: an activation expected on that
+// branch is not judged, though another branch still holds it, and one expected on
+// any other branch is.
+func TestRunProvenanceCheck_JudgesPastAnUnreadableBranch(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	root := t.TempDir()
+	gitRun(t, root, "init", "-q", "--initial-branch=main")
+	gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "seed")
+	activate := func(id, status string) {
+		gitRun(t, root, "commit", "-q", "--allow-empty", "-m", "aiwf promote "+id+" -> "+status,
+			"--trailer", "aiwf-verb: promote", "--trailer", "aiwf-entity: "+id, "--trailer", "aiwf-actor: human/test", "--trailer", "aiwf-to: "+status)
+	}
+	gitRun(t, root, "checkout", "-q", "-b", "stray")
+	activate("E-0002", "active")
+	gitRun(t, root, "checkout", "-q", "-b", "epic/E-0001-broken", "main")
+	activate("M-0001", "in_progress")
+	gitRun(t, root, "checkout", "-q", "-b", "milestone/M-0001-readable")
+	missing := strings.Repeat("12", 20)
+	tagFile := filepath.Join(t.TempDir(), "tag")
+	if err := os.WriteFile(tagFile, []byte("object "+missing+"\ntype commit\ntag broken\ntagger t <t@example.com> 0 +0000\n\nbroken\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for ref, sha := range map[string]string{
+		"heads/epic/E-0001-broken": missing,
+		"tags/broken":              gitOutput(t, root, "hash-object", "-t", "tag", "-w", "--literally", tagFile),
+	} {
+		if err := os.WriteFile(filepath.Join(root, ".git", "refs", filepath.FromSlash(ref)), []byte(sha+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	tr := &tree.Tree{Entities: []*entity.Entity{
+		{ID: "E-0001", Kind: entity.KindEpic, Path: "work/epics/E-0001-broken/epic.md"},
+		{ID: "E-0002", Kind: entity.KindEpic, Path: "work/epics/E-0002-wrong/epic.md"},
+		{ID: "M-0001", Kind: entity.KindMilestone, Parent: "E-0001", Path: "work/epics/E-0001-broken/M-0001-readable.md"},
+	}}
+	findings, err := RunProvenanceCheck(ctx, root, tr, "", map[string]struct{}{"promote": {}}, nil, nil, mustHead(t, ctx, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := misplacedActivations(findings); !slices.Equal(got, []string{"E-0002"}) {
+		t.Errorf("misplaced activations reported for %v, want only E-0002", got)
+	}
+}
+
+// misplacedActivations returns the entity of each promote-on-wrong-branch finding.
+func misplacedActivations(findings []check.Finding) []string {
+	var ids []string
+	for i := range findings {
+		if findings[i].Code == check.CodePromoteOnWrongBranch.ID {
+			ids = append(ids, findings[i].EntityID)
+		}
+	}
+	return ids
 }
 
 // TestParseActivationCommitsLocalBranches_DropsMalformedRecord pins

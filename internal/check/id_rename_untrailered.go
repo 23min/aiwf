@@ -33,9 +33,7 @@ import (
 //
 // The code carries [codes.ClassBranchChoreography] — the layer-4
 // kernel carve-out per ADR-0011 — so the rule joins the
-// branch-policing finding set alongside isolation-escape, which
-// polices the AI-actor-on-wrong-branch shape of the same
-// trunk-collision-resolution discipline surface.
+// branch-policing finding set alongside promote-on-wrong-branch.
 //
 // Severity is warning at first land (per the M-0106 / G-0150
 // chokepoint-rule precedent); a future decision (recorded as a
@@ -98,9 +96,8 @@ func RunIDRenameUntrailered(renames []UntrailedIDRename, ackedSHAs map[string]bo
 	for _, r := range renames {
 		if ackedSHAs[r.SHA] {
 			// M-0159/AC-3 — retroactive acknowledgment exempts this
-			// commit. Same per-SHA closed-set semantics as the other
-			// three ack-consuming rules (fsm-history-consistent,
-			// isolation-escape, trailer-verb-unknown).
+			// commit, with the per-SHA closed-set semantics every
+			// consumer of the map shares (see WalkAcknowledgedSHAs).
 			continue
 		}
 		entityID := r.NewID
@@ -128,9 +125,7 @@ func RunIDRenameUntrailered(renames []UntrailedIDRename, ackedSHAs map[string]bo
 //
 // Returns nil for all error conditions — ref empty, ref unresolved,
 // no commits on HEAD, no common ancestor, transient git subprocess
-// failure. Matches WalkCherryPicks's "benign fail-shut" precedent
-// at internal/check/cherry_picks.go: the rule degrades to "no
-// records" rather than blocking `aiwf check` on a git hiccup, since
+// failure. The rule degrades to "no records" rather than blocking `aiwf check` on a git hiccup, since
 // the chokepoint is one rule among many and a transient git
 // failure should surface other findings rather than aborting the
 // pass.

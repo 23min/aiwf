@@ -85,7 +85,7 @@ func TestClassifyPromoteOnWrongBranchDetection(t *testing.T) {
 			name:   "not detected: findings exist but none is promote-on-wrong-branch",
 			epicID: "E-0001",
 			findings: []verbEnvelopeFinding{
-				{Code: "isolation-escape", EntityID: "E-0001"},
+				{Code: "id-rename-untrailered", EntityID: "E-0001"},
 			},
 			wantSubstring: "G-0270",
 		},

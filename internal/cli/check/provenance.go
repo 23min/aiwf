@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/23min/aiwf/internal/check"
@@ -18,10 +17,9 @@ import (
 	"github.com/23min/aiwf/internal/tree"
 )
 
-// RunProvenanceCheck walks every commit reachable from HEAD that
-// carries any `aiwf-*` trailer and runs the I2.5 standing rules
-// against the result. It also runs the step-7b untrailered-entity-
-// commit warning, scoped per the rules in ResolveUntrailedRange:
+// RunProvenanceCheck judges the actor of every commit reachable from HEAD.
+// It also runs the untrailered-entity-commit audit, scoped per the rules in
+// ResolveUntrailedRange:
 //   - --since <ref> on the verb wins.
 //   - Otherwise `@{u}..HEAD` when an upstream is configured, less the
 //     commits already on the remote's trunk.
@@ -33,12 +31,6 @@ import (
 //
 // Returns a single concatenated finding slice; transport errors
 // propagate.
-//
-// Why grep on `^aiwf-` for the standing rules: every rule is keyed
-// on at least one aiwf trailer (actor, principal, scope-ends, etc.).
-// Untrailered commits are handled by the separate step-7b audit pass,
-// which uses a different filter (range scoped per ResolveUntrailedRange,
-// no trailer grep).
 //
 // M-0159/AC-3: ackedSHAs is the gather-layer-computed map of
 // retroactively-acknowledged commit SHAs (via
@@ -52,118 +44,27 @@ func RunProvenanceCheck(ctx context.Context, root string, t *tree.Tree, since st
 	if !cliutil.HasCommits(ctx, root) {
 		return nil, nil
 	}
-	commits := provenanceCommitsFromHead(head)
-	findings := check.RunProvenance(commits, t, ackedSHAs)
-	// M-0106: isolation-escape rule. Wire the git-backed BranchOracle
-	// (built once per check invocation across the ritual-branch set)
-	// to the kernel rule. An oracle-construction error is non-fatal —
-	// the rule degrades to "unknown branch, silent" rather than
-	// blocking the entire check pass, because branch-policing is one
-	// rule among many and a failure here should not mask the others.
-	//
-	// M-0159/AC-6: cherry-pick gather-side wired via
-	// check.WalkCherryPicks. Closes G-0202 — the parked gather that
-	// left this call passing nil. The walker walks HEAD's reachable
-	// history once per check invocation, applies the both-signals
-	// contract (marker AND committer-vs-author email gap), and
-	// returns the set of sovereign-human cherry-pick re-author SHAs
-	// the rule should exempt. The rule's docstring at
-	// internal/check/isolation_escape.go:67-78 pins the contract;
-	// the walker is the gather-side derivation.
-	// M-0216 AC-6: build the shared commit DAG once (one `git rev-list
-	// --all --reflog --parents`) and feed it to BOTH the isolation-escape
-	// oracle's first-parent index (replacing 46 per-branch `rev-list
-	// --first-parent`) and the orphaned-AI-commit ancestry walk
-	// (replacing the per-pair `merge-base`). A nil DAG (rev-list failed)
-	// makes each consumer fall back to its per-call git path.
-	dag, _ := check.BuildCommitDAG(ctx, root)
-	// G-0270 Part 1: resolve the configured trunk short name once and
-	// thread it everywhere the oracle/reflog-walk family previously
-	// hardcoded the literal "main" — a repo configured with a
-	// different trunk branch name silently mis-excluded its own trunk
-	// from ritual-branch enumeration otherwise.
-	trunkShort := cliutil.ConfiguredTrunkBranchShortName(root)
-	if oracle, oErr := newGitBranchOracle(ctx, root, dag, trunkShort); oErr == nil {
-		cherryPicked := check.WalkCherryPicks(head)
-		findings = append(findings, check.RunIsolationEscape(commits, oracle, cherryPicked, ackedSHAs)...)
-		// M-0161/AC-5: force-push orphan detection. Walk each
-		// ritual ref's reflog for non-fast-forward updates;
-		// surface orphaned AI-actor commits as
-		// isolation-escape-orphaned-ai-commit warnings. Composes
-		// with M-0159/AC-3 acknowledge-illegal via the shared
-		// ackedSHAs map.
-		orphans := check.WalkOrphanedAICommits(ctx, root, dag, trunkShort, oracle)
-		findings = append(findings, check.RunOrphanedAICommits(orphans, ackedSHAs)...)
-		// M-0161/AC-3 + AC-4 + AC-5 / D-0019: surface oracle
-		// coverage gaps. Per-ref failures emit isolation-escape
-		// -oracle-failure (advisory; AC-3); the shallow-clone
-		// capability emits the separate isolation-escape-
-		// shallow-clone warning (AC-4); the reflog-disabled
-		// capability rides AC-3's advisory per AC-5 body
-		// line 350. All ride fail-shut on correctness — the
-		// isolation-escape rule does not fire on commits whose
-		// branch resolution lost coverage.
-		for _, oe := range oracle.OracleErrors() {
-			switch oe.Capability {
-			case "shallow-clone":
-				findings = append(findings, check.Finding{
-					Code:     check.CodeIsolationEscapeShallowClone.ID,
-					Severity: check.SeverityWarning,
-					Message:  "isolation-escape coverage is incomplete: this repository is a shallow clone (rev-list returns commits only within the shallow boundary).",
-					Hint:     "unshallow with `git fetch --unshallow`, or in CI use `actions/checkout@vN` with `fetch-depth: 0`; after unshallowing, re-run `aiwf check`.",
-				})
-			case "reflog-disabled":
-				findings = append(findings, check.Finding{
-					Code:     check.CodeIsolationEscapeOracleFailure.ID,
-					Severity: check.SeverityWarning,
-					Message:  "branch oracle could not run force-push orphan detection: core.logAllRefUpdates=false (reflog disabled); isolation-escape-orphaned-ai-commit coverage is incomplete",
-					Hint: fmt.Sprintf(
-						"%v",
-						oe.Err,
-					),
-				})
-			default:
-				findings = append(findings, check.Finding{
-					Code:     check.CodeIsolationEscapeOracleFailure.ID,
-					Severity: check.SeverityWarning,
-					Message: fmt.Sprintf(
-						"branch oracle could not index ritual ref %q (%s); isolation-escape coverage is incomplete for commits reachable only via this ref",
-						oe.Ref, oe.Capability,
-					),
-					Hint: fmt.Sprintf(
-						"investigate ref %q: %v; the isolation-escape rule still polices every healthy ref",
-						oe.Ref, oe.Err,
-					),
-				})
-			}
-		}
+	findings, sErr := shallowHistoryFindings(ctx, root)
+	if sErr != nil { //coverage:ignore HasCommits has already run git in this repository, and `git rev-parse --is-shallow-repository` fails only outside one
+		return nil, sErr
 	}
+	findings = append(findings, check.RunProvenance(head, ackedSHAs)...)
+	trunkShort := cliutil.ConfiguredTrunkBranchShortName(root)
 
 	// M-0161/AC-8 (G-0209) + G-0270: promote-on-wrong-branch
 	// detection. Activating-promote commits (epic → active,
 	// milestone → in_progress) must land on the parent branch per
-	// ADR-0010. Decoupled from the gitBranchOracle above (its
-	// candidate set is deliberately narrowed to ritual-shaped branch
-	// NAMES, which is exactly what let an activation commit on an
-	// arbitrarily-named branch escape detection in the G-0270
-	// incident) — this rule instead resolves each expected branch's
-	// tip directly and asks the shared commit DAG for ancestry,
-	// independent of any branch's name.
-	//
-	// branches is fetched once here (a second `git for-each-ref`
-	// beyond the oracle's own internal fetch above) rather than
-	// threading gitBranchOracle's internal slice out of its
-	// constructor — keeps that already-tested constructor's error
-	// contract untouched; a second cheap ref enumeration is not the
-	// per-ref/per-commit fan-out this codebase's performance work
-	// (E-0053) was about eliminating.
-	if branches, bErr := listRitualBranches(ctx, root, trunkShort); bErr == nil {
-		branchTips := branchTipsByName(branches)
+	// ADR-0010. The rule resolves each expected branch's tip and asks
+	// the commit DAG for ancestry, so it finds an activation commit
+	// whatever the name of the branch it landed on. A nil DAG (the
+	// rev-list failed) silences it.
+	if branchTips, bErr := localBranchTips(ctx, root); bErr == nil {
+		dag, _ := check.BuildCommitDAG(ctx, root)
 		expectedBranches := expectedParentBranchesForPromote(t, trunkShort)
 		// G-0270 Part 3: candidate commits for THIS rule alone are
 		// gathered across every LOCAL branch (--branches), not just HEAD.
-		// Every other provenance rule keeps the narrower head-scoped
-		// `commits` above — the HEAD-only walk is exactly why the
+		// The actor rule keeps the narrower head-scoped
+		// `head` above — the HEAD-only walk is exactly why the
 		// G-0270 incident's misplaced activation commit was never
 		// even considered a candidate when `aiwf check` ran from a
 		// different branch/worktree than the one it landed on.
@@ -419,45 +320,23 @@ func ParseUntrailedCommits(s string) []check.UntrailedCommit {
 	return out
 }
 
-// provenanceTrailerLineRE matches a commit whose message carries an
-// aiwf-* trailer line, reproducing the prior `git log -E --grep
-// '^aiwf-[a-z-]+:'` filter in-memory. `(?m)` makes `^` match the start
-// of any line in the body, exactly as git's ERE `^` does against the
-// log message. Verified to select the identical commit set on the
-// kernel tree (M-0216/AC-5).
-var provenanceTrailerLineRE = regexp.MustCompile(`(?m)^aiwf-[a-z-]+:`)
-
-// provenanceCommitsFromHead returns every HEAD-reachable commit whose
-// message carries any aiwf-* trailer, oldest-first — derived from the
-// shared head walk (M-0216/AC-5) instead of its own `git log --reverse
-// -E --grep` pass. The output shape matches scope.Commit (SHA + parsed
-// trailers) so check.RunProvenance stays I/O-free. head is already
-// oldest-first (WalkHeadCommits uses --reverse), so the order
-// RunProvenance depends on is preserved.
-func provenanceCommitsFromHead(head []check.HeadCommit) []scope.Commit {
-	var commits []scope.Commit
-	for i := range head {
-		c := &head[i]
-		if c.SHA == "" || !provenanceTrailerLineRE.MatchString(c.Body) {
-			continue
+// localBranchTips maps the name of each local branch, without refs/heads/, to its
+// tip SHA.
+func localBranchTips(ctx context.Context, root string) (map[string]string, error) {
+	cmd := exec.CommandContext(ctx, "git", "for-each-ref", "refs/heads/", "--format=%(refname:lstrip=2)%00%(objectname)")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git for-each-ref in %s: %w", root, err)
+	}
+	tips := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		name, tip, ok := strings.Cut(strings.TrimSpace(line), "\x00")
+		if ok {
+			tips[name] = tip
 		}
-		commits = append(commits, scope.Commit{
-			SHA:      c.SHA,
-			Trailers: c.Trailers,
-		})
 	}
-	return commits
-}
-
-// branchTipsByName reduces a ritualBranch slice (as listRitualBranches
-// returns) to a name → tip-SHA map, for check.RunPromoteOnWrongBranch's
-// ancestor-check lookup (G-0270).
-func branchTipsByName(branches []ritualBranch) map[string]string {
-	tips := make(map[string]string, len(branches))
-	for _, b := range branches {
-		tips[b.Name] = b.Tip
-	}
-	return tips
+	return tips, nil
 }
 
 // activationPromoteGrepPattern selects commits whose message carries an
@@ -471,7 +350,7 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 // gatherActivationCommitsLocalBranches returns every commit reachable
 // from any LOCAL branch (`git log --branches`) whose message carries an
 // `aiwf-verb: promote` trailer line, oldest-first. G-0270: every other
-// provenance rule is fed provenanceCommitsFromHead's HEAD-scoped
+// provenance rule is fed WalkHeadCommits' HEAD-scoped
 // commits, which is exactly why the reported incident's misplaced
 // epic-activation commit was never even considered a candidate —
 // `aiwf check` was run from a different branch than the one the commit
@@ -482,8 +361,8 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 //
 // Scoped to local branches (`--branches`), not `--all` (which also
 // pulls in remote-tracking refs and tags): the branchTips map this
-// rule checks candidates against (provenance.go's caller, via
-// listRitualBranches) is itself local-heads-only. Widening the
+// rule checks candidates against (localBranchTips) is itself
+// local-heads-only. Widening the
 // candidate scope past that would judge a remote-only commit — or a
 // correct on-trunk activation sitting on a fetched-but-not-yet-merged
 // `origin/main` — against tips it was never resolved against, firing
@@ -500,12 +379,13 @@ const activationPromoteGrepPattern = "^aiwf-verb: promote$"
 // for — reusing it would pay that cost across the whole history just
 // to read two trailers. `--grep` lets git discard non-matching commits
 // during the walk itself, so only activation-shaped commits are ever
-// parsed here.
+// parsed here. --ignore-missing leaves out a branch whose commits git no longer
+// has, which would otherwise fail the walk of every other.
 func gatherActivationCommitsLocalBranches(ctx context.Context, root string) ([]scope.Commit, error) {
 	const fieldSep = "\x1f"
 	const recSep = "\x1e"
 	args := []string{
-		"log", "--branches", "--reverse", "-E", "--grep", activationPromoteGrepPattern,
+		"log", "--ignore-missing", "--branches", "--reverse", "-E", "--grep", activationPromoteGrepPattern,
 		"--pretty=tformat:" + recSep + "%H" + fieldSep + "%(trailers:only=true,unfold=true)",
 	}
 	cmd := exec.CommandContext(ctx, "git", args...)

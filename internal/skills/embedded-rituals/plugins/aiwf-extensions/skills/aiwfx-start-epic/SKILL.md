@@ -10,7 +10,7 @@ Activates an epic. Activation is a sovereign moment — the kernel treats `aiwf 
 ## Principles
 
 - **Activation is sovereign.** The sovereign act is the operator's explicit approval, not who types the command: the skill presents the exact command as an approve/deny gate, and the AI assistant orchestrating the conversation runs it directly once the operator approves — no `--actor` override, so the commit resolves to the operator's own identity exactly as if they had typed it.
-- **Sovereign acts on `main`; branch cut afterwards.** State-announcement commits (the promote at step 6 and, if delegating, the authorize at step 7) land on `main` BEFORE the epic branch is cut at step 8. The chokepoint behind this sequencing is the kernel's AI-target preflight on `aiwf authorize` — without ritual branch context the preflight refuses. The from-main `--branch` carve-out makes the `--branch epic/E-NNNN-<slug>` future-binding from `main` accept (the named branch is cut at step 8). The `isolation-escape` kernel finding provides post-hoc detection at `aiwf check` (warning severity) for branch-binding drift that escapes both the session-layer hook and the kernel's at-dispatch refusal.
+- **Sovereign acts on `main`; branch cut afterwards.** State-announcement commits (the promote at step 6 and, if delegating, the authorize at step 7) land on `main` BEFORE the epic branch is cut at step 8. The chokepoint behind this sequencing is the kernel's AI-target preflight on `aiwf authorize` — without ritual branch context the preflight refuses. The from-main `--branch` carve-out makes the `--branch epic/E-NNNN-<slug>` future-binding from `main` accept (the named branch is cut at step 8).
 - **Preflight uses kernel signals.** Body completeness, drafted-milestone presence, and `aiwf check` cleanliness all surface through existing kernel rules (`entity-body-empty`, `epic-active-no-drafted-milestones`, the standard refusal-severity findings). The skill reads — it does not duplicate the rule.
 - **Worktree placement defaults to in-repo.** The recommended placement is in-repo under the configured `worktree.dir` — reachable as a sandboxed devcontainer session's cwd and persistent under the mounted workspace. The default is a recommendation, not a lock: the per-invocation override (main-checkout / sibling) stays a Q&A choice, since each option still trades off parallel work, IDE state, and `aiwf check` blast radius.
 - **The promotion commit and any authorize commit are separate.** One verb = one commit. The skill orchestrates both in sequence; it never bundles them.
@@ -78,7 +78,7 @@ The override path exists for genuine sovereign-act-shaped exceptions (a recovery
 aiwf promote E-NNNN active --force --reason "<one-sentence justification>"
 ```
 
-The standard provenance-coherence rule still requires the `--force` invocation itself to come from a `human/` actor, so the override remains human-sovereign by construction. Use it sparingly; the default gated path above is the right one.
+Every verb refuses an actor that is not `human/<id>`, so the override remains a person's act. Use it sparingly; the default gated path above is the right one.
 
 This is **commit 1** — the verb writes exactly one commit on `main` with the standard `aiwf-verb: promote`, `aiwf-entity: E-NNNN`, `aiwf-actor: human/<id>` trailers.
 

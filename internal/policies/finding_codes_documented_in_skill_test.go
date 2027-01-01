@@ -70,7 +70,7 @@ func TestFindingCodesDocumented_FiresOnSamePackageDescriptorID(t *testing.T) {
 
 // TestFindingCodesDocumented_FiresOnCrossPackageDescriptorID proves the
 // resolver handles `Code: check.CodeXxx.ID` — the cross-package selector
-// internal/cli/check uses to emit the isolation-escape subcodes.
+// internal/cli/check uses to emit a code internal/check declares.
 func TestFindingCodesDocumented_FiresOnCrossPackageDescriptorID(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

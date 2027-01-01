@@ -25,14 +25,10 @@ import (
 // production wire-up; the unit tests below pin the rule's
 // input/output contract against in-memory fixtures.
 //
-// G-0270 replaced the rule's BranchOracle dependency (which asked
-// "what branches is this commit reachable from," a question that
-// required enumerating and name-filtering local branches — and
-// silently missed an activation commit that landed on an
-// arbitrarily-named, non-ritual-shaped branch) with a direct
-// ancestor check against the expected branch's resolved tip SHA, via
-// the shared in-memory CommitDAG. The fixtures below build a small
-// hand-rolled DAG (testDAG) instead of a fakeOracle.
+// The rule checks ancestry against the expected branch's resolved tip
+// SHA, via the in-memory CommitDAG, so it finds an activation commit on
+// a branch of any name. The fixtures below build a small hand-rolled
+// DAG (testDAG).
 //
 // Full ancestry alone can't tell "correctly on the epic branch,
 // later merged into trunk and cleaned up" (silent) apart from
@@ -65,12 +61,12 @@ import (
 //   - per-SHA ack via ackedSHAs → silent
 //   - trunk itself unresolvable (branchTips has no entry at all) →
 //     fires for an epic activation (not fail-shut)
+//   - trunk's or the expected branch's tip not in the DAG → silent
 //   - nil dag → silent
 //   - commit unreachable from ANY known branch's ancestry (not just
 //     unenumerable-by-name) → fires (G-0270's core fix)
 //   - pre-reallocation promote resolves via prior_ids → silent (G-0308)
 //   - pre-reallocation promote, genuine wrong branch → still fires (G-0308)
-//   - in-window aiwf-prior-entity trailer resolves forward → silent (G-0308)
 
 func makePromoteCommit(sha, entityID, targetStatus string, force bool) scope.Commit {
 	trailers := []gitops.Trailer{
@@ -97,9 +93,7 @@ func testDAG(parents map[string][]string) *CommitDAG {
 // branches both rooted at "root" (so neither is an ancestor of the
 // other); "stray-tip" is rooted at its own disconnected
 // "stray-root", modeling a commit on a branch with no relation to
-// any named branch at all — the shape the old BranchOracle could
-// never even classify, since it only indexed the first-parent
-// chains of branches it could enumerate by name.
+// any named branch at all.
 func promoteOnWrongBranchFixtureDAG() *CommitDAG {
 	return testDAG(map[string][]string{
 		"main-tip":   {"root"},
@@ -194,12 +188,8 @@ func TestPromoteOnWrongBranch_AC8_EpicWrongBranch_Fires(t *testing.T) {
 // TestPromoteOnWrongBranch_AC8_G0270_CommitUnreachableFromAnyKnownBranch_Fires
 // is the core G-0270 regression pin: "stray-tip" sits on a commit
 // graph entirely disconnected from any branch this fixture even
-// names — the shape a BranchOracle could never classify (its
-// FirstParentBranches would return empty, since it only walks
-// branches it can enumerate by name, and the old rule treated an
-// empty result as "unknown branch, fail-shut silent"). The
-// ancestor-check design fires anyway, because it never asks "what
-// branch is this on" — only "is it on trunk's own lineage."
+// names. The rule fires, because it never asks "what branch is this
+// on" — only "is it on trunk's own lineage."
 func TestPromoteOnWrongBranch_AC8_G0270_CommitUnreachableFromAnyKnownBranch_Fires(t *testing.T) {
 	t.Parallel()
 	commits := []scope.Commit{
@@ -359,6 +349,18 @@ func TestPromoteOnWrongBranch_AC8_TrunkTipUnresolvable_Fires(t *testing.T) {
 	}
 }
 
+// TestPromoteOnWrongBranch_UnreadableTrunk_Silent pins that nothing is judged
+// against a trunk whose tip the DAG lacks. The activation arrived on trunk through
+// an epic branch that is since deleted, which only trunk's history can show.
+func TestPromoteOnWrongBranch_UnreadableTrunk_Silent(t *testing.T) {
+	t.Parallel()
+	commits := []scope.Commit{makePromoteCommit("epic-tip", "M-0010", "in_progress", false)}
+	got := RunPromoteOnWrongBranch(commits, map[string]string{"M-0010": "epic/E-0001-engine"}, promoteOnWrongBranchMergedEpicFixtureDAG(), map[string]string{"main": "lost-tip"}, "main", nil, nil)
+	if len(got) != 0 {
+		t.Errorf("findings = %v, want none", findingCodes(got))
+	}
+}
+
 // TestPromoteOnWrongBranch_AC8_NilDAG_Silent pins the top-level
 // fail-shut guard: no commit DAG means no ancestry data to test
 // against, so the rule stays silent rather than risk a false
@@ -458,44 +460,6 @@ func TestPromoteOnWrongBranch_AC8_ReallocatedEntity_GenuineWrongBranch_StillFire
 	}
 	if !strings.Contains(got[0].Message, "epic/E-0001-platform") {
 		t.Errorf("Message %q does not name the resolved entity's expected branch", got[0].Message)
-	}
-}
-
-// TestPromoteOnWrongBranch_AC8_InWindowReallocateTrailer_ResolvesForward_Silent
-// covers the sibling resolution path: when the reallocate commit
-// itself is within the audited commit window, buildRenameChain +
-// walkRenameChain resolve the old id forward from the
-// aiwf-prior-entity: trailer alone — no tree lookup needed (t is
-// nil here to isolate the in-window path from the prior_ids
-// fallback exercised by the tests above). expectedBranches carries
-// a deliberately WRONG entry under the freed id (M-0099) so that a
-// naive unresolved lookup would misfire; only the resolved id
-// (M-0001) reaches the correct (matching) expectation.
-func TestPromoteOnWrongBranch_AC8_InWindowReallocateTrailer_ResolvesForward_Silent(t *testing.T) {
-	t.Parallel()
-	commits := []scope.Commit{
-		{
-			SHA: "realloc1",
-			Trailers: []gitops.Trailer{
-				{Key: gitops.TrailerVerb, Value: "reallocate"},
-				{Key: gitops.TrailerEntity, Value: "M-0001"},
-				{Key: gitops.TrailerPriorEntity, Value: "M-0099"},
-				{Key: gitops.TrailerActor, Value: "human/peter"},
-			},
-		},
-		makePromoteCommit("ccc3", "M-0099", "in_progress", false),
-	}
-	dag := testDAG(map[string][]string{"ccc3": nil})
-	branchTips := map[string]string{
-		"epic/E-0001-platform": "ccc3",
-	}
-	expectedBranches := map[string]string{
-		"M-0001": "epic/E-0001-platform",  // resolved-forward entity — matches the commit's actual branch
-		"M-0099": "epic/E-0009-unrelated", // freed id's naive (wrong) expectation — must NOT be consulted
-	}
-	got := RunPromoteOnWrongBranch(commits, expectedBranches, dag, branchTips, "main", nil, nil)
-	if len(got) != 0 {
-		t.Fatalf("findings = %v; in-window aiwf-prior-entity trailer must resolve the old id forward and stay silent", findingCodes(got))
 	}
 }
 

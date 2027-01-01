@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/23min/aiwf/internal/scope"
 )
 
 // hint_ratification_test.go pins M-0292's discoverability claim: an
@@ -35,14 +33,8 @@ func TestRatifiableByAcknowledgment_MatchesWhatRunProvenanceEmits(t *testing.T) 
 	t.Parallel()
 	emitted := map[string]bool{}
 	for _, tc := range offendingTrailerSets {
-		for _, code := range codesFrom(RunProvenance(
-			[]scope.Commit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil, nil)) {
-			emitted[code] = true
-		}
-	}
-	for _, c := range crossCommitOffenders(t) {
-		for _, code := range codesFrom(RunProvenance(c.commits, c.tree, nil)) {
-			emitted[code] = true
+		for _, f := range RunProvenance([]HeadCommit{{SHA: strings.Repeat("1", 40), Trailers: tc.trailers}}, nil) {
+			emitted[f.Code] = true
 		}
 	}
 	if len(emitted) < 2 {
@@ -182,7 +174,7 @@ func TestWithRatificationHint_JoinsOnOneSentenceBreak(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := withRatificationHint(CodeProvenanceForceNonHuman, tc.hint); got != tc.want {
+			if got := withRatificationHint(CodeProvenanceNoHumanActor, tc.hint); got != tc.want {
 				t.Errorf("withRatificationHint(%q)\n got: %q\nwant: %q", tc.hint, got, tc.want)
 			}
 		})

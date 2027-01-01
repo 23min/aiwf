@@ -12,8 +12,7 @@ the rules. Placement is now derived and pinned, and the escalation sentences
 are pinned in both directions, but the sentence a reader actually acts on —
 *what condition produces this finding* — is unverified prose.
 
-A row-by-row read of all 102 rows against their emitting functions found six
-cells that state something the code contradicts:
+These cells state something the code contradicts:
 
 - `acs-shape/tdd-policy` describes an AC at `tdd_phase: done` under a
   non-`required` milestone. The rule consults no AC at all: it fires when the
@@ -38,10 +37,6 @@ cells that state something the code contradicts:
 - `no-cycles` and `no-cycles/supersedes` name the ADR `supersedes` field. The
   cycle graph is built exclusively from `superseded_by`. Both fields are real,
   which is what makes the substitution invisible.
-- `provenance-authorization-ended` names a `revoke` verb. No such verb exists;
-  the scope-ending trailer is written by a terminal promote or by cancel. The
-  same wording sits in the hint table, so the operator-facing message is wrong
-  too.
 
 A further group is technically defensible but will send a reader the wrong
 way. The pattern is uniform: the cell states the trigger and omits a guard
@@ -55,10 +50,7 @@ excluded outright; `entity-body-empty` reads as always-fires next to the word
 `fsm-history-consistent/illegal-transition` and
 `provenance-untrailered-entity-commit` both omit their merge-commit carve-outs,
 which is exactly what a reader debugging "why didn't my merge fire" needs;
-`area-unknown` omits the reserved sentinel its sibling row names. Two Fix
-cells prescribe a remedy for a case the rule cannot report, and one of those
-(`case-paths`) tells the operator to `git mv`, which the shipped guidance
-elsewhere forbids and which trips another finding.
+`area-unknown` omits the reserved sentinel its sibling row names.
 
 ## Why it matters
 
@@ -69,7 +61,7 @@ one: it reads as authoritative, and the reader stops looking.
 Two of the three blocking defects found while reviewing G-0542 were of exactly
 this shape — a cell whose severity claim the code contradicted. That work
 pinned the severity half. The trigger half is the larger population and is
-still held only by review, which is how six of them survived to now.
+still held only by review, which is how these survived.
 
 The distribution is the useful signal. The rows rewritten during G-0542 all
 checked out; the defects sit in rows nobody has touched since they were
@@ -78,7 +70,7 @@ moves underneath it, silently, because nothing re-reads the pair.
 
 ## Direction
 
-Correcting the six false cells is the obvious half, and each correction needs
+Correcting the false cells is the obvious half, and each correction needs
 verifying against the predicate rather than against the old sentence — the
 wrong wording is often plausible, which is why it lasted.
 
@@ -95,8 +87,8 @@ sub-properties look mechanizable, in descending order of value:
   rows would have been caught. Each finding already carries a `Field`, so the
   comparison has something real to check against.
 - **A cell naming a verb that does not exist.** The skill-coverage policy
-  already resolves backticked `aiwf <verb>` spans; `revoke` escaped because it
-  appears as bare prose rather than as a command.
+  already resolves backticked `aiwf <verb>` spans, but not a verb named in
+  plain prose.
 
 What stays judgment is the omitted-guard class, which is most of the volume.
 No check can decide whether an unmentioned carve-out is a defect or an

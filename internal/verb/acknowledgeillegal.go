@@ -50,12 +50,7 @@ import (
 //     shape required by provenance-untrailered-entity-commit).
 //
 // M-0136/AC-4 + G-0236: sha must resolve to a real commit in the
-// local object database (see shaAckable) — covering both a SHA still
-// on trunk (the AC-4 case) and an orphan SHA reachable only via
-// reflog (the G-0236 case: `isolation-escape-orphaned-ai-commit`
-// findings' offending SHAs are by construction unreachable from HEAD,
-// force-pushed-away tips surfaced via the reflog walker at
-// internal/check/reflog_walk.go).
+// local object database (see shaAckable), whether or not HEAD reaches it.
 //
 // Typo guard preserved: a SHA that resolves to no commit is rejected.
 // The per-SHA closed-set scoping (each ack covers only the named SHA,
@@ -243,11 +238,9 @@ func verifySHATouchesEntity(ctx context.Context, root, sha, forEntity string) er
 // blobs), so an ack against a blob SHA still refuses.
 //
 // Existence — not HEAD-reachability — is the actual acceptance
-// criterion: the isolation-escape-orphaned-ai-commit rule's offending
-// SHAs are by construction unreachable from HEAD (G-0236 — they're
-// force-pushed-away tips the reflog walker found), so a
-// reachable-from-HEAD check would wrongly refuse exactly the SHAs
-// that rule needs acked. Reachability implies existence for every SHA
+// criterion: promote-on-wrong-branch reads every local branch, so a
+// commit it reports need not be reachable from HEAD, and a
+// reachable-from-HEAD check would refuse to acknowledge it. Reachability implies existence for every SHA
 // git can compute ancestry against, so gating on reachability instead
 // of (or in addition to) existence can only ever narrow acceptance in
 // the wrong direction — never add a legitimate discrimination

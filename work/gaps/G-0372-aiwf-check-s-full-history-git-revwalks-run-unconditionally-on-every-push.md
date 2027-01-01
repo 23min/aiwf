@@ -7,7 +7,7 @@ priority: medium
 ## What's missing
 
 `aiwf check`'s git-history-dependent rules (`fsm-history-consistent` via
-`gitops.BulkRevwalk`, `check.WalkHeadCommits`, `orphan_dag`) walk the
+`gitops.BulkRevwalk`, `check.WalkHeadCommits`, `check.BuildCommitDAG`) walk the
 entire reachable commit history from scratch on every invocation, with no
 notion of "already verified as of the last check." That history-scaling
 term is what this gap tracks. With the other two cost terms retired, it
@@ -51,7 +51,7 @@ Mechanisms for the structural fix, in rising order of ambition:
 - **Pipelining the `BlobReader` protocol** — batch the ~7k requests
   instead of one write/read round-trip per blob.
 - **Parallelizing the independent rule walks** (`BulkRevwalk`, the HEAD
-  walk, orphan-dag) — they are independent until findings assembly and
+  walk, the commit DAG) — they are independent until findings assembly and
   currently run one after another.
 - **Per-commit observation caching with ref watermarks** — the full
   E-0058-class design, warranted only if the smaller mechanisms prove

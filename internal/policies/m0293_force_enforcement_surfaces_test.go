@@ -180,17 +180,14 @@ func goFuncBody(t *testing.T, rel, name string) forceSurfaceRegion {
 }
 
 // ---------------------------------------------------------------------
-// Rows 3-4 — the design record. Rows 1 and 2, the engineering principle
+// Row 3 — the design record. Rows 1 and 2, the engineering principle
 // and the kernel commitment in CLAUDE.md, are development guidance, where
 // D-0102 bars a pinned sentence as evidence.
 // ---------------------------------------------------------------------
 
 // TestM0293_KernelGuidanceStatesForceIsHumanOnly pins the design-record
-// surfaces that state the guarantee without naming a chokepoint. Both
-// were false until the guard reached the apply seam; neither needs to
-// name the seam, because a property describes what holds rather than
-// where it is enforced. What they need is to keep saying it, which is
-// what these assertions hold.
+// surface that states the guarantee without naming a chokepoint: a property
+// describes what holds rather than where it is enforced.
 func TestM0293_KernelGuidanceStatesForceIsHumanOnly(t *testing.T) {
 	t.Parallel()
 
@@ -198,20 +195,6 @@ func TestM0293_KernelGuidanceStatesForceIsHumanOnly(t *testing.T) {
 	crossCutting := mdSection(t, "docs/design/design-decisions.md", 2, "Cross-cutting properties")
 	crossCutting.mustSay(t, "`--force` requires a human actor",
 		"the provenance property states the guarantee for a reader who reads no further")
-
-	// Row 4 — the provenance model's own bullet.
-	provenance := mdSection(t, "docs/design/design-decisions.md", 3, "Provenance model")
-	provenance.mustSay(t, "refuses an `aiwf-force:` trailer from any actor whose role is not `human/",
-		"this is the design record of the refusal itself")
-	// The rule is keyed on the trailer, not the flag, and the difference
-	// is observable: `aiwf add --force` by a non-human actor exits 0 on a
-	// kind with no body gate, because the flag is inert there and no
-	// sovereign act is recorded. A record claiming the flag is refused
-	// would be false in exactly the case this milestone exempted `add`
-	// for.
-	provenance.mustNotSay(t, "refuses `--force` from any actor",
-		"the kernel refuses the trailer rather than the flag; stating it as the flag contradicts "+
-			"the measured behaviour of `aiwf add --force` under a non-human actor")
 }
 
 // ---------------------------------------------------------------------
@@ -220,46 +203,34 @@ func TestM0293_KernelGuidanceStatesForceIsHumanOnly(t *testing.T) {
 
 const auditCatalogue = "docs/design/legal-workflows-audit.md"
 
-// TestM0293_AuditCatalogueCitesTheSeamThatRefuses covers the three
-// catalogue rows. These are the surfaces where naming the seam is the
-// whole content: a rule row's citation column is what a reader follows
-// to find the code, and all three pointed at a guard that was never
-// built.
+// TestM0293_AuditCatalogueCitesTheSeamThatRefuses covers the catalogue rows
+// that say a sovereign flag needs a human actor. A rule row's citation column
+// is what a reader follows to find the code: the resolver every verb takes its
+// actor from, which refuses any other actor whatever the flags.
 func TestM0293_AuditCatalogueCitesTheSeamThatRefuses(t *testing.T) {
 	t.Parallel()
 
 	// Row 5 — the universal sovereign rule.
 	rule076 := mdTableRow(t, auditCatalogue, "R-RULE-076")
-	rule076.mustSay(t, "verb.Apply",
-		"the chokepoint column must name the seam that refuses; a reader follows it to the code")
+	rule076.mustSay(t, "CheckHumanActor",
+		"the chokepoint column must name what refuses; a reader follows it to the code")
 	rule076.mustNotSay(t, "cliutil sovereign guard",
 		"no such guard exists in internal/cli/cliutil — the citation sends a reader to nothing")
 	rule076.mustNotSay(t, "policies/sovereign.go",
-		"internal/policies/sovereign.go does not exist; the rule is kept at the apply seam, and "+
-			"a citation pointing anywhere else sends a reader to nothing")
+		"internal/policies/sovereign.go does not exist, so the citation sends a reader to nothing")
 
-	// Row 6 — the universal mutating-verb rule. Its scope column covers
-	// --force and --audit-only together, and they are enforced at
-	// different seams: ADR-0040 keeps audit-only-non-human off the apply
-	// seam deliberately, since it fails the satisfiability test the
-	// force rules pass. One citation for both would be a fresh false
-	// claim, so the row names each.
+	// Row 6 — the universal mutating-verb rule, for --force and
+	// --audit-only together.
 	audit0105 := mdTableRow(t, auditCatalogue, "R-AUDIT-0105")
-	audit0105.mustSay(t, "verb.Apply",
-		"the source column must name the seam that refuses a forced non-human act")
-	audit0105.mustSay(t, "auditonly.go",
-		"audit-only is refused on the audit-only verb's own path, not at the apply seam; "+
-			"one citation for both flags misstates where each is caught")
+	audit0105.mustSay(t, "CheckHumanActor",
+		"the source column must name what refuses the actor")
 	audit0105.mustNotSay(t, "cliutil sovereign guard",
 		"no such guard exists in internal/cli/cliutil")
 
-	// The audit-only sovereign rule, cited to the same absent guard as
-	// rows 5 and 6. Not in the milestone's table, which enumerated the
-	// surfaces found by searching for force claims; this one states the
-	// rule for the sibling flag and carries the identical citation.
+	// The audit-only sovereign rule, for the sibling flag.
 	rule077 := mdTableRow(t, auditCatalogue, "R-RULE-077")
-	rule077.mustSay(t, "auditonly.go",
-		"the chokepoint column must name the path that refuses a non-human audit-only act")
+	rule077.mustSay(t, "CheckHumanActor",
+		"the chokepoint column must name what refuses the actor")
 	rule077.mustNotSay(t, "cliutil sovereign guard",
 		"no such guard exists in internal/cli/cliutil")
 
@@ -283,8 +254,7 @@ func TestM0293_AuditCatalogueCitesTheSeamThatRefuses(t *testing.T) {
 	rule078.mustSay(t, "does not substitute",
 		"the row must say what --force fails to do here")
 	rule078.mustNotSay(t, "policies/sovereign.go",
-		"internal/policies/sovereign.go does not exist; the rule is kept at the apply seam, and "+
-			"a citation pointing anywhere else sends a reader to nothing")
+		"internal/policies/sovereign.go does not exist, so the citation sends a reader to nothing")
 }
 
 // ---------------------------------------------------------------------
@@ -302,10 +272,9 @@ type sovereignForceFlag struct {
 // sovereignForceFlags returns every `--force` flag registered by a
 // dispatcher that also registers `--reason`.
 //
-// The pairing is the kernel's own discriminator for the sovereign
-// meaning of the word, quoted from internal/policies/sovereign.go: a
-// `--force` without `--reason` is force-replace, a different word spelled
-// the same. Taking the discriminator rather than an allowlist is what
+// The pairing is the discriminator for the sovereign meaning of the
+// word: a `--force` without `--reason` is force-replace, a different word
+// spelled the same. Taking the discriminator rather than an allowlist is what
 // keeps `contract bind`, `contract recipe` and `update --remove` out by
 // construction instead of by a list someone has to maintain — and the
 // negative control below asserts they really are out.
@@ -442,24 +411,6 @@ func TestM0293_SovereignForceFlagHelpStatesTheActorConstraint(t *testing.T) {
 				f.File, f.Func, f.Help)
 		}
 	}
-}
-
-// ---------------------------------------------------------------------
-// Row 10 — add's force branch.
-// ---------------------------------------------------------------------
-
-// TestM0293_AddForceCommentNamesTheSeam: the comment beside add's force
-// trailer says which seam refuses a non-human actor.
-func TestM0293_AddForceCommentNamesTheSeam(t *testing.T) {
-	t.Parallel()
-
-	addForce := goFuncBody(t, "internal/verb/add.go", "Add")
-	addForce.mustNotSay(t, "rather than a verb-time human-actor gate here",
-		"a verb-time gate now runs at the apply seam, so this reads as a live design stance "+
-			"against the guard the epic installed")
-	addForce.mustSay(t, "verb.Apply",
-		"the force branch must name the seam that refuses a non-human actor, or the reader is "+
-			"left with the check-time audit as the only backstop")
 }
 
 // ---------------------------------------------------------------------

@@ -17,21 +17,7 @@ import (
 // to the forced-untrailered predicate the same way M-0136/AC-2
 // did for illegal-transition.
 //
-// AC-4's load-bearing claim per the spec body:
-//
-//	"acknowledge-illegal extended to cover isolation-escape AND
-//	 forced-untrailered subcodes via the shared helper. Real-git
-//	 E2E: AI escape → aiwf acknowledge illegal <sha> --reason →
-//	 aiwf check silent; AI authorship preserved on original
-//	 commit."
-//
-// G-0214 documents the asymmetry these tests close: today,
-// acknowledge-illegal silences illegal-transition but NOT
-// forced-untrailered (the same shape, different rule branch);
-// the verb's docstring promises silencing without naming the
-// subcode, and the asymmetry has bitten at least one real
-// consumer. AC-4 closes the gap at the rule level + writes the
-// E2E pin in `internal/cli/integration/branch_scenarios_ac4_test.go`.
+// The E2E pin is `internal/cli/integration/branch_scenarios_ac4_test.go`.
 
 // TestForcedUntraileredFindings_AC4_AckedSHASilences pins the
 // happy path: a sovereign-act-shape transition by a non-human

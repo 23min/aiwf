@@ -8,24 +8,14 @@ import (
 	"github.com/23min/aiwf/internal/workflows/spec/branch"
 )
 
-// TestM0158_AC2_RetainedCornerCellsPresent pins the residual
-// M-0158/AC-2 claim after the M-0162/AC-1 refinement: the 5 corner
-// cells with mechanical weight (1, 2, 4, 7, 12 — the illegal-outcome
-// cells with non-empty ExpectedErrorCode) are registered as
-// `branch-cell-N` in `branch.Rules()`.
-//
-// M-0158/AC-2 originally claimed all 12 numbered corner cases were
-// registered with 1:1 id-to-number traceability. M-0162/AC-1 drops
-// 7 of those (3, 5, 6, 8, 9, 10, 11) as documentation-only or
-// semantic duplicates per M-0161/AC-9 §"Part 1"; the M-0158/AC-2
-// promoted-met status remains valid because the original 12-cell
-// catalog landed correctly at M-0158 wrap time. This test tracks
-// the current catalog state — the AC-1 drop list is independently
-// pinned by TestM0162_AC1_DropSet.
+// TestM0158_AC2_RetainedCornerCellsPresent pins the corner cases of E-0030
+// that keep a cell: `branch-cell-1` and `branch-cell-2`, the refusals of
+// `aiwf authorize`. TestM0162_AC1_DropSet pins the corner cases that have
+// none.
 func TestM0158_AC2_RetainedCornerCellsPresent(t *testing.T) {
 	t.Parallel()
 
-	retainedCornerCells := []int{1, 2, 4, 7, 12}
+	retainedCornerCells := []int{1, 2}
 	byID := indexBranchRulesByID(t)
 	for _, n := range retainedCornerCells {
 		id := fmt.Sprintf("branch-cell-%d", n)
@@ -36,30 +26,16 @@ func TestM0158_AC2_RetainedCornerCellsPresent(t *testing.T) {
 }
 
 // TestM0158_AC2_CornerCellOutcomesMatchEpic pins the spec-side
-// alignment between cell.Outcome and the epic body's enumerated
-// outcomes ("preflight rejects" / "finding fires" / "finding
-// silent"). A regression that flipped an Outcome (e.g., marking
-// branch-cell-4 as Legal) would fire this test even before the
-// behavioral tests under internal/verb/ + internal/check/ caught
-// the runtime drift.
-//
-// The expected-outcome map is the canonical M-0158 source: it
-// encodes the user's directive *"these corner cases become part
-// of these verifications"* as a per-cell legality assertion.
+// alignment between cell.Outcome and the outcome the epic body gives
+// the case. A regression that flipped an Outcome would fire this test
+// even before the behavioral tests under internal/verb/ caught the
+// runtime drift.
 func TestM0158_AC2_CornerCellOutcomesMatchEpic(t *testing.T) {
 	t.Parallel()
 
-	// Post-M-0162/AC-1 retained corner cells only. Entries for cells
-	// 3, 5, 6, 8, 9, 10, 11 removed alongside their catalog entries;
-	// the original M-0158/AC-2 met-status remains valid (the
-	// outcomes-matched-epic claim landed correctly for all 12 cells
-	// at M-0158 wrap time).
 	want := map[int]spec.Outcome{
-		1:  spec.OutcomeIllegal, // AI authorize on main no --branch → refused
-		2:  spec.OutcomeIllegal, // AI authorize --branch <typo> → refused
-		4:  spec.OutcomeIllegal, // AI commit on main while bound to epic → fires
-		7:  spec.OutcomeIllegal, // AI commit on different epic → fires
-		12: spec.OutcomeIllegal, // worktree-vs-branch mismatch → fires
+		1: spec.OutcomeIllegal, // AI authorize on main no --branch → refused
+		2: spec.OutcomeIllegal, // AI authorize --branch <typo> → refused
 	}
 
 	byID := indexBranchRulesByID(t)
@@ -77,19 +53,14 @@ func TestM0158_AC2_CornerCellOutcomesMatchEpic(t *testing.T) {
 
 // TestM0158_AC2_IllegalCellsCarryExpectedErrorCode asserts that
 // every Illegal corner-case cell carries an ExpectedErrorCode
-// matching the cell's actual kernel emission point. The triplet
-// (branch-context-required, rung-pair-illegal, isolation-escape)
-// covers the layer-4 illegal cells; a regression that left an
-// Illegal cell's code empty would surface here.
+// matching the cell's actual kernel emission point. A regression
+// that left an Illegal cell's code empty would surface here.
 func TestM0158_AC2_IllegalCellsCarryExpectedErrorCode(t *testing.T) {
 	t.Parallel()
 
 	wantCode := map[int]string{
-		1:  "branch-context-required",
-		2:  "rung-pair-illegal",
-		4:  "isolation-escape",
-		7:  "isolation-escape",
-		12: "isolation-escape",
+		1: "branch-context-required",
+		2: "rung-pair-illegal",
 	}
 
 	byID := indexBranchRulesByID(t)

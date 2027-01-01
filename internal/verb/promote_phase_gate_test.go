@@ -108,9 +108,7 @@ func TestPromoteACPhase_RedGate_DiffShape(t *testing.T) {
 
 // TestPromoteACPhase_ForceBypassesDiffShapeGate pins AC-5 of M-0276: --force
 // (force=true) skips the diff-shape gate entirely (it runs only under !force),
-// so a promote that would otherwise be refused lands. --force's human-only
-// property is enforced at the provenance-decoration layer by the existing
-// coherence rule, not re-checked here.
+// so a promote that would otherwise be refused lands.
 func TestPromoteACPhase_ForceBypassesDiffShapeGate(t *testing.T) {
 	t.Parallel()
 	globs := []string{"*_test.go", "**/*_test.go"}

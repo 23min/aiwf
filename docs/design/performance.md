@@ -192,11 +192,10 @@ consumers: `aiwf check` now runs it eagerly (once per invocation, via
 `LoadTreeWithTrunk`), and `aiwf show`/`aiwf list` run it lazily — `show`
 only on a local-tree miss for the one queried id, `list` only from within
 a filtered listing, never the no-args counts path — so neither read verb's
-common case (local resolution) pays the O(refs) cost. `aiwf check`'s reflog /
-isolation oracle walks per ritual head. Many of those 48 branches are almost
-certainly merged ritual/epic branches. **Branch hygiene** (prune merged branches;
-have the oracle skip merged refs — G-0324) is a cheap partial win, and a per-ref-SHA
-`ls-tree` cache (a ref that hasn't moved yields the same ids) removes the rest.
+common case (local resolution) pays the O(refs) cost. Many of those 48 branches are
+almost certainly merged ritual/epic branches. **Branch hygiene** (prune merged
+branches) is a cheap partial win, and a per-ref-SHA `ls-tree` cache (a ref that hasn't
+moved yields the same ids) removes the rest.
 
 ---
 

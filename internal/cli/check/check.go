@@ -113,17 +113,15 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	findings = append(findings, contractFindings...)
 
 	// M-0216/AC-5: the shared per-check HEAD-reachable history walk.
-	// Computed ONCE here, then threaded to every rule that used to spawn
-	// its own `git log HEAD` — the acks/ack-entities/audit-only/
-	// cherry-pick/provenance-commits gathers all derive from this single
-	// slice now (collapsing five reachable-history passes to one).
+	// Computed ONCE here, then threaded to every gather that reads
+	// HEAD's history: acks, ack-entities, audit-only and provenance
+	// commits.
 	head, headErr := check.WalkHeadCommits(ctx, resolved)
 	if headErr != nil {
 		// M-0216 Finding 1: a HEAD-history read failure (corrupt object
 		// store / partial clone where HEAD resolves but the walk fails)
-		// must fail loud, not silently disable the provenance /
-		// isolation-escape gathers that derive from this single walk.
-		// Restores the pre-refactor readProvenanceCommits fail-loud path.
+		// must fail loud, not silently disable the provenance gathers
+		// that derive from this single walk.
 		// The error itself is unit-tested in internal/check
 		// (TestWalkHeadCommits_FailsLoudOnUnreadableHistory); this handler
 		// mirrors the sibling contractErr/pErr/mErr propagators in this
@@ -152,7 +150,7 @@ func Run(root, format string, pretty bool, since string, shapeOnly, fast, verbos
 	ackedSHAEntities := check.WalkAcknowledgedSHAEntities(ctx, resolved, head)
 
 	provenanceFindings, pErr := RunProvenanceCheck(ctx, resolved, tr, since, registeredVerbs, ackedSHAs, ackedSHAEntities, head)
-	if pErr != nil { //coverage:ignore passes on RunProvenanceCheck's error, which only a failing `git log` in ReadUntrailedCommits raises: ResolveUntrailedRange degrades to an advisory instead of returning one. git has resolved the range and the trunk ref by then, so that takes a broken repository or a worktree file at the trunk ref's own path; TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that the error is returned
+	if pErr != nil { //coverage:ignore passes on RunProvenanceCheck's error, which only `git rev-parse --is-shallow-repository`, or a failing `git log` in ReadUntrailedCommits, raises: ResolveUntrailedRange degrades to an advisory instead of returning one. git has resolved the range and the trunk ref by then, so that takes a broken repository or a worktree file at the trunk ref's own path; TestRunProvenanceCheck_UnreadableTrunkIsAnError pins that the error is returned
 		cliutil.Errorf("aiwf check: %v\n", pErr)
 		return cliutil.ExitInternal
 	}

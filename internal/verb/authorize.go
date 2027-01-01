@@ -368,9 +368,6 @@ func authorizeOpen(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resu
 	// implicit binding explicit in the commit record (per AC-3).
 	//
 	// Force + Reason path bypasses the preflight as a sovereign act.
-	// The trailer-coherence rules already forbid Force for non-human
-	// actors (see internal/verb/coherence.go), so the override is
-	// structurally human-sovereign — no new gate needed here.
 	if strings.HasPrefix(agent, "ai/") && !opts.Force {
 		branchExplicit := strings.TrimSpace(opts.Branch)
 		if branchExplicit != "" {
@@ -419,13 +416,10 @@ func authorizeOpen(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resu
 	if b := strings.TrimSpace(opts.Branch); b != "" {
 		trailers = append(trailers, gitops.Trailer{Key: gitops.TrailerBranch, Value: b})
 		// M-0161/AC-6 / G-0206: record the branch's tip SHA at
-		// scope-open time so the isolation-escape rule can
-		// survive a future `git branch -m` rename via SHA-based
-		// resolution (BranchOracle.BranchOfSHA). Emitted iff the
-		// CLI resolved a tip SHA (Branch exists locally); empty
-		// BranchSHA keeps the trailer absent so future-branch
-		// carve-outs (M-0103 / M-0105) stay backwards-compatible
-		// with name-only resolution. validateAuthorizeTrailers
+		// scope-open time, so the branch stays identifiable after
+		// a `git branch -m` rename. Emitted iff the CLI resolved a
+		// tip SHA (Branch exists locally); a branch that is not cut
+		// yet (M-0103 / M-0105) has none. validateAuthorizeTrailers
 		// below catches malformed SHA shapes via the
 		// TrailerBranchSHA validator (40-char lowercase hex).
 		if sha := strings.TrimSpace(opts.BranchSHA); sha != "" {
@@ -440,9 +434,6 @@ func authorizeOpen(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resu
 	}
 
 	if err := validateAuthorizeTrailers(trailers); err != nil {
-		return nil, err
-	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
 		return nil, err
 	}
 
@@ -486,9 +477,6 @@ func authorizeTransition(
 		{Key: gitops.TrailerReason, Value: r},
 	}
 	if err := validateAuthorizeTrailers(trailers); err != nil {
-		return nil, err
-	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
 		return nil, err
 	}
 
@@ -560,10 +548,6 @@ func authorizeEnd(e *entity.Entity, actor string, opts AuthorizeOptions) (*Resul
 	// termination has always been recorded by aiwf-scope-ends alone, and
 	// adding a fourth event value would fork one fact across two keys.
 	if err := validateAuthorizeTrailers(trailers); err != nil {
-		return nil, err
-	}
-	if err := CheckTrailerCoherence(trailers); err != nil {
-		//coverage:ignore no coherence rule can fire on this trailer set: every rule keys on a trailer this mode never emits (principal, on-behalf-of, authorized-by, audit-only, force), and Authorize has already required a human/ actor. The call stays so the set is still checked if it ever grows one of those.
 		return nil, err
 	}
 

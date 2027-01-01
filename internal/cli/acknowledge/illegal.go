@@ -43,22 +43,18 @@ acknowledged-SHA set is silenced through the same aiwf-force-for trailer:
 
     - fsm-history-consistent / illegal-transition
     - fsm-history-consistent / forced-untrailered
-    - isolation-escape
-    - isolation-escape-orphaned-ai-commit
     - promote-on-wrong-branch
     - id-rename-untrailered
     - trailer-verb-unknown
-    - every rule the provenance history audit raises — the
-      trailer-shape, coherence and authorization rules alike, since an
-      acknowledgment is a judgment about a commit rather than about one
-      of the rules it happens to trip
+    - provenance-no-human-actor
+    - provenance-actor-malformed
     - provenance-untrailered-entity-commit            (--for-entity required)
     - entity-body-section-dropped
 
-Because that audit's rules clear as a set, a reason written about one finding
-retires the commit's others too — an acknowledgment recorded for a stray force
-trailer also retires an out-of-scope authorization finding on the same commit.
-It reaches exactly one commit and no other.
+An acknowledgment is a judgment about a commit rather than about one finding,
+so a reason written about one finding retires the commit's others from the rules
+above too, apart from provenance-untrailered-entity-commit. It reaches exactly
+one commit and no other.
 
 Two provenance-prefixed findings are outside all of this.
 provenance-untrailered-entity-commit is listed above and needs --for-entity.
@@ -83,12 +79,9 @@ SHA are preserved. Read one back with git show <ack-sha> or
 git log --grep; only the --for-entity shape carries an aiwf-entity trailer, so
 only that shape appears in aiwf history <id>.
 
-Target-SHA validity: the target must either be reachable from HEAD (the
-primary case — covers FSM-history rules and isolation-escape proper) OR
-present in the local object database as an orphan (the fallback that covers
-isolation-escape-orphaned-ai-commit, whose offending SHAs are by construction
-unreachable since the reflog walker surfaces force-pushed-away tips). Typos
-and SHAs from unrelated repos fail both checks and are refused.
+Target-SHA validity: the target must name a commit in the local object
+database. It need not be reachable from HEAD, because promote-on-wrong-branch
+reads every local branch. Typos and SHAs from unrelated repos are refused.
 
 --for-entity verification: when --for-entity <id> is supplied, the verb runs
 git diff-tree against <sha> and refuses the ack unless one of the diff's paths
