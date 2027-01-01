@@ -72,8 +72,8 @@ a human actor), and assert mechanically that the verb requires it on that path.
 Same shape as the existing "class-A names its reversing flag, policy asserts the
 flag exists" wall — extended from *"the reversing input exists"* to *"the
 weakening reversing input is gated."* A `tdd:` policy verb that lets
-`required → advisory` through without `--reason`, as `aiwf milestone tdd` does,
-is then either mis-declared or caught mechanically.
+`required → advisory` through without `--reason` would then be either
+mis-declared or caught mechanically.
 
 This makes `tdd:` the **second** instance of the audit's shape (after `set-area`), but the
 first that is *gated-asymmetric* rather than simply *missing* — so it argues the registry
@@ -81,7 +81,7 @@ needs the directional-gating axis, not just existence classification.
 
 Source: design session, 2026-06-26 (sibling to the G-0168 `tdd:` fold on main).
 
-## Status (2027-01-01): both parts can be scheduled
+## Status (2027-01-01): the base registry can be scheduled; D-0048 rules out the gated case
 
 The original audit's finding is not a live urgent case this chokepoint needs to unblock:
 `set-area --clear` shipped in M-0183 (done, archived). The chokepoint this gap proposes is a
@@ -91,7 +91,7 @@ something currently broken.
 The base registry — A/B/C/D classification, the class-A reversing-flag-exists wall, the
 class-C irreversibility-note-in-`--help` wall — is buildable on its own.
 
-The `gated`-annotation extension has a live violation to pin a fixture against. Measured
-2027-01-01 with `aiwf` built from `490cfb14b`, on a milestone created with `--tdd required`:
-`aiwf milestone tdd M-0001 --policy advisory`, with no `--reason`, exits 0 and commits. It
-needs the base registry first, since the annotation extends a class-A entry.
+The `gated`-annotation extension has no verb to apply to. Its one case is the
+`required → advisory` direction of `aiwf milestone tdd`, and D-0048 decides that the verb
+gates neither direction: a weakening is recorded like a strengthening, with an optional
+`--reason`. Building the extension means replacing that part of D-0048 first.
