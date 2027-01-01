@@ -1,8 +1,10 @@
 ---
 id: G-0786
 title: authorize --pause on a paused scope, or --resume on an active one, is refused
-status: open
+status: addressed
 discovered_in: M-0364
+addressed_by_commit:
+    - b01b52e53a444eb6bba71515263d77c58a6471df
 ---
 ## What's missing
 
