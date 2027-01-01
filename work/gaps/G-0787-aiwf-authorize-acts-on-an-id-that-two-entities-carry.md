@@ -1,8 +1,10 @@
 ---
 id: G-0787
 title: aiwf authorize acts on an id that two entities carry
-status: open
+status: addressed
 priority: low
+addressed_by_commit:
+    - b01b52e53a444eb6bba71515263d77c58a6471df
 ---
 ## What's missing
 
