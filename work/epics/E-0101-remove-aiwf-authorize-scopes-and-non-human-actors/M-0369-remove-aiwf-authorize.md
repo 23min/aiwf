@@ -10,6 +10,7 @@ acs:
     - id: AC-1
       title: aiwf authorize is not a command
       status: open
+      tdd_phase: red
     - id: AC-2
       title: No verb writes the scope or branch trailers
       status: open
