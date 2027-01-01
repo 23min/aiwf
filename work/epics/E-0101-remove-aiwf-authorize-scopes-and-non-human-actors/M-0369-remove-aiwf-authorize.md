@@ -50,7 +50,7 @@ acs:
     - id: AC-11
       title: spec/check_test.py passes with no spec/scope
       status: open
-      tdd_phase: red
+      tdd_phase: green
 ---
 
 ## Goal
