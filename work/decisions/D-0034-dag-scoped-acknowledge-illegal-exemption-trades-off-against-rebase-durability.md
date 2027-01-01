@@ -44,7 +44,7 @@ occurred: all 56 real `acknowledge illegal` commits in this repo remain
 reachable from current HEAD.
 
 The one real, addressable gap was purely diagnostic: a revived finding looks
-identical to one that was never acknowledged. `internal/check.findDanglingAckHint`
+identical to one that was never acknowledged. `internal/check.findDanglingAckHints`
 closes that gap without persisting any new state — it searches git's own
 dangling-object store (`git fsck --unreachable --no-reflogs`) for a commit
 still carrying the dropped `aiwf-force-for:` trailer, best-effort, only on the
@@ -77,7 +77,7 @@ clone) without touching the architecture.
 
 ## Consequences
 
-- G-0395 closes referencing this decision plus the `findDanglingAckHint`
+- G-0395 closes referencing this decision plus the `findDanglingAckHints`
   diagnostic (M-0244/AC-2) — not a persistence-mechanism fix.
 - `internal/stresstest/force_override_durability.go`'s ack-revocation-by-rebase
   scenario no longer treats the revival itself as a violation; it asserts the
