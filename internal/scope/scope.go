@@ -1,11 +1,9 @@
-// Package scope is the I2.5 scope FSM: the typed lifecycle of an
-// authorization grant created by `aiwf authorize`.
+// Package scope reads the scopes older releases recorded: each one let an
+// agent work on an entity, and was opened, paused, resumed and ended by
+// commits with trailers. No verb writes those commits (ADR-0059).
 //
-// A scope is the kernel's unit of "this work is authorized." Replay
-// computes each scope's state by walking its entity's commits in order
-// and applying the transitions they record. The scope's "frontmatter"
-// is the trailer set on the original authorize commit; transitions are
-// themselves commits with trailers.
+// Replay computes each scope's state by walking its entity's commits in
+// order and applying the transitions they record.
 //
 // State machine (closed set: active | paused | ended):
 //
@@ -13,12 +11,10 @@
 //	   ↓
 //	active ──pause──→ paused ──resume──→ active ──...
 //	   ↓                              ↓
-//	ended ←──── (auto: terminal-promote of the scope-entity carries
-//	             aiwf-scope-ends: <auth-sha>)
+//	ended ←──── (a commit carrying aiwf-scope-ends: <auth-sha>)
 //
 // Legal transitions are enforced by IsLegalScopeTransition. Ended is
-// terminal: un-canceling the scope-entity does not resurrect a
-// previously-ended scope; the human must issue a new authorization.
+// terminal.
 //
 // Reference: docs/design/provenance-model.md §"Scope as a
 // first-class FSM".
@@ -31,8 +27,7 @@ import (
 // State is the closed set of scope lifecycle states. A scope is
 // `active` from the moment its authorize commit lands; pause/resume
 // transitions cycle it between `active` and `paused`; either may
-// transition to the terminal `ended` when the scope-entity reaches
-// a terminal status.
+// transition to the terminal `ended`.
 type State string
 
 // State values.

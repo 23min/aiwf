@@ -44,69 +44,6 @@ func initRepoFor(t *testing.T, email string) (root, binDir string) {
 // Returns the working repo's root path. The bare upstream lives in
 // a sibling tempdir owned by the same test.
 
-// TestScenario_TerminalPromoteEndsMultipleParallelScopes covers
-// plan §4 #3 with the multi-scope wrinkle. Two scopes opened on the
-// same epic; terminal-promote of the epic must end BOTH atomically
-// (one aiwf-scope-ends per active scope on the entity).
-func TestScenario_TerminalPromoteEndsMultipleParallelScopes(t *testing.T) {
-	t.Parallel()
-	root, binDir := initRepoFor(t, "peter@example.com")
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add epic: %v\n%s", err, out)
-	}
-	openers := []string{
-		openOldScope(t, root, "E-0001", "ai/claude"),
-		openOldScope(t, root, "E-0001", "bot/ci"),
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "active"); err != nil {
-		t.Fatalf("promote active: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "done"); err != nil {
-		t.Fatalf("promote done: %v\n%s", err, out)
-	}
-	tr, err := gitops.HeadTrailers(context.Background(), root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	endsSeen := map[string]bool{}
-	for _, tr := range tr {
-		if tr.Key == gitops.TrailerScopeEnds {
-			endsSeen[tr.Value] = true
-		}
-	}
-	if len(endsSeen) != 2 {
-		t.Errorf("got %d distinct aiwf-scope-ends values, want 2; saw %v", len(endsSeen), endsSeen)
-	}
-	for _, sha := range openers {
-		if !endsSeen[sha] {
-			t.Errorf("scope-ends does not name opener %s; saw %v", sha, endsSeen)
-		}
-	}
-
-	// `aiwf show E-01` reflects both scopes ended.
-	out, err := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "E-0001")
-	if err != nil {
-		t.Fatalf("show E-01: %v\n%s", err, out)
-	}
-	var env struct {
-		Result show.ShowView `json:"result"`
-	}
-	if jErr := json.Unmarshal([]byte(out), &env); jErr != nil {
-		t.Fatalf("parse JSON: %v\n%s", jErr, out)
-	}
-	if len(env.Result.Scopes) != 2 {
-		t.Fatalf("scopes len = %d, want 2", len(env.Result.Scopes))
-	}
-	for i, s := range env.Result.Scopes {
-		if s.State != "ended" {
-			t.Errorf("scope[%d].state = %q, want ended", i, s.State)
-		}
-		if s.EndedAt == "" {
-			t.Errorf("scope[%d].ended_at empty", i)
-		}
-	}
-}
-
 // mustHeadSHA returns the full SHA of HEAD in root, t.Fatal'ing on
 // failure.
 func mustHeadSHA(t *testing.T, root string) string {

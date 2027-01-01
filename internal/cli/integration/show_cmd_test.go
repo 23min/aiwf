@@ -506,7 +506,7 @@ func TestRun_ShowUnknownIDIsUsageError(t *testing.T) {
 // stdout (status:"error", a message naming the id) — not a plain-text
 // stderr line with empty stdout, which every other verb's not-found
 // path (e.g. `promote`, confirmed via internal/verb's Coded-error path
-// through DecorateAndFinish) already avoids.
+// through FinishClosing) already avoids.
 func TestRun_ShowUnknownIDJSONEnvelope(t *testing.T) {
 	root := setupCLITestRepo(t)
 	if rc := cli.Execute([]string{"init", "--root", root, "--actor", "human/test", "--skip-hook"}); rc != cliutil.ExitOK {

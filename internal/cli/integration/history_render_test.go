@@ -102,10 +102,9 @@ func TestRenderScopeChips(t *testing.T) {
 	}
 }
 
-// TestRenderHistory_AuthorizationFlow walks an end-to-end story:
-// human authorizes ai/claude on E-01 → agent promotes M-001 inside
-// scope → human terminal-promotes E-01 (which ends the scope). The
-// resulting history rendering carries each chip.
+// TestRenderHistory_AuthorizationFlow renders an older release's commits: a
+// scope opened for ai/claude on E-01, and M-001 promoted by the agent under it.
+// Each row carries its chip.
 func TestRenderHistory_AuthorizationFlow(t *testing.T) {
 	t.Parallel()
 	bin := testutil.AiwfBinary(t)

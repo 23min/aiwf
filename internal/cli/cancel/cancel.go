@@ -132,10 +132,10 @@ func Run(opts Options) (code int) {
 	}
 	if opts.AuditOnly {
 		result, vErr := verb.CancelAuditOnly(ctx, tr, opts.ID, actorStr, opts.Reason)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
+		code, sha = cliutil.FinishClosing(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
 	} else {
 		result, vErr := verb.Cancel(ctx, tr, opts.ID, actorStr, opts.Reason, opts.Force)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
+		code, sha = cliutil.FinishClosing(ctx, rootDir, "aiwf cancel", tr, result, vErr, closing, opts.Out)
 	}
 	return code
 }

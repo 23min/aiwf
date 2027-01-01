@@ -10,7 +10,6 @@
 0644 1b856a1f9aff4a0a398383724418a2ce34dbceb3333ea53992f1c5a6a11c8541 .claude/skills/aiwfx-whiteboard/SKILL.md
 0644 237453f23c1daa0eb31edfa41728701e7d20152cfd52875d7eec80953d729cc6 .claude/agents/.aiwf-owned
 0644 262ddb84ce188dc83e449ea6726992375e970a00fe3c0468c1fca51c38828ad2 CLAUDE.md
-0644 38334a1187d8dbeb47e2aa10d7b816b501f33b168a5630f811bbe6fd42dfba23 .claude/skills/aiwf-promote/SKILL.md
 0644 417069c8044c32e058989b42e5506a93ebdb45d162398d9b00037b2e587d38ca .claude/templates/contract.md
 0644 42a0239d684c86691dcda34e945ecccceb049425bf95736b3200769f69dc286c .claude/templates/.aiwf-owned
 0644 4390ec8948f29992de58e63bc501698b2561c6e5492e5779789d95735d520338 .claude/skills/aiwfx-plan-epic/SKILL.md
@@ -62,6 +61,7 @@
 0644 fa5a658ca1a1e1de4f8b20b4719756e61f06d993eff8a07efe720f0cac8600b1 .claude/skills/wf-structural-sweep/SKILL.md
 0644 fad0e67abd5c8c9f42ceb60447f48a8ec528c0c27c699bb4bdff68fd5a8626e3 .claude/skills/aiwf-status/SKILL.md
 0644 fe3fa87d57849d66d5251c759de5044cef4e56b73b4cef425e9df46528e3b7c7 .claude/skills/aiwf-list/SKILL.md
+0644 fe466d20f2875e3b4bbd92a8c2e764f7b49b2bb4e91e00fd02feb5efb43a5327 .claude/skills/aiwf-promote/SKILL.md
 0755 a4abd1afd32f16900d3a659bc529ade4691ac9d71c8bbb3953278e8c703d24be git-hooks/commit-msg
 0755 ac9d397b5f00c7f5ead9a44a017b5d71c70fba0ac5f0e83626fb77c5ebb54517 .claude/hooks/worktree-rituals-check.sh
 0755 cbaf1ab712639264cedcdc622b57de6a74c0611ccf5d6b240fad335aa50cc540 git-hooks/pre-push

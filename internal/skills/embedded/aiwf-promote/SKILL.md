@@ -115,13 +115,11 @@ When state was already reached via a manual `git commit` (no aiwf trailers), `ai
 |---|---|
 | `--actor human/<id>` | Override the runtime-derived identity (default: `human/<localpart-of-git-config-user.email>`). Any other role is refused. |
 
-When the scope-entity reaches a **terminal status** via `aiwf promote` or `aiwf cancel` (e.g., `aiwf promote E-NNNN done`), every non-ended scope on that entity auto-ends — the commit carries one `aiwf-scope-ends: <auth-sha>` per ended scope. A paused scope is included: nothing will act on a terminal entity, so nothing could resume it.
-
 ## What aiwf does
 
 1. Loads the entity (or AC, for composite ids) and validates the transition.
 2. Rewrites only the changed line in frontmatter — for ACs, the entry inside `acs[]`. Everything else preserved.
-3. Commits with trailers `aiwf-verb: promote`, `aiwf-entity: <id>` (composite for ACs), `aiwf-to: <new-state>` (status or phase), `aiwf-actor: <actor>`. `aiwf-force: <reason>` is added when `--force` is set, `aiwf-audit-only: <reason>` when `--audit-only` is set, and `aiwf-scope-ends: <auth-sha>` when the new status ends a scope.
+3. Commits with trailers `aiwf-verb: promote`, `aiwf-entity: <id>` (composite for ACs), `aiwf-to: <new-state>` (status or phase), `aiwf-actor: <actor>`. `aiwf-force: <reason>` is added when `--force` is set, and `aiwf-audit-only: <reason>` when `--audit-only` is set.
 4. When a bare id's new status is terminal, prints the still-open records whose bodies name the entity — the id, file, and line of each first mention. A composite id never triggers it. `aiwf cancel` prints the same. Nothing prints when no live record names it, or under `--format=json`.
 
 ## Don't

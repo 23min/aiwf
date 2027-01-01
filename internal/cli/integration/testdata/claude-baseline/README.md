@@ -566,3 +566,17 @@ sorted again.
 | `.aiwf-owned` | `b564d2dda60a5db43898ccac1a7b40fd3d7aa77a60a5babbb8b677a1866e7e14` | `a737bffafe6601c63bb3e9c216ae8a73f11c7c98a7a8e67a9f0668ee18e73e0e` |
 | `aiwf-history/SKILL.md` | `b316a0c76cfd26f533b829cbbdcea66a7c590b55c17ecf339170cf2202828dc3` | `efde83447ceb4176501ed422ecfee31203e21f9d9e4c6a6dec9467d3e60dc3e0` |
 | `aiwf-retitle/SKILL.md` | `93f21a037a54a23b11b9059c64f2afcfaf8fcb88afeba23040aa8cdc5cd45e06` | `bf2975cf1781ae0e4a0b681860c0243ca4a97b1a6ced801974f6e7ad0dcae503` |
+
+## Closing an entity ends no scope
+
+M-0369 stops writing `aiwf-scope-ends`, and `aiwf-promote` no longer describes it. The six
+inventories change only the record listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source carries no `{{aiwf:…}}` token: at `02f2bc943` it reproduces its frozen record,
+and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-promote/SKILL.md` | `38334a1187d8dbeb47e2aa10d7b816b501f33b168a5630f811bbe6fd42dfba23` | `fe466d20f2875e3b4bbd92a8c2e764f7b49b2bb4e91e00fd02feb5efb43a5327` |

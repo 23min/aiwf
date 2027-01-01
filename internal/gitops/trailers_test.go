@@ -52,50 +52,13 @@ func TestValidateTrailer_KnownKeys(t *testing.T) {
 		{"actor whitespace", TrailerActor, "human / peter", true},
 		{"actor empty role", TrailerActor, "/peter", true},
 
-		// aiwf-principal: must be human/.
-		{"principal human ok", TrailerPrincipal, "human/peter", false},
-		{"principal ai rejected", TrailerPrincipal, "ai/claude", true},
-		{"principal bot rejected", TrailerPrincipal, "bot/ci", true},
-		{"principal malformed", TrailerPrincipal, "no-slash", true},
-
-		// aiwf-on-behalf-of: same rule as principal.
-		{"on-behalf-of human ok", TrailerOnBehalfOf, "human/peter", false},
-		{"on-behalf-of ai rejected", TrailerOnBehalfOf, "ai/claude", true},
-
-		// aiwf-authorized-by / aiwf-scope-ends: 7-40 hex.
-		{"authorized-by 7 hex", TrailerAuthorizedBy, "4b13a0f", false},
-		{"authorized-by 40 hex", TrailerAuthorizedBy, strings.Repeat("a", 40), false},
-		{"authorized-by 6 hex too short", TrailerAuthorizedBy, "4b13a0", true},
-		{"authorized-by 41 hex too long", TrailerAuthorizedBy, strings.Repeat("a", 41), true},
-		{"authorized-by uppercase rejected", TrailerAuthorizedBy, "ABCDEF7", true},
-		{"authorized-by non-hex rejected", TrailerAuthorizedBy, "g123456", true},
-		{"scope-ends ok", TrailerScopeEnds, "abc1234", false},
-
-		// aiwf-scope: closed set.
-		{"scope opened", TrailerScope, "opened", false},
-		{"scope paused", TrailerScope, "paused", false},
-		{"scope resumed", TrailerScope, "resumed", false},
-		{"scope ended rejected (not in set)", TrailerScope, "ended", true},
-		{"scope active rejected", TrailerScope, "active", true},
-		{"scope empty rejected", TrailerScope, "", true},
-
-		// aiwf-branch (M-0102/AC-2): git-ref-shape — non-empty, only
-		// [A-Za-z0-9._/-], no leading slash, no embedded "..".
-		{"branch ritual epic shape", TrailerBranch, "epic/E-0010-cobra", false},
-		{"branch ritual milestone shape", TrailerBranch, "milestone/M-0007-cache", false},
-		{"branch ritual patch shape", TrailerBranch, "patch/g-0099-iso", false},
-		{"branch plain name ok", TrailerBranch, "main", false},
-		{"branch with dots ok", TrailerBranch, "release-1.2.3", false},
-		{"branch empty rejected", TrailerBranch, "", true},
-		{"branch whitespace rejected", TrailerBranch, " main", true},
-		{"branch leading slash rejected", TrailerBranch, "/epic/E-0010", true},
-		{"branch embedded double-dot rejected", TrailerBranch, "epic/E-..-bad", true},
-		{"branch tilde rejected", TrailerBranch, "epic/E-0010~1", true},
-		{"branch colon rejected", TrailerBranch, "epic:E-0010", true},
-
-		// aiwf-branch-sha: the full canonical SHA-1, never an abbreviation.
-		{"branch-sha full lowercase hex ok", TrailerBranchSHA, strings.Repeat("a", 40), false},
-		{"branch-sha abbreviated rejected", TrailerBranchSHA, "4b13a0f", true},
+		// aiwf-force-for: 7-40 hex.
+		{"force-for 7 hex", TrailerForceFor, "4b13a0f", false},
+		{"force-for 40 hex", TrailerForceFor, strings.Repeat("a", 40), false},
+		{"force-for 6 hex too short", TrailerForceFor, "4b13a0", true},
+		{"force-for 41 hex too long", TrailerForceFor, strings.Repeat("a", 41), true},
+		{"force-for uppercase rejected", TrailerForceFor, "ABCDEF7", true},
+		{"force-for non-hex rejected", TrailerForceFor, "g123456", true},
 
 		// aiwf-reason / aiwf-force / aiwf-audit-only: non-empty after trim.
 		{"reason ok", TrailerReason, "blocked by E-09 fixture work", false},

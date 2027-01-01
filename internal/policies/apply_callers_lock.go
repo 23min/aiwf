@@ -70,7 +70,7 @@ func applyReachingDispatchers(root string) ([]applyDispatcher, error) {
 			body := string(f.Contents[start:end])
 			callsApply := strings.Contains(body, "verb.Apply(") ||
 				strings.Contains(body, "cliutil.FinishVerb") ||
-				strings.Contains(body, "cliutil.DecorateAndFinish")
+				strings.Contains(body, "cliutil.FinishClosing")
 			if !callsApply {
 				continue
 			}
@@ -87,7 +87,7 @@ func applyReachingDispatchers(root string) ([]applyDispatcher, error) {
 
 // PolicyApplyCallersAcquireLock asserts that every per-verb dispatcher
 // reaching `verb.Apply` — directly, or through `cliutil.FinishVerb` /
-// `cliutil.DecorateAndFinish` — also calls `cliutil.AcquireRepoLock`.
+// `cliutil.FinishClosing` — also calls `cliutil.AcquireRepoLock`.
 // Apply is the only path that writes to disk; without the repo lock,
 // two concurrent verb invocations could corrupt each other's state.
 //
@@ -110,7 +110,7 @@ func PolicyApplyCallersAcquireLock(root string) ([]Violation, error) {
 			File:   d.File,
 			Line:   d.Line,
 			Detail: d.Func +
-				" calls verb.Apply (or cliutil.FinishVerb / cliutil.DecorateAndFinish) without cliutil.AcquireRepoLock;" +
+				" calls verb.Apply (or cliutil.FinishVerb / cliutil.FinishClosing) without cliutil.AcquireRepoLock;" +
 				" concurrent invocations could corrupt repo state. If this is a shared helper running beneath a" +
 				" dispatcher that already holds the lock, hoist the call or exempt the helper layer — a second" +
 				" acquire in the same process is a distinct file description and blocks until the lock timeout",

@@ -2,11 +2,12 @@ package policies
 
 import "regexp"
 
-// delegationTrailerBans matches a trailer literal keyed by one of the three
-// constants that record a human acting through an agent.
+// delegationTrailerBans matches a trailer literal keyed by one of the
+// constants that record an agent acting for a human: who it acted for, its
+// scope, and the branch the scope was bound to.
 var delegationTrailerBans = []lineBan{{
-	pattern: regexp.MustCompile(`\bKey:\s*(?:gitops\.)?Trailer(?:Principal|OnBehalfOf|AuthorizedBy)\b`),
-	detail:  "builds a trailer that records a human acting through an agent; a verb records only its human actor (ADR-0059)",
+	pattern: regexp.MustCompile(`\bKey:\s*(?:gitops\.)?Trailer(?:Principal|OnBehalfOf|AuthorizedBy|Scope|ScopeEnds|Branch|BranchSHA)\b`),
+	detail:  "builds a trailer that records an agent acting for a human; a verb records only its human actor (ADR-0059)",
 }}
 
 // PolicyNoDelegationTrailerWrites asserts that no non-test code builds a

@@ -336,7 +336,7 @@ func TestBinary_ContractFamily_Subprocess(t *testing.T) {
 // scaffolds a throwaway repo, drives every verb through it, and
 // asserts the resulting state. Exit 0 here means the entire post-
 // Cobra dispatch tree (root command + each verb's flag binding +
-// repo lock acquisition + cliutil.DecorateAndFinish path + verb.Apply) works
+// repo lock acquisition + cliutil.FinishClosing path + verb.Apply) works
 // the way a user's installed binary does, not just the way go test's
 // in-process run() works.
 func TestBinary_DoctorSelfCheck_Passes(t *testing.T) {

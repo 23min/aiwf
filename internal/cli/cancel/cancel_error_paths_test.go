@@ -16,7 +16,7 @@ import (
 // coverage instrumentation.
 //
 // A nonexistent id is enough to prove the branch's two statements
-// (the verb.CancelAuditOnly call and the DecorateAndFinish call)
+// (the verb.CancelAuditOnly call and the FinishClosing call)
 // execute; verb.CancelAuditOnly's own not-found handling is out of
 // this milestone's scope (internal/verb has its own coverage).
 func TestRun_AuditOnlyBranch_EntityNotFound(t *testing.T) {

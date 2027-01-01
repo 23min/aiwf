@@ -10,11 +10,12 @@ import (
 )
 
 // TestShow_ScopesView_AuthorizationFlow walks the load-bearing
-// scenario: human authorizes ai/claude on E-01, agent promotes a
-// child milestone, terminal-promote of E-01 ends the scope. After
-// the flow `aiwf show` for both E-01 and the milestone surfaces the
-// scope under `scopes`. The agent column reflects the scope's
-// agent, and the state moves through active → ended.
+// scenario on an older release's commits: a scope opened for ai/claude
+// on E-01, a child milestone the agent promoted under it, and the
+// commit that ended it. After the flow `aiwf show` for both E-01 and
+// the milestone surfaces the scope under `scopes`. The agent column
+// reflects the scope's agent, and the state moves through active →
+// ended.
 func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 	t.Parallel()
 	bin := testutil.AiwfBinary(t)
@@ -113,39 +114,8 @@ func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 			envM.Result.Scopes[0].AuthSHA, s.AuthSHA)
 	}
 
-	// The G-0269 activating-promote branch guard expects an epic
-	// proposed → active promote to land on trunk. Fast-forward main to
-	// the ritual branch's tip (not a plain checkout) so the authorize
-	// and in_progress commits stay part of main's history — later
-	// scope lookups walk HEAD's ancestry and would otherwise miss them.
-	if checkoutOut, checkoutErr := testutil.RunGit(root, "checkout", "main"); checkoutErr != nil {
-		t.Fatalf("git checkout main: %v\n%s", checkoutErr, checkoutOut)
-	}
-	if mergeOut, mergeErr := testutil.RunGit(root, "merge", "--ff-only", "epic/E-0001-engine"); mergeErr != nil {
-		t.Fatalf("git merge --ff-only: %v\n%s", mergeErr, mergeOut)
-	}
-
-	// Terminal-promote E-01 → ends the scope. Re-check JSON show.
-	if pOut, pErr := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "active"); pErr != nil {
-		t.Fatalf("promote E-01 active: %v\n%s", pErr, pOut)
-	}
-	// Bring M-0001 to done first: promoting the epic to done while it
-	// still owns an in_progress milestone is refused by the epic-
-	// terminal-promote non-terminal-children guard (G-0393 / G-0394) —
-	// this fixture is testing scope-ending on terminal-promote, not
-	// that guard. The milestone-done-incomplete-acs guard requires the
-	// seeded AC-1 to be disposed first.
-	if pOut, pErr := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001/AC-1", "met"); pErr != nil {
-		t.Fatalf("promote M-001/AC-1 met: %v\n%s", pErr, pOut)
-	}
-	if pOut, pErr := testutil.RunBin(t, root, binDir, nil,
-		"promote", "M-0001", "done"); pErr != nil {
-		t.Fatalf("promote M-001 done: %v\n%s", pErr, pOut)
-	}
-	if pOut, pErr := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "done"); pErr != nil {
-		t.Fatalf("promote E-01 done: %v\n%s", pErr, pOut)
-	}
+	// The commit that ended the scope. Re-check JSON show.
+	commitOldAuthorize(t, root, "E-0001", "aiwf-scope-ends: "+authSHA, "aiwf-reason: over")
 	endOut, endErr := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "E-0001")
 	if endErr != nil {
 		t.Fatalf("show E-01 json post-end: %v\n%s", endErr, endOut)

@@ -87,7 +87,6 @@ func TestList_I2_5ContentMarkers(t *testing.T) {
 			skill: "aiwf-promote",
 			markers: []string{
 				"--audit-only",
-				"aiwf-scope-ends",
 			},
 		},
 		{

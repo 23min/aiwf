@@ -22,30 +22,17 @@ const (
 	TrailerPriorParent = "aiwf-prior-parent"
 	TrailerTests       = "aiwf-tests"
 
-	// I2.5 provenance trailers.
+	// Trailers on the commits older releases wrote for an agent acting for a
+	// human (docs/design/provenance-model.md). No verb writes them (ADR-0059).
 	TrailerPrincipal    = "aiwf-principal"
 	TrailerOnBehalfOf   = "aiwf-on-behalf-of"
 	TrailerAuthorizedBy = "aiwf-authorized-by"
 	TrailerScope        = "aiwf-scope"
-	// TrailerBranch (M-0102) records the ritual branch a scope is bound
-	// to on an `aiwf authorize` commit (per ADR-0010). Emitted only when
-	// the operator passes `--branch <name>`; absent flag = absent trailer
-	// (backward compatible). M-0103's preflight enforces the requirement
-	// for AI-actor scopes; this trailer is the metadata it leaves behind.
-	TrailerBranch = "aiwf-branch"
-	// TrailerBranchSHA (M-0161/AC-6, G-0206) records the bound
-	// branch's tip SHA at scope-open time on `aiwf authorize`
-	// commits. Composes with TrailerBranch (which records the
-	// branch's short name), so a reader can find the branch after
-	// a rename. The trailer is OPTIONAL — pre-M-0161/AC-6
-	// authorize commits and future-branch carve-outs (M-0103 /
-	// M-0105 where --branch names a branch that doesn't yet
-	// exist) omit it. Value is the canonical
-	// 40-char lowercase hex SHA-1 shape (enforced by
-	// ValidateTrailer at write time).
-	TrailerBranchSHA = "aiwf-branch-sha"
-	TrailerScopeEnds = "aiwf-scope-ends"
-	TrailerReason    = "aiwf-reason"
+	TrailerBranch       = "aiwf-branch"     // the branch a scope was bound to
+	TrailerBranchSHA    = "aiwf-branch-sha" // that branch's tip when the scope opened
+	TrailerScopeEnds    = "aiwf-scope-ends"
+
+	TrailerReason = "aiwf-reason"
 
 	// I2.5 audit-only recovery (G24, plan step 5b).
 	TrailerAuditOnly = "aiwf-audit-only"
@@ -176,39 +163,9 @@ func IsHumanActor(actor string) bool {
 	return roleIDPattern.MatchString(actor) && strings.HasPrefix(actor, "human/")
 }
 
-// shaPattern matches a 7–40 hex string — the shape `git rev-parse`
-// produces and what aiwf-authorized-by / aiwf-scope-ends reference.
+// shaPattern matches a 7–40 hex string, full or abbreviated as `git
+// rev-parse` writes it.
 var shaPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
-
-// shaFullPattern matches the canonical 40-char lowercase hex
-// SHA-1 shape git emits from `git rev-parse <ref>`. Used by
-// TrailerBranchSHA validation per M-0161/AC-6 — the trailer is
-// recorded by the verb at write time when it controls the
-// value's shape (vs. shaPattern which accepts 7-40 chars to
-// match historical user-typed values for TrailerForceFor etc).
-var shaFullPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
-
-// branchRefPattern matches a permissive subset of git's refname grammar
-// sufficient for the aiwf-branch trailer: one or more characters from
-// [A-Za-z0-9._/-]. The full git rule (man git-check-ref-format) is
-// broader, but the additional constraints (no leading slash, no
-// embedded "..") are checked separately so the error messages are
-// targeted. Empty values are rejected by the `+` quantifier here, not
-// by the extra checks.
-var branchRefPattern = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
-
-// scopeEvents is the closed set of values aiwf-scope may carry on
-// authorize commits. opened/paused/resumed map to the scope FSM
-// transitions; there is no "ended" — scope termination is recorded
-// separately, by aiwf-scope-ends naming the scope's auth-sha. That
-// trailer rides whichever commit ends the scope: a promote or cancel
-// taking the entity terminal, or an `aiwf authorize --end`. Keeping
-// termination on one key means the two routes replay identically.
-var scopeEvents = map[string]struct{}{
-	"opened":  {},
-	"paused":  {},
-	"resumed": {},
-}
 
 // ValidateTrailer enforces I2.5 write-time shape rules per known key.
 // Returns nil for unknown keys (forward compatibility — future
@@ -216,12 +173,9 @@ var scopeEvents = map[string]struct{}{
 // shape is "any non-empty string" (verb, entity, to, prior-entity,
 // tests are all loose strings).
 //
-// Identity-bearing trailers must match `<role>/<id>`; principal and
-// on-behalf-of additionally require a `human/` role (per the
-// "principal is always human" kernel rule). SHA-shaped trailers
-// validate as 7–40 hex. Scope is a closed-set enum. Reason and force
-// require a non-empty value after trim. Aiwf-audit-only follows the
-// reason shape (non-empty, free text).
+// The actor must match `<role>/<id>`, and aiwf-force-for must be 7–40 hex.
+// Reason, force and audit-only require a non-empty value after trim. A
+// trailer only older releases wrote has no case: no verb writes one.
 //
 // Only the shape of a SHA is checked, not whether it names a commit.
 func ValidateTrailer(key, value string) error {
@@ -230,34 +184,9 @@ func ValidateTrailer(key, value string) error {
 		if !roleIDPattern.MatchString(value) {
 			return fmt.Errorf("%s: %q must match <role>/<id>", key, value)
 		}
-	case TrailerPrincipal, TrailerOnBehalfOf:
-		if !roleIDPattern.MatchString(value) {
-			return fmt.Errorf("%s: %q must match <role>/<id>", key, value)
-		}
-		if !strings.HasPrefix(value, "human/") {
-			return fmt.Errorf("%s: role must be human/ (got %q)", key, value)
-		}
-	case TrailerAuthorizedBy, TrailerScopeEnds, TrailerForceFor:
+	case TrailerForceFor:
 		if !shaPattern.MatchString(value) {
 			return fmt.Errorf("%s: %q must be 7–40 hex", key, value)
-		}
-	case TrailerScope:
-		if _, ok := scopeEvents[value]; !ok {
-			return fmt.Errorf("%s: %q must be one of opened|paused|resumed", key, value)
-		}
-	case TrailerBranchSHA:
-		if !shaFullPattern.MatchString(value) {
-			return fmt.Errorf("%s: %q must be canonical 40-char lowercase hex SHA-1", key, value)
-		}
-	case TrailerBranch:
-		if !branchRefPattern.MatchString(value) {
-			return fmt.Errorf("%s: %q must match git-ref shape [A-Za-z0-9._/-]+ (non-empty, no whitespace, no special chars)", key, value)
-		}
-		if strings.HasPrefix(value, "/") {
-			return fmt.Errorf("%s: %q must not start with /", key, value)
-		}
-		if strings.Contains(value, "..") {
-			return fmt.Errorf("%s: %q contains forbidden substring %q", key, value, "..")
 		}
 	case TrailerReason, TrailerForce, TrailerAuditOnly:
 		if strings.TrimSpace(value) == "" {

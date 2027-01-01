@@ -204,10 +204,10 @@ func Run(args []string, actor, root, reason,
 	}
 	if auditOnly {
 		result, vErr := verb.PromoteAuditOnly(ctx, tr, id, entity.Status(newStatus), actorStr, reason)
-		code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
+		code, sha = cliutil.FinishClosing(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 		return code
 	}
 	result, vErr := verb.Promote(ctx, tr, id, entity.Status(newStatus), actorStr, reason, force, resolverOpts)
-	code, sha = cliutil.DecorateAndFinish(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
+	code, sha = cliutil.FinishClosing(ctx, rootDir, "aiwf promote", tr, result, vErr, closing, out)
 	return code
 }
