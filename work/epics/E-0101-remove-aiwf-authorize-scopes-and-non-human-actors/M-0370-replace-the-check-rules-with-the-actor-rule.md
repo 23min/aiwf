@@ -154,7 +154,7 @@ hint and a row in the `aiwf-check` skill. **Code references**: `isShallowReposit
 
 ## Constraints
 
-- No commit that passes `aiwf check` before this milestone is newly reported, except one whose `aiwf-actor` is missing or malformed, or is not human while no `aiwf-principal` names a human. In a repository where a local branch points at a commit git no longer has, or a tag does, `promote-on-wrong-branch` also reports what it was silent about there.
+- No commit that passes `aiwf check` before this milestone is newly reported, with two exceptions. One is a commit whose last `aiwf-actor` is missing or malformed, or is not human while its last `aiwf-principal` names no human. The other is a commit that activates, finishes or cancels an epic and carries two `aiwf-actor` lines, a human's and then an agent's. In a repository where a ref points at a commit git no longer has, `promote-on-wrong-branch` also reports what it was silent about there.
 - The actor rule reads every commit reachable from HEAD, not a recent range (ADR-0059). Where a shallow clone keeps it from doing so, `aiwf check` says so.
 
 ## Design notes
@@ -228,18 +228,22 @@ and says that commits beyond a shallow clone's boundary were not judged. In CI, 
 
 **Changed:** `fsm-history-consistent/forced-untrailered` says that the commit has no human
 actor, and its hint no longer tells a person to use `--force`. When a commit carries two
-`aiwf-actor` lines it judges the last, so adding a human's line with `git commit --amend`
-clears it.
+`aiwf-actor` lines it judges the last: adding a human's line with `git commit --amend` clears
+it, and an agent's line after a human's is now reported.
 
-**Fixed:** two cases of `promote-on-wrong-branch`. One local branch or tag pointing at a
-commit git no longer has made it report nothing in the whole repository; it now judges
-nothing against such a branch and still reports an activation misplaced elsewhere. A tag
+**Fixed:** two cases of `promote-on-wrong-branch`. One ref pointing at a commit git no
+longer has, such as a branch or a tag, made it report nothing in the whole repository; it now
+judges nothing against such a branch and still reports an activation misplaced elsewhere. A tag
 with the name of the trunk or of an epic's branch made it report a correct activation there.
 
 ## Decisions made during implementation
 
 - D-0114: a commit written by hand that clears a finding, with `aiwf-force-for` or
   `aiwf-audit-only`, is judged by the actor rule too.
+
+M-0370/AC-5 names `coherenceRuleSpecs`, `CheckTrailerCoherence` and a generated coherence
+domain. They went with the rules they served; `CheckForceTrailerCoherence` holds the one that
+remains.
 
 Which of the two identity shapes judges history, left open under Design notes, is the looser
 one; the comment on `roleIDOK` in `internal/check/provenance.go` says why.
@@ -274,8 +278,51 @@ commit. The warnings depend on which branches the clone holds; the exit code doe
 
 ## Deferrals
 
-- (none)
+- G-0801: the shipped skills call `provenance-untrailered-entity-commit` a warning, and it is an
+  error.
+- G-0802: a commit can clear its own finding with `aiwf-force-for: HEAD`.
+- G-0803: one broken ref silences `fsm-history-consistent`.
+- G-0804: a `trailer.separators` value that does not start with a colon makes `aiwf check`
+  misread trailers.
+- G-0805: `promote-on-wrong-branch` reports correct activations when the local trunk branch is
+  missing or cut short.
 
 ## Reviewer notes
 
-- (none)
+The deciding review read `15a393fb8`, and its reach ends there. It found no defect in the code
+that a test does not pin, Deferrals does not list, or this section does not decline.
+
+What this milestone obliges later changes to do:
+
+- No string in `internal/check` or `internal/cli`, no shipped skill and no line of `README.md`
+  may name a removed finding code. `TestRemovedFindingCodes_AreNamedNowhere` holds this. M-0369
+  drops its exemption for the `aiwf-authorize` skill; the ban stays.
+- No rule of the legality spec may use a removed finding code, a `scope-` precondition or the
+  role of a commit's actor. `TestLegalitySpec_JudgesNoScopeOrAgentCommit` holds this for as
+  long as ADR-0059 stands. M-0369 drops its `GlobalRules()` call.
+- A second coherence rule over the trailers that say who acted, for whom and on what
+  authority, or over `aiwf-force` and `aiwf-audit-only`, has to change
+  `TestCheckForceTrailerCoherence_RefusesOnlyAuditOnlyWithForce`.
+- Renaming `CheckHumanActor` means editing the rows of `docs/design/legal-workflows-audit.md`
+  that cite it, and `TestM0293_AuditCatalogueCitesTheSeamThatRefuses`, which holds the rows to
+  that name. No test fails on the rename itself.
+- A new trailer that clears a finding belongs in `actorJudgedTrailers` for as long as D-0114
+  stands. No test enforces it.
+- A new caller of `CommitDAG` has to check that the graph holds a branch tip before it reads a
+  missing ancestry as an answer. A comment in `internal/check/commit_dag.go` says so, and no
+  test enforces it.
+
+Declined:
+
+- Beside a `Signed-off-by:` or `(cherry picked from commit …)` line, the actor rule judges a
+  line whose key ends in a no-break space, which git does not read as a trailer. No aiwf
+  command writes one.
+- A 0x1f byte in a commit's subject hides its trailers from the actor rule. `aiwf import`
+  passes one through, and its commit names a human.
+- In a repository with SHA-256 object ids, `aiwf acknowledge illegal` refuses a full id.
+- The ban on removed codes misses a glob such as `provenance-authorization-*`, which nothing
+  writes, and a check that reported the constant `verb.CodeProvenanceTrailerIncoherent`.
+- `TestM0162_AC1_RetainedSet` overlaps two other tests. It is older than this milestone.
+- Shorter forms of `actorFinding`, `shallow_history.go`, `coherence.go` and
+  `findEntityBodyPath`, and four one-line guards that could go, would save little and fix
+  nothing.
