@@ -16,6 +16,13 @@ section in this file.
 
 ## [Unreleased]
 
+### Fixed — G-0730: `aiwf check` looks for dropped acknowledgments once, not once per finding
+
+When `aiwf check` reports a status change as `illegal-transition` or `forced-untrailered`, it searches
+the clone for an acknowledgment that a rebase dropped. It now searches once per check. Before, it ran
+`git fsck` and then one `git show` per unreachable commit, again for every such finding. In aiwf's own
+clone, with about 4,400 unreachable commits, one search went from over a minute to about 6 seconds.
+
 ### Fixed — G-0798: a branch rebased onto `main` is no longer refused over hand edits already there
 
 `provenance-untrailered-entity-commit` leaves out commits already on the remote's trunk, among them

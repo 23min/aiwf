@@ -24,7 +24,7 @@ import (
 // plumbing of an actual remote. Empirically confirmed: the
 // illegal-transition finding reappears, exactly as if never
 // acknowledged. Filed as G-0395, since resolved via D-0034 plus the
-// findDanglingAckHint diagnostic (M-0244/AC-2): the revival itself
+// findDanglingAckHints diagnostic (M-0244/AC-2): the revival itself
 // stays a real, observed property (still asserted below, unchanged) —
 // this scenario now also confirms the diagnostic that closes G-0395
 // fires when local evidence of the dropped acknowledgment is still
@@ -181,7 +181,7 @@ func (s *ForceOverrideDurabilityScenario) Run(dir string) error {
 // trailing innocuous commit reachable) — the same reachability effect
 // a force-push produces, without an actual remote — and confirms
 // whether the finding is revived and, if so, whether G-0395's
-// dangling-ack diagnostic (findDanglingAckHint) names the dropped
+// dangling-ack diagnostic (findDanglingAckHints) names the dropped
 // acknowledgment.
 func (s *ForceOverrideDurabilityScenario) runAckRevocationByRebase(dir string) (preAckFlagged, postAckFlagged, postRebaseFlagged, postRebaseHintPresent bool, err error) {
 	raw, readErr := os.ReadFile(s.ackEpicPath)
