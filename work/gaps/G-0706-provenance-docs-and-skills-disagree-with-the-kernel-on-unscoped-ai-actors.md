@@ -1,8 +1,11 @@
 ---
 id: G-0706
 title: Provenance docs and skills disagree with the kernel on unscoped ai/ actors
-status: open
+status: addressed
 priority: medium
+addressed_by_commit:
+    - a3315f51481847c1fadeb21897b4e02b66b6c209
+    - b01b52e53a444eb6bba71515263d77c58a6471df
 ---
 ## What's missing
 
