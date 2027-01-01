@@ -1,6 +1,6 @@
 ---
 id: G-0638
-title: Forcing past the epic branch guard leaves no record and no human-only check
+title: Forcing past the epic branch guard leaves no record
 status: open
 priority: medium
 ---
