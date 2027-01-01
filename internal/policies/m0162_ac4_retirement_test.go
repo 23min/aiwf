@@ -32,8 +32,8 @@ import (
 //     strict improvement on that surface.
 //   - M-0158/AC-5's promoted-met status remains valid because the
 //     bijection meta-test STRENGTHENS coverage on the AC-3-era
-//     expansion surface (literal Pin matching, dynamic-prefix
-//     materialization, invariant 4 at runtime) while preserving
+//     expansion surface (literal Pin matching, invariant 4 at
+//     runtime) while preserving
 //     equivalent-or-allowlist coverage on the named-cell surface.
 //     Net: stronger overall, weaker in one localized way that the
 //     allowlist documents.

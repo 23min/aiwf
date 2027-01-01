@@ -11,29 +11,11 @@ import (
 	"testing"
 )
 
-// TestM0162_AC4_PinCallShapeRecognized mechanically closes the
-// reviewer R3-T4 finding: the AST scanner at handlePinArg
-// recognizes only two argument shapes for pinCell / branchtest.Pin
-// calls:
-//
-//   - *ast.BasicLit with kind STRING
-//   - *ast.BinaryExpr with token.ADD, LHS literal
-//
-// Any other shape (fmt.Sprintf, const reference, ident+"-suffix",
-// multi-binary concat, function call returning a string) is
-// SILENTLY skipped by the scanner. If a future contributor writes
-// such a pattern, the bijection invariants 1+2 would surface the
-// resulting orphan cell at CI time — but the silent miss in the
-// scanner itself is invisible.
-//
-// This test walks every *_test.go file under internal/ and asserts
-// that every pinCell(...) and branchtest.Pin(...) call's first
-// argument matches one of the recognized shapes. If a new pattern
-// appears, this test fires loudly naming the file:line and the
-// AST type, prompting the contributor to either:
-//
-//   - Extend handlePinArg to recognize the new shape, OR
-//   - Rewrite the call to use a recognized shape.
+// TestM0162_AC4_PinCallShapeRecognized asserts that the first argument
+// of every pinCell(...) and branchtest.Pin(...) call under internal/ is
+// a string literal, the only shape handlePinArg reads. It skips any
+// other shape (a concatenation, fmt.Sprintf, a const reference) without
+// a word, so the cell would look unpinned, or the pin go unchecked.
 //
 // Sabotage-verifiable: add `pinCell(fmt.Sprintf("branch-cell-%d",
 // i), t.Name())` to any test file and this test fires.
@@ -93,7 +75,7 @@ func TestM0162_AC4_PinCallShapeRecognized(t *testing.T) {
 	}
 
 	if len(unknownShapes) > 0 {
-		t.Errorf("M-0162/AC-4 (reviewer R3-T4): %d pinCell/branchtest.Pin call(s) with argument shapes the AST scanner does not recognize\n%s\n  Recognized shapes: BasicLit STRING; BinaryExpr ADD with LHS BasicLit.\n  Fix: extend handlePinArg() in m0162_ac4_bijection_test.go to recognize the new shape, OR rewrite the call site to use a recognized shape.",
+		t.Errorf("M-0162/AC-4 (reviewer R3-T4): %d pinCell/branchtest.Pin call(s) with argument shapes the AST scanner does not recognize\n%s\n  Fix: write the cell ID as a string literal, or extend handlePinArg() in m0162_ac4_bijection_test.go to recognize the new shape.",
 			len(unknownShapes), "  "+strings.Join(unknownShapes, "\n  "))
 	}
 }
@@ -112,20 +94,11 @@ func isPinCall(call *ast.CallExpr) bool {
 	return false
 }
 
-// isRecognizedPinShape mirrors handlePinArg's accepted shapes.
+// isRecognizedPinShape mirrors handlePinArg's accepted shape.
 // Update both when the scanner is extended.
 func isRecognizedPinShape(arg ast.Expr) bool {
-	// Shape 1: literal string.
-	if lit, ok := arg.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-		return true
-	}
-	// Shape 2: BinaryExpr ADD with LHS literal string.
-	if bx, ok := arg.(*ast.BinaryExpr); ok && bx.Op == token.ADD {
-		if lit, ok := bx.X.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-			return true
-		}
-	}
-	return false
+	lit, ok := arg.(*ast.BasicLit)
+	return ok && lit.Kind == token.STRING
 }
 
 // astTypeName returns a human-readable name for an AST node type.

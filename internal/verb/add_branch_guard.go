@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/23min/aiwf/internal/branchparse"
-	"github.com/23min/aiwf/internal/config"
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/gitops"
 	"github.com/23min/aiwf/internal/tree"
@@ -24,13 +23,11 @@ import (
 // cherry-picking leaves the entity on two branches. Refusing here costs
 // nothing, because no entity exists yet.
 //
-// The predicate is the branch's *rung*, not inequality with trunk.
+// The predicate is whether the branch is ritual, not inequality with trunk.
 // Those differ: in a repo whose trunk is `master` while the configured
 // trunk name is the default `main`, every branch is unequal to trunk,
 // and a guard written that way refuses every epic creation in the repo.
-// branchparse.RungOf classifies against ADR-0010's grammar and reports
-// "" for such a branch, so only the ritual rungs — the branches that
-// merge later, which is what strands the entity — reach the refusal.
+// Only ritual branches merge later, which is what strands the entity.
 //
 // Scoped to epics. ADR-0010 Tier 2 sanctions gaps discovered during
 // ritual work landing on the branch, so a guard across kinds would
@@ -47,20 +44,12 @@ func refuseEpicCreationOnRitualBranch(ctx context.Context, t *tree.Tree, kind en
 	if kind != entity.KindEpic || opts.Force {
 		return nil
 	}
-	cfg, err := config.Load(t.Root)
-	if err != nil || cfg == nil {
-		//coverage:ignore defensive: config.Load failing is already fatal to the surrounding verb, which loads the tree from the same root
-		cfg = &config.Config{}
-	}
-	trunk := cfg.TrunkBranchShortName()
 	current, err := gitops.CurrentBranch(ctx, t.Root)
 	if err != nil {
 		//coverage:ignore defensive: CurrentBranch errors only on a git failure other than detached HEAD, which the surrounding verb would already have hit
 		return nil
 	}
-	switch branchparse.RungOf(current, trunk) {
-	case "epic", "milestone", "patch":
-	default:
+	if !branchparse.IsRitual(current) {
 		return nil
 	}
 	return fmt.Errorf("aiwf add epic: refusing to create on ritual branch %q — an epic is created on trunk so its activation can land there; created here it exists only on this branch until it merges, and the activating promote would refuse. Create it from trunk, or use `--force --reason \"...\"` to create here anyway", current)

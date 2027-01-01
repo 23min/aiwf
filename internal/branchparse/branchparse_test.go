@@ -83,62 +83,25 @@ func TestParseEpicFromWorktreePath(t *testing.T) {
 	}
 }
 
-// TestRungOf pins the M-0161/AC-2 (G-0201) rung classifier. The helper
-// maps a branch name to its ritual rung — "trunk", "epic", "milestone",
-// "patch", or "" (no match). The trunk-rung detection is config-driven,
-// not regex-only: the caller passes the configured trunk short-name
-// (sourced from Config.TrunkBranchShortName() per AC-1) so a repo using
-// `master` (or any other operator-chosen trunk) gets the right
-// classification.
-func TestRungOf(t *testing.T) {
+// TestIsRitual: a prefix of each ritual kind counts, and only with an id.
+func TestIsRitual(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name       string
-		branch     string
-		trunkShort string
-		wantRung   string
+		branch string
+		want   bool
 	}{
-		// Trunk shapes — config-driven match.
-		{"trunk-main-on-main-repo", "main", "main", "trunk"},
-		{"trunk-master-on-master-repo", "master", "master", "trunk"},
-		{"trunk-dev-on-dev-repo", "dev", "dev", "trunk"},
-		{"main-on-master-repo-not-trunk", "main", "master", ""},
-		{"master-on-main-repo-not-trunk", "master", "main", ""},
-
-		// Ritual shapes — rung detected regardless of trunkShort.
-		{"epic-slug", "epic/E-0001-engine", "main", "epic"},
-		{"epic-id-only", "epic/E-0001", "main", "epic"},
-		{"milestone-slug", "milestone/M-0007-cache", "main", "milestone"},
-		{"milestone-id-only", "milestone/M-0007", "main", "milestone"},
-		{"patch-lowercase-id", "patch/g-0099-fix", "main", "patch"},
-		{"patch-uppercase-id", "patch/G-0099-fix", "main", "patch"},
-
-		// Ritual rung is INDEPENDENT of trunk-short-name (i.e. a
-		// `master`-repo still sees `epic/E-X` as "epic").
-		{"epic-on-master-repo", "epic/E-0001-engine", "master", "epic"},
-
-		// Non-ritual and degenerate inputs → "".
-		{"empty-branch", "", "main", ""},
-		{"empty-branch-empty-trunk", "", "", ""},
-		{"feature-prefix", "feature/foo", "main", ""},
-		{"fix-prefix", "fix/typo", "main", ""},
-		{"chore-prefix", "chore/lint", "main", ""},
-		{"patch-without-id", "patch/some-topic", "main", ""},
-		{"epic-without-id", "epic/no-id", "main", ""},
-
-		// Empty trunkShort: no branch can be classified as trunk
-		// (the empty-guard prevents silent coincidence with an
-		// empty-CurrentBranch detached-HEAD state).
-		{"main-with-empty-trunk", "main", "", ""},
-		{"epic-with-empty-trunk-still-epic", "epic/E-0001-engine", "", "epic"},
+		{"epic/E-0001-engine", true},
+		{"milestone/M-0007-cache", true},
+		{"patch/g-0099-fix", true},
+		{"patch/some-topic", false},
+		{"main", false},
+		{"", false},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(tc.branch, func(t *testing.T) {
 			t.Parallel()
-			got := RungOf(tc.branch, tc.trunkShort)
-			if got != tc.wantRung {
-				t.Errorf("RungOf(%q, trunk=%q) = %q, want %q",
-					tc.branch, tc.trunkShort, got, tc.wantRung)
+			if got := IsRitual(tc.branch); got != tc.want {
+				t.Errorf("IsRitual(%q) = %v, want %v", tc.branch, got, tc.want)
 			}
 		})
 	}

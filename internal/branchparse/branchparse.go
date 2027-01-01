@@ -42,44 +42,16 @@ func ParseEntityFromBranch(branch string) string {
 	return strings.ToUpper(m[1] + m[2] + m[3])
 }
 
-// branchRungPattern recognizes the kind segment of a ritual-shape
-// branch name. Requires an id segment after the kind prefix (matching
-// branchEntityPattern's stricter shape), so non-ritual branches under
-// the same prefix (e.g., `patch/some-topic` without an id) don't
-// falsely classify as a ritual rung.
-var branchRungPattern = regexp.MustCompile(`^(epic|milestone|patch)/[EeMmGg]-\d+`)
+// ritualBranchPattern requires an id after the prefix, so a branch that only
+// shares a prefix (`patch/some-topic`) is not ritual. Unlike
+// branchEntityPattern it accepts an id of another kind than the prefix names.
+var ritualBranchPattern = regexp.MustCompile(`^(?:epic|milestone|patch)/[EeMmGg]-\d+`)
 
-// RungOf classifies a branch name into its ritual rung:
-//
-//   - "trunk"     if branch equals trunkShort (config-driven trunk detection).
-//   - "epic"      if branch matches `epic/...`.
-//   - "milestone" if branch matches `milestone/...`.
-//   - "patch"     if branch matches `patch/...`.
-//   - ""          on no match (non-ritual branch; detached HEAD; degenerate input).
-//
-// trunkShort is the consumer's configured trunk short-name as sourced
-// from Config.TrunkBranchShortName() (M-0161/AC-1). When trunkShort is
-// the empty string, no branch can be classified as "trunk" — the
-// empty-guard prevents silent coincidence with an empty CurrentBranch
-// (detached-HEAD state).
-//
-// Trunk detection is config-driven so a repo using `master` (or any
-// other operator-chosen trunk) gets the right rung classification
-// without regex hardcoding. The ritual-prefix detection (epic/
-// milestone/ patch/) is independent of trunkShort — both predicates
-// are checked in sequence.
-func RungOf(branch, trunkShort string) string {
-	if branch == "" {
-		return ""
-	}
-	if trunkShort != "" && branch == trunkShort {
-		return "trunk"
-	}
-	m := branchRungPattern.FindStringSubmatch(branch)
-	if m == nil {
-		return ""
-	}
-	return m[1]
+// IsRitual reports whether branch is an epic, milestone or patch branch, the
+// ones that merge into another branch later. It is false for the empty name a
+// detached HEAD has.
+func IsRitual(branch string) bool {
+	return ritualBranchPattern.MatchString(branch)
 }
 
 // epicWorktreePathPattern matches an `epic/E-NNNN-<slug>` segment pair

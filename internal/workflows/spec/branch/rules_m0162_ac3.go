@@ -18,9 +18,9 @@ import "github.com/23min/aiwf/internal/workflows/spec"
 //
 // Maintenance: when a scenario is added, removed, or renamed,
 // re-stamp via scripts/m0162-stamp-cellid.sh and regenerate
-// this file via scripts/m0162-build-ac3-cells.py. The AC-3
-// cell-presence test at internal/policies/m0162_ac3_expanded_set_test.go
-// pins the CellID → branch.Rules() consistency.
+// this file via scripts/m0162-build-ac3-cells.py. The bijection test
+// at internal/policies/m0162_ac4_bijection_test.go pins the
+// CellID → branch.Rules() consistency.
 func ac3ExpandedCells() []spec.Rule {
 	return []spec.Rule{
 		// branch-cell-m0159-ac4-c3 — branch_scenarios_ac4: forced-untrailered acknowledged is silent (M-0159/AC-4: G-0214 asymmetry closed)

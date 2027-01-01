@@ -88,8 +88,8 @@ func TestX(t *testing.T) {
 }
 `)
 		refs := collectPinReferences(t, root)
-		if len(refs.Literals["branch-cell-fixture-literal"]) != 1 {
-			t.Errorf("seam: literal pinCell extraction failed\n  refs.Literals = %+v", refs.Literals)
+		if len(refs["branch-cell-fixture-literal"]) != 1 {
+			t.Errorf("seam: literal pinCell extraction failed\n  refs = %+v", refs)
 		}
 	})
 
@@ -108,26 +108,8 @@ func TestY(t *testing.T) {
 }
 `)
 		refs := collectPinReferences(t, root)
-		if len(refs.Literals["branch-cell-fixture-qualified"]) != 1 {
-			t.Errorf("seam: qualified branchtest.Pin extraction failed\n  refs.Literals = %+v", refs.Literals)
-		}
-	})
-
-	t.Run("seam_dynamic_prefix_extracted", func(t *testing.T) {
-		t.Parallel()
-		root := writeAC4Fixture(t, "dynamic_prefix_test.go", `package fakefixture
-
-import "testing"
-
-func TestZ(t *testing.T) {
-	for _, name := range []string{"a", "b"} {
-		pinCell("branch-cell-fixture-prefix-"+name, t.Name())
-	}
-}
-`)
-		refs := collectPinReferences(t, root)
-		if len(refs.Prefixes) != 1 || refs.Prefixes[0].Prefix != "branch-cell-fixture-prefix-" {
-			t.Errorf("seam: dynamic-prefix extraction failed\n  refs.Prefixes = %+v", refs.Prefixes)
+		if len(refs["branch-cell-fixture-qualified"]) != 1 {
+			t.Errorf("seam: qualified branchtest.Pin extraction failed\n  refs = %+v", refs)
 		}
 	})
 
@@ -145,8 +127,8 @@ var _ = []Scenario{
 }
 `)
 		refs := collectPinReferences(t, root)
-		if len(refs.Literals["branch-cell-fixture-struct"]) != 1 {
-			t.Errorf("seam: CellID struct field extraction failed\n  refs.Literals = %+v", refs.Literals)
+		if len(refs["branch-cell-fixture-struct"]) != 1 {
+			t.Errorf("seam: CellID struct field extraction failed\n  refs = %+v", refs)
 		}
 	})
 
@@ -160,7 +142,7 @@ func TestNothing(t *testing.T) {
 }
 `)
 		refs := collectPinReferences(t, root)
-		if len(refs.Literals) != 0 || len(refs.Prefixes) != 0 {
+		if len(refs) != 0 {
 			t.Errorf("seam: empty fixture should produce no pins\n  refs = %+v", refs)
 		}
 	})
