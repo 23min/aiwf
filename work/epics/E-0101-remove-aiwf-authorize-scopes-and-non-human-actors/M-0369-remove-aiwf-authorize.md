@@ -20,7 +20,7 @@ acs:
       tdd_phase: done
     - id: AC-4
       title: The commit-msg hook refuses a new authorize commit
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-5
       title: The legal-workflow spec has no authorize or global rules
