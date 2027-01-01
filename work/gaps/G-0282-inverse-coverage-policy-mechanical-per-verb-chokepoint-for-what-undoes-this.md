@@ -15,12 +15,11 @@ aiwf's "what verb undoes this?" rule (CLAUDE.md §"Designing a new verb") requir
 
 ## Evidence (audit, discovered during M-0183 design)
 
-A full sweep of every verb and sub-verb against the rule, with the LLM-UX lens, found two real gaps the advisory gate had missed:
+A full sweep of every verb and sub-verb against the rule, with the LLM-UX lens, found a real gap the advisory gate had missed:
 
 - **`add --area` had no post-create change/clear path** — moving or clearing an entity's area forced a hand-edit → audit trip. This is the gap M-0183 (`aiwf set-area … [--clear]`) closes; the same audit confirmed `--clear` is load-bearing (without it `set-area` re-creates an asymmetric half-trap: tag/retag but no untag).
-- **`authorize --to` has no discoverable scope revoke** — `--pause` only parks a scope; reaching `ended` needs a terminal-promote of the scope-entity or `--force`. Already tracked as G-0022 item 1 (explicit revoke verb), YAGNI-deferred.
 
-Both are the *same shape*: a mutating verb whose conceptual inverse is neither a discoverable verb/flag nor a documented deliberate one-way. The rule named the shape; nothing mechanical caught it.
+Its shape is a mutating verb whose conceptual inverse is neither a discoverable verb/flag nor a documented deliberate one-way. The rule named the shape; nothing mechanical caught it.
 
 ## Proposed fix
 
@@ -42,7 +41,6 @@ Deliberately NOT in scope: a policy that *reasons about whether the inverse actu
 - CLAUDE.md §"Designing a new verb" — the advisory rule this mechanizes.
 - `internal/policies/skill_coverage.go` — the per-verb-coverage model to mirror (cobra-tree walk + per-verb entry-or-allowlist).
 - `internal/check/provenance.go` (~488-490) — the untrailered-entity audit that makes a hand-edit inverse a trap.
-- G-0022 (item 1) — the `authorize` scope-revoke gap this policy would flag (YAGNI-deferred).
 - M-0183 — the `set-area --clear` work whose design surfaced this audit.
 
 ## Refinement (2026-06-26): an inverse can be *governance-weighted*, not just present
@@ -77,20 +75,18 @@ weakening reversing input is gated."* A `tdd:` policy verb that lets
 `required → advisory` through without `--reason` would then be either
 mis-declared or caught mechanically.
 
-This makes `tdd:` the **third** instance of the audit's shape (after `set-area`
-and `authorize`), but the first that is *gated-asymmetric* rather than simply
-*missing* — so it argues the registry needs the directional-gating axis, not just
-existence classification.
+This makes `tdd:` the **second** instance of the audit's shape (after `set-area`), but the
+first that is *gated-asymmetric* rather than simply *missing* — so it argues the registry
+needs the directional-gating axis, not just existence classification.
 
 Source: design session, 2026-06-26 (sibling to the G-0168 `tdd:` fold on main).
 
 ## Status (2026-07-21): base registry is ready to schedule; the gated extension is blocked
 
-Neither of the original audit's two findings is a live urgent case this chokepoint needs to
-unblock. `set-area --clear` shipped in M-0183 (done, archived) — that finding is resolved.
-The `authorize` scope-revoke gap is folded into G-0022, whose priority has since dropped to
-low, YAGNI-deferred. The chokepoint this gap proposes is a preventive mechanism for the next
-verb design that skips the inverse question, not a fix for something currently broken.
+The original audit's finding is not a live urgent case this chokepoint needs to unblock:
+`set-area --clear` shipped in M-0183 (done, archived). The chokepoint this gap proposes is a
+preventive mechanism for the next verb design that skips the inverse question, not a fix for
+something currently broken.
 
 The base registry — A/B/C/D classification, the class-A reversing-flag-exists wall, the
 class-C irreversibility-note-in-`--help` wall — is buildable on its own and has a concrete
