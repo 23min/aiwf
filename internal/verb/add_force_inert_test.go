@@ -9,9 +9,9 @@ import (
 )
 
 // TestAddForceIsInertWithoutAGateToBypass pins that `aiwf add` stamps the
-// `aiwf-force:` trailer only when `--force` bypassed something. An epic or a
-// milestone created from its scaffold passes the body gate, so the flag
-// overrides nothing there and the commit records no sovereign act.
+// `aiwf-force:` trailer only when `--force` bypassed the body gate. An epic or
+// a milestone created from its scaffold passes that gate, so on the trunk the
+// flag overrides nothing and the commit records no sovereign act.
 // docs/design/design-decisions.md states the rule in those terms.
 func TestAddForceIsInertWithoutAGateToBypass(t *testing.T) {
 	t.Parallel()
@@ -45,8 +45,8 @@ func assertNoForceTrailer(t *testing.T, res *verb.Result, kind entity.Kind) {
 	t.Helper()
 	for _, tl := range res.Plan.Trailers {
 		if tl.Key == gitops.TrailerForce {
-			t.Fatalf("aiwf add %s stamped %s=%q with --force on a kind that has no body gate to "+
-				"bypass. The flag now records a sovereign act where it overrides nothing, so "+
+			t.Fatalf("aiwf add %s stamped %s=%q with --force on a body that passes the body "+
+				"gate. The flag now records a sovereign act where it overrides nothing, so "+
 				"the trailer-not-flag distinction in docs/design/design-decisions.md no longer "+
 				"holds", kind, tl.Key, tl.Value)
 		}

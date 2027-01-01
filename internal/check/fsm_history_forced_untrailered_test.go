@@ -22,8 +22,7 @@ import (
 
 // TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce
 // is the load-bearing positive case: epic proposed → active by a
-// non-human actor without aiwf-force fires the finding. Mirrors M-0095's verb gate (refuses
-// non-human actor without --force).
+// non-human actor without aiwf-force fires the finding.
 func TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce(t *testing.T) {
 	t.Parallel()
 	obs := []statusChange{
@@ -62,13 +61,9 @@ func TestForcedUntraileredFindings_FiresOnSovereignActByNonHumanWithoutForce(t *
 	}
 }
 
-// TestForcedUntraileredFindings_HumanActorExempts pins the corrected
-// predicate (mirrors M-0095's verb gate): an aiwf-actor: human/...
-// trailer satisfies the sovereign-act discipline by default and exempts
-// the finding even when aiwf-force is absent. The kernel's provenance
-// doctrine treats the human-actor case as the default-authorized path;
-// --force is the alternative for non-human actors. Either gesture is
-// accepted.
+// TestForcedUntraileredFindings_HumanActorExempts pins that an
+// aiwf-actor: human/... trailer exempts the commit when aiwf-force is
+// absent: a sovereign act needs a human, not an override.
 func TestForcedUntraileredFindings_HumanActorExempts(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -264,11 +259,9 @@ func TestForcedUntraileredFindings_MergeSkippedPerD0010(t *testing.T) {
 }
 
 // TestForcedUntraileredFindings_VerbTrailerDoesNotExempt — an aiwf-verb
-// trailer alone does not exempt the finding. M-0095's verb gate is
-// the write-time chokepoint that refuses non-human-actor sovereign
-// promotes; AC-3 is the tree-level chokepoint behind it, catching
-// anything that slipped past (older binary, frontmatter hand-edit
-// followed by a verb-trailered commit, etc.). Only aiwf-force exempts.
+// trailer alone does not exempt the finding. Every verb refuses a
+// non-human actor before it writes; this rule catches the commit no
+// current verb made, from an older binary or by hand.
 func TestForcedUntraileredFindings_VerbTrailerDoesNotExempt(t *testing.T) {
 	t.Parallel()
 	obs := []statusChange{
@@ -289,7 +282,7 @@ func TestForcedUntraileredFindings_VerbTrailerDoesNotExempt(t *testing.T) {
 	}
 	got := forcedUntraileredFindings(obs, nil, nil)
 	if len(got) != 1 {
-		t.Errorf("expected 1 finding (aiwf-verb does not exempt; only aiwf-force does); got %d: %+v", len(got), got)
+		t.Errorf("expected 1 finding (aiwf-verb does not exempt); got %d: %+v", len(got), got)
 	}
 }
 
