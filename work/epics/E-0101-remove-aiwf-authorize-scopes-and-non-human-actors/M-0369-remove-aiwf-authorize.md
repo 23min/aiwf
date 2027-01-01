@@ -1,7 +1,7 @@
 ---
 id: M-0369
 title: Remove aiwf authorize
-status: in_progress
+status: done
 parent: E-0101
 depends_on:
     - M-0370
