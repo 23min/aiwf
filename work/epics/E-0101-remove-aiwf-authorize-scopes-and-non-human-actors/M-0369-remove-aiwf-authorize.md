@@ -251,14 +251,25 @@ record exercises today is exercised on the operation records, or is named as dro
 - M-0369/AC-10, run on 2027-01-01 in the same container, with Node 26.15.0, Playwright
   1.59.1 and its Chromium headless shell 147.0.7727.15, on the working tree that held the
   fixture change. `make e2e` was expected to exit 0 with no failed or skipped test, and
-  reported `54 passed`. The container lacks libraries Chromium needs, so the run took them
-  from unpacked Ubuntu 24.04 packages through `LD_LIBRARY_PATH`. Before the change the
-  suite failed while building its fixture, at `aiwf promote M-001 in_progress`, which aiwf
-  refuses outside the epic's branch.
+  reported `54 passed`. The suite's setup doesn't work in this container (G-0806), so the run
+  used a browser unpacked by hand from Playwright's archive, and its libraries from unpacked
+  Ubuntu 24.04 packages through `LD_LIBRARY_PATH`. Before the change the suite failed while
+  building its fixture, at `aiwf promote M-001 in_progress`, which aiwf refuses outside the
+  epic's branch.
+- M-0369/AC-11, run on 2027-01-01 in the same container (Python 3.12.3, git 2.51.1), with
+  verifier-kit v0.5.0 at `cafe2ef`, on the working tree that held the deletion.
+  `python3 spec/check_test.py "$VK"` was expected to exit 0 and did, with
+  `77 breaks, 0 not caught as expected`; `python3 spec/check.py operation "$VK"` printed
+  `all passed`. With the scope model deleted and the script unchanged, the script stopped on
+  the missing `spec/scope/readings/reading-b.yaml`. No rule of `spec/check.py` is dropped:
+  each break made on a scope record is now made on an operation record. The forms that only
+  scope's records held are breaks of their own: a rule that rejects, one that ignores, a
+  comment among the rules, a source whose claim is a section, and a defect line that names a
+  gap.
 
 ## Deferrals
 
-- (none)
+- G-0806: `make e2e-install` doesn't make `make e2e` runnable in the devcontainer.
 
 ## Reviewer notes
 
