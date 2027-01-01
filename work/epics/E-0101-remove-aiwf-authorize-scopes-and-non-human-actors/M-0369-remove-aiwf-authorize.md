@@ -21,6 +21,7 @@ acs:
     - id: AC-4
       title: The commit-msg hook refuses a new authorize commit
       status: open
+      tdd_phase: red
     - id: AC-5
       title: The legal-workflow spec has no authorize or global rules
       status: open
