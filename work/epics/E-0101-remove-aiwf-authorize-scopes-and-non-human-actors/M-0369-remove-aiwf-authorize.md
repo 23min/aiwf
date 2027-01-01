@@ -50,7 +50,10 @@ acs:
 
 ## Closes
 
-- (none)
+- G-0706: no doc or shipped skill describes an agent's `--actor` with a principal, so none
+  disagrees with the verbs about it (M-0369/AC-6, M-0369/AC-7).
+- G-0786: there is no `--pause` or `--resume` to refuse a repeat of (M-0369/AC-1).
+- G-0787: there is no `aiwf authorize` to act on an id two entities carry (M-0369/AC-1).
 
 ## Context
 
