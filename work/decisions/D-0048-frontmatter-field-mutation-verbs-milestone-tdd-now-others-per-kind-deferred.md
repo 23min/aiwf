@@ -6,6 +6,10 @@ relates_to:
     - G-0168
     - G-0442
 ---
+> **Partly superseded by ADR-0059,** which has every verb refuse an actor that is
+> not human. Retired: "or an authorized `ai/` with a principal" in decision 1. The
+> ungated `tdd:` verb, the per-kind subverbs and the deferral stand.
+
 ## Question
 
 G-0168 identifies four frontmatter fields set only at `aiwf add` time with no
