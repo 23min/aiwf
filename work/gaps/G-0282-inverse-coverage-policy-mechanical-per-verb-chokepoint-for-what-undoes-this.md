@@ -33,7 +33,7 @@ Deliberately NOT in scope: a policy that *reasons about whether the inverse actu
 
 ## Adjacent cleanups this could fold in (soft caveats from the audit)
 
-- A class-C (deliberate one-way) entry should require an irreversibility note that also appears in the verb's `--help` / Long. `archive` already does this (cites ADR-0004); `rewidth` is one-way but does NOT say so in `--help` — the policy would flag it.
+- A class-C (deliberate one-way) entry should require an irreversibility note that also appears in the verb's `--help` / Long. `archive` already does this: its help says the reverse path is intentionally not implemented.
 - Optional: the registry note for `add` / `import` could point at "undo = `cancel` (terminal), never delete" so the discoverable-inverse story is reachable from the chokepoint, not only CLAUDE.md commitment #2.
 
 ## References
@@ -72,8 +72,8 @@ a human actor), and assert mechanically that the verb requires it on that path.
 Same shape as the existing "class-A names its reversing flag, policy asserts the
 flag exists" wall — extended from *"the reversing input exists"* to *"the
 weakening reversing input is gated."* A `tdd:` policy verb that lets
-`required → advisory` through without `--reason` would then be either
-mis-declared or caught mechanically.
+`required → advisory` through without `--reason`, as `aiwf milestone tdd` does,
+is then either mis-declared or caught mechanically.
 
 This makes `tdd:` the **second** instance of the audit's shape (after `set-area`), but the
 first that is *gated-asymmetric* rather than simply *missing* — so it argues the registry
@@ -81,7 +81,7 @@ needs the directional-gating axis, not just existence classification.
 
 Source: design session, 2026-06-26 (sibling to the G-0168 `tdd:` fold on main).
 
-## Status (2026-07-21): base registry is ready to schedule; the gated extension is blocked
+## Status (2027-01-01): both parts can be scheduled
 
 The original audit's finding is not a live urgent case this chokepoint needs to unblock:
 `set-area --clear` shipped in M-0183 (done, archived). The chokepoint this gap proposes is a
@@ -89,17 +89,9 @@ preventive mechanism for the next verb design that skips the inverse question, n
 something currently broken.
 
 The base registry — A/B/C/D classification, the class-A reversing-flag-exists wall, the
-class-C irreversibility-note-in-`--help` wall — is buildable on its own and has a concrete
-seed fixture already on hand: `rewidth` is one-way but its `--help`/Long text does not say
-so (unlike `archive`, which cites ADR-0004), a real present-day violation the base registry
-would catch immediately.
+class-C irreversibility-note-in-`--help` wall — is buildable on its own.
 
-The `gated`-annotation extension proposed above is not independently buildable yet. It is
-motivated by the `tdd: required → advisory` toggle, and that toggle verb does not exist:
-`tdd:` is currently set-once at `aiwf add --tdd` (`internal/cli/add/add.go`) with no
-post-create mutation verb — the gap G-0168 tracks that (open, high priority). Building the
-`gated` axis now would mean speculating about a verb's shape sight-unseen. Sequence the base
-registry as its own milestone, independent of G-0168; treat the `gated` extension as a
-follow-up once G-0168 ships a concrete verb to pin a fixture against.
-
-Source: discussion, 2026-07-21.
+The `gated`-annotation extension has a live violation to pin a fixture against. Measured
+2027-01-01 with `aiwf` built from `490cfb14b`, on a milestone created with `--tdd required`:
+`aiwf milestone tdd M-0001 --policy advisory`, with no `--reason`, exits 0 and commits. It
+needs the base registry first, since the annotation extends a class-A entry.
