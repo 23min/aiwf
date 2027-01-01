@@ -33,7 +33,7 @@ acs:
       tdd_phase: done
     - id: AC-7
       title: README and the design docs name the removed surface only as history
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-8
       title: aiwf update removes the aiwf-authorize skill
