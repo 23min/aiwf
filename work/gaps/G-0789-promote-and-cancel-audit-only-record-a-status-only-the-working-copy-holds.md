@@ -60,8 +60,8 @@ the recorded status.
 `aiwf cancel M-0001 --audit-only --reason record`, run next on an uncommitted edit to
 `status: cancelled`, does the same: exit 0, a commit that lists no file, and after
 `git checkout --` the milestone reads `in_progress`. `PromoteACPhaseAuditOnly` has the same
-record-only treatment and was not measured. With the edit committed by `git commit` before the audit-only promote, the same commit
-is the backfill the flag is for.
+record-only treatment and was not measured. With the edit committed by `git commit` before the
+audit-only promote, the same commit is the backfill the flag is for.
 
 ## Why it matters
 
