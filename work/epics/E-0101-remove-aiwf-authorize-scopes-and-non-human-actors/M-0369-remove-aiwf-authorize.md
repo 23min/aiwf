@@ -49,7 +49,7 @@ acs:
       tdd_phase: done
     - id: AC-11
       title: spec/check_test.py passes with no spec/scope
-      status: open
+      status: met
       tdd_phase: done
 ---
 
