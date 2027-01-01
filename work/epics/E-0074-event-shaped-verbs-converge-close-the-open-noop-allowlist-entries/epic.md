@@ -1,6 +1,6 @@
 ---
 id: E-0074
-title: 'Event-shaped verbs converge: close the six OPEN NoOp allowlist entries'
+title: 'Event-shaped verbs converge: close the OPEN NoOp allowlist entries'
 status: proposed
 ---
 ## Goal
