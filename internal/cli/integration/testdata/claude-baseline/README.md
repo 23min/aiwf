@@ -580,3 +580,18 @@ matched the updated record. The inventories were sorted again.
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwf-promote/SKILL.md` | `38334a1187d8dbeb47e2aa10d7b816b501f33b168a5630f811bbe6fd42dfba23` | `fe466d20f2875e3b4bbd92a8c2e764f7b49b2bb4e91e00fd02feb5efb43a5327` |
+
+## The verbs of an older release
+
+M-0369 documents in `aiwf-check` that `trailer-verb-unknown` accepts a verb only older
+releases had. The six inventories change only the record listed below; all other records
+stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source carries no `{{aiwf:…}}` token: at `4f770ea55` it reproduces its frozen record,
+and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3` | `86e2f1d6326fee03f2bbbb64d43b87284c1ef521d2a09e62b554b6c670d88224` |
