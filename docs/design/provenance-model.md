@@ -111,7 +111,7 @@ In an agent's commit, `aiwf-actor:` is the agent: `ai/<id>` for an AI agent, `bo
 | `aiwf-branch-sha:` | That branch's tip when the scope opened. | The same commit, when the branch existed. |
 | `aiwf-scope-ends:` | The SHA of the commit that opened the scope this commit ended. Repeats, once per scope. | A `promote` or `cancel` that closed the scope's entity, or an `authorize` commit that ended one scope. |
 
-On an `authorize` commit, `aiwf-entity:` names the scope's entity, `aiwf-to:` the agent, and `aiwf-reason:` why the human opened, paused, resumed or ended the scope.
+On an `authorize` commit, `aiwf-entity:` names the scope's entity. `aiwf-to:` names the agent, on the commit that opened the scope only. `aiwf-reason:` says why the human opened, paused, resumed or ended the scope; an opening commit may lack it.
 
 A human opens a scope, and the agent then promotes a criterion inside it:
 
