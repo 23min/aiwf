@@ -101,8 +101,8 @@ commits; a verb that never existed, which is still reported. **Code references**
 The commit-msg hook refuses a message carrying `aiwf-verb: authorize`, as it refuses any
 unregistered verb. The hook and `trailer-verb-unknown` read one registered set today, so
 the historical verb has to be known to the check and not to the hook. **Edge cases**: an
-old `authorize` commit replayed by a clean rebase or cherry-pick, for which git does not
-run the hook, and which the check accepts (M-0369/AC-3). The test calls the hook on a
+old `authorize` commit replayed by a clean rebase or by `git cherry-pick --allow-empty`,
+for which git does not run the hook, and which the check accepts (M-0369/AC-3). The test calls the hook on a
 message file. **Code references**: `runCommitMsg` in
 `internal/cli/check/commit_msg.go`.
 
@@ -210,12 +210,35 @@ record exercises today is exercised on the operation records, or is named as dro
 
 ## Release note
 
+**Breaking:** `aiwf authorize` is gone, and running it exits 2 as an unknown command. Remove the
+call from any script that makes it. Nothing takes its place: an assistant you direct runs aiwf
+commands under your own identity.
+
+**Old scopes:** `authorize` commits already in history stay valid. `aiwf history` lists them
+and `aiwf check` accepts them. A scope still open stays open: `aiwf promote` and `aiwf cancel`
+no longer end it when they close its epic or milestone, and no longer write `aiwf-scope-ends`.
+
+**The commit-msg hook** refuses `aiwf-verb: authorize` in a new message. That includes amending
+or rewording an old `authorize` commit. A clean rebase of one does not run the hook. A plain
+`git cherry-pick` of one stops, because the commit is empty, and committing it then runs the hook;
+`git cherry-pick --allow-empty` carries it over.
+
+**`aiwf update`** removes the `aiwf-authorize` skill and keeps any file you added to its folder.
+The `aiwfx-start-epic` and `aiwfx-start-milestone` rituals no longer ask whether to delegate the
+work.
+
+**Changed:** on a detached HEAD, `aiwf doctor` now says that `aiwf promote` refuses to activate an
+epic or start a milestone there, and which branch to check out first.
+
 ## Decisions made during implementation
 
-- (none)
+None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
 
 ## Validation
 
+- The steps of `make check-fast`, run on 2027-01-01 in the Linux development container
+  (`go1.25.12`) at `490cfb14b`. `make vet lint` and `make test` were each expected to exit 0
+  and did: the linters reported `0 issues.`, and no package failed.
 - M-0369/AC-9, run on 2027-01-01 in the Linux development container (`go1.25.12`), on the
   working tree that held the removal of the command and of the scenario. `make stress-tests`
   was expected to exit 0 and did, with `ok` for `internal/stresstest` and `cmd/stresstest`.
