@@ -8,9 +8,9 @@ import (
 )
 
 // CodeTrailerVerbUnknown fires when a commit carries
-// `aiwf-verb: <value>` whose value is neither in the closed set of
-// verb paths registered in the running binary's Cobra command tree
-// nor one an embedded ritual stamps.
+// `aiwf-verb: <value>` whose value is none of these: a verb path
+// registered in the running binary's Cobra command tree, a value an
+// embedded ritual stamps, or a verb an older release had.
 //
 // `aiwf history` reads the trailer as a verb event, so a made-up value
 // lists a hand-rolled commit as something aiwf did.
@@ -23,12 +23,19 @@ import (
 // Closes G-0150 and G-0794.
 const CodeTrailerVerbUnknown = "trailer-verb-unknown"
 
+// olderReleaseVerbs are the verbs an older release had and wrote commits
+// with. Such a commit is history aiwf made, so the rule accepts it. The
+// commit-msg hook judges new commits and does not read this set.
+var olderReleaseVerbs = map[string]struct{}{
+	"authorize": {},
+}
+
 // RunTrailerVerbUnknown returns one finding per commit in commits
-// whose `aiwf-verb:` trailer value is neither in registeredVerbs (the
-// kernel Cobra command tree) nor in ritualVerbs (the non-kernel verbs
-// stamped by embedded ritual skills). Commits without an `aiwf-verb:`
-// trailer, with an empty value, or whose value resolves to either
-// closed set are silent.
+// whose `aiwf-verb:` trailer value is not in registeredVerbs (the
+// kernel Cobra command tree), ritualVerbs (the non-kernel verbs
+// stamped by embedded ritual skills) or olderReleaseVerbs. Commits
+// without an `aiwf-verb:` trailer, with an empty value, or whose value
+// is in one of those sets are silent.
 //
 // An empty registeredVerbs set short-circuits to no findings —
 // the verb enumeration runs at RunE time and could in principle
@@ -71,6 +78,9 @@ func RunTrailerVerbUnknown(commits []scope.Commit, registeredVerbs, ritualVerbs 
 				continue
 			}
 			if _, ok := ritualVerbs[tr.Value]; ok {
+				continue
+			}
+			if _, ok := olderReleaseVerbs[tr.Value]; ok {
 				continue
 			}
 			out = append(out, Finding{

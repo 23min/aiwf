@@ -79,6 +79,22 @@ func TestRunTrailerVerbUnknown_SilentOnRegisteredVerbs(t *testing.T) {
 	}
 }
 
+// TestRunTrailerVerbUnknown_SilentOnAnOlderReleasesVerb pins that `authorize`,
+// which older releases wrote and no command answers to, is accepted in history
+// while a verb no release had is still reported.
+func TestRunTrailerVerbUnknown_SilentOnAnOlderReleasesVerb(t *testing.T) {
+	t.Parallel()
+	registered := map[string]struct{}{"add": {}}
+	commits := []scope.Commit{
+		commitWithVerb("aaa1111", "authorize"),
+		commitWithVerb("bbb2222", "delegate"),
+	}
+	got := RunTrailerVerbUnknown(commits, registered, nil, nil)
+	if len(got) != 1 || !strings.Contains(got[0].Message, "bbb2222") {
+		t.Fatalf("want one finding, on bbb2222; got %+v", got)
+	}
+}
+
 // TestRunTrailerVerbUnknown_SkipsCommitsWithoutAiwfVerb asserts that
 // pre-aiwf or plain Conventional-Commits commits (no aiwf-verb
 // trailer) are silent — the rule only fires when the key is present.
