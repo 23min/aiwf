@@ -33,8 +33,8 @@ func NewCmd(correlationID string) *cobra.Command {
 // none|advisory|required [--reason "..."]`. The post-creation mutator
 // for a milestone's TDD policy, mirroring the depends-on subverb's
 // shape and closing the `tdd:` slice of G-0168. Gating is
-// uniform-ordinary (D-0048): any actor may flip the policy in either
-// direction with no `--force`.
+// uniform-ordinary (D-0048): the policy moves in either direction with
+// no `--force`.
 func newTDDCmd(correlationID string) *cobra.Command {
 	var (
 		actor  string

@@ -10,6 +10,7 @@
 0644 1b856a1f9aff4a0a398383724418a2ce34dbceb3333ea53992f1c5a6a11c8541 .claude/skills/aiwfx-whiteboard/SKILL.md
 0644 237453f23c1daa0eb31edfa41728701e7d20152cfd52875d7eec80953d729cc6 .claude/agents/.aiwf-owned
 0644 262ddb84ce188dc83e449ea6726992375e970a00fe3c0468c1fca51c38828ad2 CLAUDE.md
+0644 2df57ff54a35f6053022defbb8d2bc98c584cdbc5fd2ed93d3e5858c2e9b568a .claude/skills/aiwf-add/SKILL.md
 0644 417069c8044c32e058989b42e5506a93ebdb45d162398d9b00037b2e587d38ca .claude/templates/contract.md
 0644 42a0239d684c86691dcda34e945ecccceb049425bf95736b3200769f69dc286c .claude/templates/.aiwf-owned
 0644 4390ec8948f29992de58e63bc501698b2561c6e5492e5779789d95735d520338 .claude/skills/aiwfx-plan-epic/SKILL.md
@@ -43,7 +44,6 @@
 0644 9fcdae72a5de60ee11baf4e68961b5b5c8da9fe2cee5ffdba4759de666081ef2 .claude/skills/aiwf-edit-body/SKILL.md
 0644 a313c51937d01fc4c7aa632f6b367f2381c7edfca4067a3872b4c09fdf850f4a .claude/skills/aiwf-personal/SKILL.md
 0644 a737bffafe6601c63bb3e9c216ae8a73f11c7c98a7a8e67a9f0668ee18e73e0e .claude/skills/.aiwf-owned
-0644 a745818d1d35b97c05f30ab8306a44ec5b01dbbf319efc2a6e185eb33e0840b3 .claude/skills/aiwf-add/SKILL.md
 0644 aa8849ac527f6e8de0f477db0ffa5307ec2212edd087e6d6601b4b64ff29faac .claude/skills/aiwf-render/SKILL.md
 0644 abac99f217f926687f0e5d08a210c839fbe0709a6d1ddaabf3e9b73c11436001 .claude/agents/planner.md
 0644 bf2975cf1781ae0e4a0b681860c0243ca4a97b1a6ced801974f6e7ad0dcae503 .claude/skills/aiwf-retitle/SKILL.md

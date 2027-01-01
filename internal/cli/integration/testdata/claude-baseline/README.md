@@ -610,3 +610,18 @@ matched the updated record. The inventories were sorted again.
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwf-check/SKILL.md` | `86e2f1d6326fee03f2bbbb64d43b87284c1ef521d2a09e62b554b6c670d88224` | `8340b266abfe80b86ca1b7d4424506666b79928f36480ddc67d7e84002443951` |
+
+## Who sets a milestone's TDD policy
+
+M-0369 drops from `aiwf-add` that any actor may change a milestone's TDD policy: every verb
+refuses an actor that is not human. The six inventories change only the record listed below;
+all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source at `51abdd8c3`, with its `{{aiwf:templates_dir}}` token replaced by
+`.claude/templates`, reproduces its frozen record, and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-add/SKILL.md` | `a745818d1d35b97c05f30ab8306a44ec5b01dbbf319efc2a6e185eb33e0840b3` | `2df57ff54a35f6053022defbb8d2bc98c584cdbc5fd2ed93d3e5858c2e9b568a` |

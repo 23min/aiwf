@@ -174,7 +174,7 @@ aiwf milestone tdd M-NNNN --policy advisory
 aiwf milestone tdd M-NNNN --policy required --reason "AC list stabilized"
 ```
 
-`--policy` takes one of `none | advisory | required`. Gating is uniform-ordinary: any actor may flip the policy in either direction (weakening or strengthening) with no `--force`, and `--reason` is optional. One refusal guards data integrity — a flip to `required` that would leave an already-`met` AC without `tdd_phase: done` is refused with an error naming the offending ACs, so re-requiring TDD never back-stamps a phase onto passed work. An invocation that changes the policy leaves one trailered commit; setting the policy already in force converges to exit 0 with no commit.
+`--policy` takes one of `none | advisory | required`. Gating is uniform-ordinary: the policy moves in either direction (weakening or strengthening) with no `--force`, and `--reason` is optional. One refusal guards data integrity — a flip to `required` that would leave an already-`met` AC without `tdd_phase: done` is refused with an error naming the offending ACs, so re-requiring TDD never back-stamps a phase onto passed work. An invocation that changes the policy leaves one trailered commit; setting the policy already in force converges to exit 0 with no commit.
 
 ## After `aiwf add <kind>`: fill in the body
 
