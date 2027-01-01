@@ -1,8 +1,10 @@
 ---
 id: G-0791
 title: After a merge, aiwf check flags an agent commit the verb accepted on its branch
-status: open
+status: addressed
 priority: medium
+addressed_by_commit:
+    - 86dda6e19
 ---
 ## What's missing
 
