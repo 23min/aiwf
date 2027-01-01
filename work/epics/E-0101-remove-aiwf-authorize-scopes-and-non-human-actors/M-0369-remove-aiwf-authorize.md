@@ -236,8 +236,8 @@ None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
 ## Validation
 
 - The steps of `make check-fast`, run on 2027-01-01 in the Linux development container
-  (`go1.25.12`) on the source `0689adfd6` holds. `make vet lint` and `make test` were each expected to exit 0
-  and did: the linters reported `0 issues.`, and no package failed.
+  (`go1.25.12`) on the source `162079ef3` holds. `make vet lint` and `make test` were each
+  expected to exit 0 and did: the linters reported `0 issues.`, and no package failed.
 - M-0369/AC-9, run on 2027-01-01 in the Linux development container (`go1.25.12`), on the
   working tree that held the removal of the command and of the scenario. `make stress-tests`
   was expected to exit 0 and did, with `ok` for `internal/stresstest` and `cmd/stresstest`.
@@ -245,14 +245,16 @@ None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
   `go run ./cmd/stresstest run --scenario archive-during-active-scope` was expected to
   refuse the name and did.
 - M-0369/AC-7, run on 2027-01-01 in the same container, on the working tree that held the
-  changed documents. This search was expected to match only text about old commits, a
-  retired rule, a dated record or the word in another sense:
+  changed documents. This search was expected to match only text about old commits or the
+  scope views, a retired rule, a dated record or the word in another sense:
 
   ```
-  git grep -n -E 'authorize([^d]|$)|--principal|aiwf-on-behalf-of' -- README.md CLAUDE.md docs/design docs/initiatives
+  git grep -n -E 'authorize|--principal|aiwf-on-behalf-of' -- README.md CLAUDE.md docs/design docs/initiatives
   ```
 
-  `README.md` and `CLAUDE.md` have no match. Why each other match stays:
+  `CLAUDE.md` has no match. Why each other match stays:
+  - `README.md`: the row on `aiwf history --show-authorization`, which goes with the view in
+    M-0371.
   - `docs/design/provenance-model.md`: the link to ADR-0059, and the section on commits
     older releases wrote.
   - `docs/design/design-decisions.md`: the link to ADR-0059, and the ordinary verb
@@ -261,10 +263,11 @@ None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
     `docs/design/legal-workflows-first-principles.md`: rows marked retired, rows on the
     format of an older commit, the row that says a verb writes none of these trailers, and
     the ordinary verb "authorizes" once. A retired rule keeps its row, so that a reference
-    to its id still resolves.
+    to its id still resolves. Two rows of the audit describe `--show-authorization`.
   - `docs/design/performance.md`: measurements of reading history, and the search for old
     opening commits that they time.
   - `docs/initiatives/agent-agnostic-execution-topology.md`: the title of G-0116.
+  - `docs/initiatives/agent-host-artifact-adapters.md`: the ordinary word "authorized".
   - `docs/initiatives/tdd-cycle-subagent-boundaries.md`: the link to ADR-0059, which it
     cites for the removal.
   - `docs/initiatives/current-context-as-a-first-class-projection.md`: the ordinary verb
@@ -295,4 +298,34 @@ None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
 
 ## Reviewer notes
 
-- (none)
+The deciding review approved the change in two parts: it read the code at `6a3ca3cfe`, and
+the docs, the records and this spec at `51abdd8c3`. Everything committed after those is
+text: code comments, one sentence of the `aiwf-add` skill with its frozen hashes, docs and
+records.
+
+What this milestone obliges a later change to do:
+
+- **No shipped text or Go string names `aiwf authorize`** (`PolicyNoNonHumanActorOffers`).
+  Owner: whoever edits a skill or a help text. Retires if a decision brings the verb back.
+- **No code outside tests builds a scope or branch trailer**
+  (`PolicyNoDelegationTrailerWrites`, which M-0368 added for three keys and which now covers
+  seven). Owner: M-0371. Retires with the constants.
+- **A removed command is added to three lists:** `retiredVerbs` in
+  `internal/cli/root_test.go`, the same list in
+  `internal/cli/integration/help_banner_drift_test.go`, and `olderReleaseVerbs` in
+  `internal/check/trailer_verb_unknown.go`, the last unless the record that removes it ends
+  its trailer value too. Owner: whoever removes the command. Nothing enforces it, and a plain
+  `aiwf check` can pass without the last entry: it reports the command's old commits only in
+  the range it judges, such as a branch ahead of its upstream or one named by `--since`.
+
+Left as they are:
+
+- `PolicyNoNonHumanActorOffers` does not see `authorize` in a list of verbs without `aiwf`
+  before it, and `PolicyNoDelegationTrailerWrites` does not see a key assigned, aliased or
+  held in a variable. Each says so, and both are left to review.
+- No test fails without the `closing != ""` guard in `FinishClosing`. It saves reading every
+  record's body when nothing was closed.
+- No test reports a catalogue cell whose id ends in `-` when its test pin ends the same way.
+- D-0074 names `branchparse.RungOf`, now `branchparse.IsRitual`. An accepted decision's text
+  is not edited, and the rule it decides is unchanged.
+- `gitops.SortedTrailers` has no caller outside tests, as before this milestone.
