@@ -211,6 +211,13 @@ record exercises today is exercised on the operation records, or is named as dro
 
 ## Validation
 
+- M-0369/AC-9, run on 2027-01-01 in the Linux development container (`go1.25.12`), on the
+  working tree that held the removal of the command and of the scenario. `make stress-tests`
+  was expected to exit 0 and did, with `ok` for `internal/stresstest` and `cmd/stresstest`.
+  The catalog lists no scenario that opens a scope:
+  `go run ./cmd/stresstest run --scenario archive-during-active-scope` was expected to
+  refuse the name and did.
+
 ## Deferrals
 
 - (none)
