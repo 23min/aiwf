@@ -1,5 +1,7 @@
 # AIWF TDD architecture proposal
 
+> ADR-0059 removes `aiwf authorize`, its scopes and agent actors. The parts of this proposal that reuse them, P9 and the sub-scopes, role-tagged actors and verb gate of Slice 6, need another basis before it is built.
+
 **Status.** Working synthesis. Not a final landing — expect further iteration before the migration slices are filed as epics.
 
 **Companion documents.**
