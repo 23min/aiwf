@@ -1,9 +1,11 @@
 ---
 id: G-0550
 title: Force with no actor at all is refused by neither rule set
-status: open
+status: addressed
 priority: medium
 discovered_in: M-0291
+addressed_by_commit:
+    - 1442ca417
 ---
 ## What's missing
 
