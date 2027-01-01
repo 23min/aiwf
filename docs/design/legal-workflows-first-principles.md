@@ -301,7 +301,7 @@ These rules pin the id namespace and its semantics.
 
 ## 6. Provenance model rules
 
-These rules pin the principal × agent × scope provenance commitments. Codified in `provenance-model.md`.
+These rules pin whom a commit names as having acted, and how the commits older releases wrote for an agent are read. Codified in `provenance-model.md`.
 
 ### 6a. Identity sourcing
 
@@ -318,38 +318,38 @@ These rules pin the principal × agent × scope provenance commitments. Codified
 | R-FP-0114 | trailers | Every mutating verb writes `aiwf-verb:` + `aiwf-entity:` + `aiwf-actor:` trailers on its commit. | Codified in design-decisions.md §"Markdown is the source of truth" and CLAUDE.md §"Commit conventions." Without these the trailer-driven `aiwf history` is incomplete. | load-bearing | error |
 | R-FP-0115 | trailers | In a commit an older release wrote, a non-human `aiwf-actor:` requires `aiwf-principal:`, itself a `human/...` role. No verb writes either. | Codified in provenance-model.md. Non-human acts must be attributable. | load-bearing | error |
 | R-FP-0116 | trailers | **Retired** — no verb writes `aiwf-principal:`, and `aiwf check` does not judge one beside a human actor. | See R-FP-0113. | n/a | n/a |
-| R-FP-0117 | trailers | **Retired** — no verb writes `aiwf-on-behalf-of:` or `aiwf-authorized-by:`, and `aiwf check` judges neither. | Codified in provenance-model.md §"Closed-set constraints on values." | n/a | n/a |
+| R-FP-0117 | trailers | **Retired** — no verb writes `aiwf-on-behalf-of:` or `aiwf-authorized-by:`, and `aiwf check` judges neither. | Codified in ADR-0059. | n/a | n/a |
 | R-FP-0118 | trailers | `aiwf-force:` requires a human. A verb refuses every other actor, and `aiwf check` reports a forced commit that names no human as its actor or its principal. | Codified in provenance-model.md §"The `--force` rule." Sovereign acts always trace to a named human. | load-bearing | error |
-| R-FP-0119 | trailers | **Retired** — see R-FP-0117. | No commit a verb writes carries both `aiwf-force:` and `aiwf-on-behalf-of:`. | n/a | n/a |
-| R-FP-0120 | trailers | **Retired** — see R-FP-0117. | No commit a verb writes carries `aiwf-on-behalf-of:`. | n/a | n/a |
+| R-FP-0119 | trailers | **Retired** — see R-FP-0117. | No verb writes `aiwf-on-behalf-of:`. | n/a | n/a |
+| R-FP-0120 | trailers | **Retired** — see R-FP-0117. | No verb writes `aiwf-on-behalf-of:`. | n/a | n/a |
 | R-FP-0121 | trailers | **Retired** — `aiwf check` does not look up the commit `aiwf-authorized-by:` names, so no old commit fails because that one was rebased away. | See R-FP-0117. | n/a | n/a |
-| R-FP-0122 | trailers | `aiwf-to:` records the target state of a promote (and the agent for an authorize). | Codified in design-decisions.md §"Acceptance criteria and TDD." Target state belongs in the structured trailer, not the commit subject. | load-bearing | error |
+| R-FP-0122 | trailers | `aiwf-to:` records the target state of a promote. | Codified in design-decisions.md §"Acceptance criteria and TDD." Target state belongs in the structured trailer, not the commit subject. | load-bearing | error |
 | R-FP-0123 | trailers | `aiwf-prior-entity:` is written by `aiwf reallocate` alongside `aiwf-entity:`. The bridge that keeps both ids' histories complete. | Codified in design-decisions.md §"Markdown is the source of truth." | load-bearing | error |
-| R-FP-0124 | trailers | `aiwf-reason:` is non-empty after trim. Required on `--pause`, `--resume`, `--end`, and `--force`; optional on `--to`. | Codified in provenance-model.md §"Trailer set." Empty reasons defeat the audit purpose. | load-bearing | error |
+| R-FP-0124 | trailers | `aiwf-reason:` is non-empty after trim. `aiwf acknowledge` requires it. | Codified in provenance-model.md §"Trailer set." Empty reasons defeat the audit purpose. | load-bearing | error |
 
 ### 6c. Scope FSM
 
 | Rule id | Scope | Statement | Reasoning | Load-bearing? | Severity if violated |
 |---|---|---|---|---|---|
-| R-FP-0125 | scope FSM | Scope states are closed: `active`, `paused`, `ended`. | Codified in provenance-model.md. The closed set means the parser/renderer is bounded. | load-bearing | error |
-| R-FP-0126 | scope FSM | `active → paused` is legal via `aiwf authorize <id> --pause "<reason>"`. | Codified in provenance-model.md. | load-bearing | error |
-| R-FP-0127 | scope FSM | `paused → active` is legal via `aiwf authorize <id> --resume "<reason>"`. | Codified in provenance-model.md. | load-bearing | error |
-| R-FP-0128 | scope FSM | `active → ended` and `paused → ended` take either of two routes, both recorded by `aiwf-scope-ends: <auth-sha>`: automatic, when a promote or cancel takes the scope-entity to a terminal status, covering every non-ended scope on it; or deliberate, via `aiwf authorize <id> --end`. | Codified in provenance-model.md §"The `aiwf authorize` verb" and ADR-0047. | load-bearing | error |
-| R-FP-0129 | scope FSM | `ended` is terminal. Un-canceling the scope-entity does not resurrect the ended scope; the human issues a new authorization. | Codified in provenance-model.md ("Q3.5: strict end-on-terminal"). | load-bearing | error |
-| R-FP-0130 | scope FSM | **Retired** — no verb gates on a scope, and `aiwf check` judges none. | Codified in ADR-0059. provenance-model.md §"Scope check" says which acts older releases allowed under a scope. | n/a | n/a |
-| R-FP-0131 | scope FSM | A human actor needs no scope to act. | Codified in provenance-model.md. Scopes constrained agents-acting-for-humans; humans are sovereign by themselves. | load-bearing | error |
-| R-FP-0132 | scope FSM | In a commit an older release wrote, `aiwf-authorized-by:` names the most-recently-opened of the active scopes that allowed the act. | Codified in provenance-model.md §"Multiple parallel scopes." Determinism made the recorded `aiwf-authorized-by:` reproducible. | load-bearing | error |
+| R-FP-0125 | scope FSM | In the commits older releases wrote, a scope is `active`, `paused` or `ended`. | Codified in provenance-model.md §"Commits older releases wrote." The closed set means the parser/renderer is bounded. | load-bearing | error |
+| R-FP-0126 | scope FSM | **Retired** — no command pauses a scope. | See R-FP-0133. | n/a | n/a |
+| R-FP-0127 | scope FSM | **Retired** — no command resumes a scope. | See R-FP-0133. | n/a | n/a |
+| R-FP-0128 | scope FSM | **Retired** — no command ends a scope, and closing an entity records nothing about one. | See R-FP-0133. | n/a | n/a |
+| R-FP-0129 | scope FSM | In the commits older releases wrote, `ended` is final: no later commit changes the state of an ended scope. | Codified in provenance-model.md §"Commits older releases wrote." | load-bearing | error |
+| R-FP-0130 | scope FSM | **Retired** — no verb gates on a scope, and `aiwf check` judges none. | Codified in ADR-0059. | n/a | n/a |
+| R-FP-0131 | scope FSM | **Retired** — there is no scope check for a human to be exempt from. | See R-FP-0130. | n/a | n/a |
+| R-FP-0132 | scope FSM | In a commit an older release wrote, `aiwf-authorized-by:` names the most-recently-opened of the active scopes that allowed the act. | Codified in provenance-model.md §"Commits older releases wrote." Determinism made the recorded `aiwf-authorized-by:` reproducible. | load-bearing | error |
 
 ### 6d. Authorize verb
 
 | Rule id | Scope | Statement | Reasoning | Load-bearing? | Severity if violated |
 |---|---|---|---|---|---|
-| R-FP-0133 | `aiwf authorize` | `--to <agent>` opens a new scope on `<id>`. The verb refuses if `<id>` is in a terminal status (unless `--force --reason` overrides). | Codified in provenance-model.md. Authorizing work on a `done` epic is incoherent without explicit override. | load-bearing | error |
-| R-FP-0134 | `aiwf authorize` | The verb refuses if the actor is not `human/...`. Only humans authorize. | Codified in provenance-model.md. Sub-agent delegation is deferred to G22. | load-bearing | error |
-| R-FP-0135 | `aiwf authorize` | `--pause "<reason>"` requires a most-recently-opened active scope for `<id>`. If none, the verb refuses; the refusal carries no code. | Codified in provenance-model.md. | load-bearing | error |
-| R-FP-0136 | `aiwf authorize` | `--resume "<reason>"` requires a most-recently-opened paused scope for `<id>`. If none, the verb refuses; the refusal carries no code. | Codified in provenance-model.md. | load-bearing | error |
-| R-FP-0137 | `aiwf authorize` | A scope is addressed by the SHA of its `authorize` commit. No separate scope id namespace. | Codified in provenance-model.md §"Scope id." | load-bearing | error |
-| R-FP-0177 | `aiwf authorize` | `--end` ends one non-ended scope on `<id>` without changing the entity's status. Targets `--scope <auth-sha>` (an unambiguous prefix of 4+ chars), or the sole non-ended scope when `--scope` is omitted; refuses listing the candidates when more than one qualifies. `--reason` required. | Codified in ADR-0047. Ending is terminal, so the target must be unambiguous — pause's most-recently-opened convention would convert a re-derivation error into an unrecoverable one. | load-bearing | error |
+| R-FP-0133 | authorize | **Retired** — aiwf has no `authorize` command and opens no scope. | Codified in ADR-0059. | n/a | n/a |
+| R-FP-0134 | authorize | **Retired** — see R-FP-0133. | Every verb refuses a non-human actor (R-FP-0113). | n/a | n/a |
+| R-FP-0135 | authorize | **Retired** — see R-FP-0133. | No command pauses a scope. | n/a | n/a |
+| R-FP-0136 | authorize | **Retired** — see R-FP-0133. | No command resumes a scope. | n/a | n/a |
+| R-FP-0137 | scope | A scope an older release opened is named by the SHA of its `authorize` commit. | Codified in provenance-model.md §"Commits older releases wrote." | load-bearing | error |
+| R-FP-0177 | authorize | **Retired** — see R-FP-0133. | No command ends a scope. | n/a | n/a |
 
 **Total: 27 rules in §6.**
 
@@ -495,7 +495,7 @@ These are points where first-principles reasoning was ambiguous or where multipl
 
 14. **Q14 — Scope reachability completeness.** Which reference fields carry scope reach? **Moot:** nothing judges an act by a scope (R-FP-0130).
 
-15. **Q15 — Authorize verb scope-entity restrictions.** R-FP-0133 says the scope-entity must not be in terminal status. The model doesn't pin whether all six kinds are equally authorizable, or whether only epics/milestones make sense as scope-entities. **Decision needed:** is there a kind restriction on `aiwf authorize <id>`, or does the verb accept any kind?
+15. **Q15 — Authorize verb scope-entity restrictions.** Which kinds can a scope be opened on? **Moot:** no verb opens a scope (R-FP-0133).
 
 ---
 

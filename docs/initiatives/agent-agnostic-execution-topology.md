@@ -376,8 +376,8 @@ Relevant external examples:
   boundary.
 - `docs/explorations/08-codex-compatibility-audit.md` identifies the Codex
   adapter surfaces and the need to avoid divergent instruction corpora.
-- `docs/design/provenance-model.md` provides the principal x agent x
-  scope model that execution topology must preserve.
+- `docs/design/provenance-model.md` makes every act a named human's, which
+  execution topology must preserve.
 - `docs/workflows.md` currently frames AI prompts around Claude Code "or
   any AI host"; this initiative gives that phrase a stronger technical basis.
 

@@ -71,11 +71,9 @@ documents, the code, and independent review.
 
 ## Terminology
 
-The vocabulary deliberately avoids overloading *authority*, because aiwf
-already uses authorization for user delegation and scope.
+The vocabulary deliberately avoids *authority*, which also reads as
+permission to act.
 
-- **Authorization** — who may perform work, for which scope, through the
-  existing `aiwf authorize` model.
 - **Normative document** — a document maintained as current truth for the
   project.
 - **Commitment** — an accepted ADR or decision, or an accepted/deprecated

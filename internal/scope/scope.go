@@ -16,8 +16,7 @@
 // Legal transitions are enforced by IsLegalScopeTransition. Ended is
 // terminal.
 //
-// Reference: docs/design/provenance-model.md §"Scope as a
-// first-class FSM".
+// Reference: docs/design/provenance-model.md §"Commits older releases wrote".
 package scope
 
 import (

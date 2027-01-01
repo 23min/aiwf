@@ -49,11 +49,8 @@ const (
 // trailerOrder is the canonical order for known trailers: the
 // kernel's canonical key set (CanonicalTrailerKeys) and the order
 // SortedTrailers produces. Commit writing does not sort, so a commit
-// carries its trailers in the order its verb appended them. The
-// existing pre-I2.5 trailers come first (matching what verbs already
-// emit by hand), followed by the I2.5 keys in the order documented in
-// provenance-model.md §"Trailer set". Unknown keys sort to the end
-// alphabetically so future-trailer round-trips are stable.
+// carries its trailers in the order its verb appended them. Unknown keys
+// sort to the end alphabetically so future-trailer round-trips are stable.
 var trailerOrder = []string{
 	TrailerVerb,
 	TrailerEntity,

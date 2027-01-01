@@ -1,27 +1,10 @@
-# Provenance model (I2.5)
+# Provenance model
 
-This is the canonical writeup of aiwf's provenance model: who acts, on whose authority, within what scope. It is the design context that the `provenance-model-plan.md` build plan implements.
+This document says whom a commit names as having acted, and how aiwf knows. The `aiwf-actor:` trailer names the human whose act the commit is. Every verb refuses an actor that is not `human/<id>` before it writes ([ADR-0059](../adr/ADR-0059-remove-aiwf-authorize-record-only-human-actors.md)).
 
-The model is added in iteration **I2.5**, which sits between I2 (acceptance criteria + TDD) and I3 (governance HTML render). The I3 render's Provenance tab consumes this model directly; without it, the tab can render only single-actor history and loses the "implement E-0003" autonomous-scope use case entirely.
-
-aiwf records only human actors ([ADR-0059](../adr/ADR-0059-remove-aiwf-authorize-record-only-human-actors.md)): every verb refuses an actor that is not `human/<id>`, and none records a principal or acts under a scope. What follows on agents, principals and scoped acts describes commits that older releases wrote, which `aiwf check` and `aiwf history` still read.
+Commits that older releases wrote for an agent also name the human it acted for and the scope it worked in. No verb writes those trailers now. [Commits older releases wrote](#commits-older-releases-wrote) describes them, because aiwf still reads them.
 
 If a proposed change conflicts with anything below, treat it as a kernel-level decision and surface it explicitly.
-
----
-
-## Why a model
-
-Today's aiwf records a single `aiwf-actor:` trailer per commit. That works for direct human acts and breaks for everything else:
-
-- **Human directs LLM to run a verb.** The trailer says `ai/claude` (the operator). The human (the accountability-bearer) is invisible.
-- **Bulk import.** One commit, N entities, one actor. Per-entity authorship is collapsed.
-- **Authorized autonomous work.** A human says "implement E-0003 end-to-end"; the LLM runs many verbs without per-verb approval. The authorization itself isn't recorded; subsequent commits can't be distinguished from interactive ones.
-- **Pivots and pauses.** Mid-implementation the human pauses E-0003 to address a blocker on E-0009; later they resume. The pivot is invisible in trailers.
-
-The model below addresses all four. It is not a generalization of "actor" into a richer field — it is an **accountability layer** layered on top of operator identity, plus a **scope FSM** with explicit authorization commits. The two components are orthogonal but compose cleanly.
-
-The model draws on well-trodden patterns: kernel-style commit trailers (multiple roles per commit), git's author/committer split, OAuth's principal/agent/scope/expiry tokens, Kubernetes RBAC (RoleBinding × Namespace × suspend), and Linux capabilities + cgroups. The shared shape across all of them: **principal/agent identity + scope/permission lifecycle + per-action gating that composes them.** This document instantiates that shape for aiwf's domain (entities, references, verbs).
 
 ---
 
@@ -29,9 +12,7 @@ The model draws on well-trodden patterns: kernel-style commit trailers (multiple
 
 ### `aiwf-actor:` is runtime-derived, not stored
 
-Per [`design-decisions.md`](design-decisions.md) §"Layered location-of-truth," aiwf separates project policy (in `aiwf.yaml`, committed) from per-developer identity (per-checkout). The pre-I2.5 `aiwf.yaml.actor` field violated this separation: it was committed, so every developer cloning the repo got whoever-ran-`aiwf-init`'s identity unless they remembered `--actor`.
-
-I2.5 removes `aiwf.yaml.actor` entirely. Actor identity is derived at runtime:
+Per [`design-decisions.md`](design-decisions.md) §"Layered location-of-truth," aiwf separates project policy (in `aiwf.yaml`, committed) from per-developer identity (per-checkout). An identity committed in `aiwf.yaml` would give every developer who clones the repo the identity of whoever ran `aiwf init`, so aiwf derives it at runtime:
 
 | Source | Precedence | Result |
 |---|---|---|
@@ -41,16 +22,7 @@ I2.5 removes `aiwf.yaml.actor` entirely. Actor identity is derived at runtime:
 
 `aiwf doctor` validates that `git config user.email` is set and well-formed (`<role>/<id>` derivable). The shape is exactly one `/`, neither side empty, and no whitespace or control character, Unicode's included; `roleIDPattern` in `internal/gitops/trailers.go` holds the pattern.
 
-This decoupling fixes the multi-clone bug for free: each developer's checkout uses their own git config; worktrees inherit the parent repo's config; CI bots use whatever identity the runner is configured with.
-
-### Roles
-
-An actor is `human/<id>`, a human individual. Every verb refuses any other role before it writes. Commits that older releases wrote also carry:
-
-- `ai/<id>` — an AI agent (e.g., `ai/claude`, `ai/cursor`).
-- `bot/<id>` — an unattended automated process (e.g., `bot/ci`, `bot/github-actions`).
-
-`aiwf check` makes one distinction between them: whether the role is `human`.
+Each developer's checkout therefore uses its own git config, a worktree inherits the parent repo's, and a CI runner uses whatever identity it is configured with.
 
 ### An LLM is the human's tool
 
@@ -60,41 +32,25 @@ When a human directs an LLM in conversation ("add a gap that says X"), the LLM i
 
 ## Trailer set
 
-New trailers, layered on the existing set:
+These trailers say who acted and why an unusual act was made:
 
 | Trailer | Meaning | When written |
 |---|---|---|
-| `aiwf-actor:` | The human whose act this is. In an older commit, the operator who ran the verb. | Always. |
-| `aiwf-principal:` | Accountability-bearer. The person whose judgment authorizes this. | Not written. In an older commit, the human an agent acted for. |
-| `aiwf-on-behalf-of:` | The principal whose authorized scope this commit is acting under. | Not written. In an older commit, only inside an authorized scope. |
-| `aiwf-authorized-by:` | Git SHA of the `aiwf-verb: authorize` commit that opened the scope. | Not written. In an older commit, only inside an authorized scope. |
-| `aiwf-scope:` | Scope state event marker on the authorize verb itself. Closed-set: `opened \| paused \| resumed`. (No `ended` — termination is recorded by `aiwf-scope-ends:` alone, whichever route ends the scope.) | Only on `aiwf-verb: authorize` commits. |
-| `aiwf-branch:` | Ritual branch the scope is bound to (ADR-0010, M-0102). | Optional on `aiwf-verb: authorize` commits; emitted only when the operator passes `--branch <name>` (backward-compatible no-op when absent). |
-| `aiwf-scope-ends:` | Lists the SHAs of authorize commits whose scope this commit ends. Repeatable (one trailer per ended scope). | On any commit taking the scope-entity of one or more non-ended scopes to a terminal status, and on an `aiwf authorize --end` commit, which ends one named scope and leaves the entity alone. |
-| `aiwf-reason:` | Free-text rationale for verbs that require one. Non-empty after trim. | Required on `aiwf authorize --pause`, `--resume` and `--end`; optional on `aiwf authorize --to`. Distinct from `aiwf-force:` (sovereign override) and `aiwf-audit-only:` (G24 backfill rationale) — each reason-bearing trailer carries its own semantic. |
+| `aiwf-actor:` | The human whose act this is. | Always. |
+| `aiwf-force:` | The reason for overriding a refusal. | On an act that `--force` let through. |
+| `aiwf-reason:` | The reason a human gave for accepting a commit or a finding. | By `aiwf acknowledge`. |
+| `aiwf-audit-only:` | The reason for recording a transition that already happened outside aiwf. | By `--audit-only`. |
+| `aiwf-force-for:` | The SHA of the commit a human accepted, as 7–40 hex characters. | By `aiwf acknowledge illegal`. |
 
-The pre-I2.5 trailers (`aiwf-verb`, `aiwf-entity`, `aiwf-actor`, `aiwf-to`, `aiwf-force`, `aiwf-prior-entity`, `aiwf-tests`) keep their existing semantics.
+Each reason is non-empty after trim. The other trailers, such as `aiwf-verb:`, `aiwf-entity:` and `aiwf-to:`, say what was done.
+
+Every trailer value, listed here or not, is one line. A verb whose trailer value would span lines refuses it and makes no commit, because git does not read such a value back as written, and can lose the commit's other trailers with it.
 
 ### Trailers that exclude each other
 
 A commit carries `aiwf-audit-only:` or `aiwf-force:`, never both. Force makes a transition the FSM refuses; audit-only records one that already happened outside the kernel. `verb.Apply` refuses a commit that carries both, with `provenance-trailer-incoherent`. No other pair excludes each other.
 
 Both trailers belong to a human: an override is a person's to make, and so is a claim about what happened outside the kernel. Every verb refuses any other actor, and `aiwf check` reports a commit that carries either trailer and names no human.
-
-### Closed-set constraints on values
-
-Validated at write time by the verb (refuse on shape mismatch):
-
-| Trailer | Shape rule |
-|---|---|
-| `aiwf-actor:` | `human/<id>`, in the shape above. |
-| `aiwf-scope:` | Closed set: `opened`, `paused`, `resumed`. |
-| `aiwf-branch:` | `^[A-Za-z0-9._/-]+$` plus no leading slash and no embedded `..` (M-0102). Permissive subset of git's refname grammar; the additional constraints are checked separately so the error messages are targeted. |
-| `aiwf-scope-ends:` | 7–40 hex characters (matches `git rev-parse` output). |
-
-No verb writes `aiwf-principal:`, `aiwf-on-behalf-of:` or `aiwf-authorized-by:`. `aiwf check` reads the first, to see whether it names a human, and judges neither of the others.
-
-Every trailer value, listed here or not, is one line. A verb whose trailer value would span lines refuses it and makes no commit, because git does not read such a value back as written, and can lose the commit's other trailers with it.
 
 ---
 
@@ -105,135 +61,6 @@ Every trailer value, listed here or not, is one line. A verb whose trailer value
 This is a kernel-level rule. The trailer on a forced act is `aiwf-force: <reason>`, with a reason that is non-empty after trim. A verb refuses any actor but a human before anything is written. In history, `aiwf check` reports a forced commit that names no human as `provenance-no-human-actor`.
 
 If an LLM working for a human hits a kernel refusal that should genuinely be overridden, the path is: tell the human what would be forced and why; the human invokes `aiwf <verb> --force --reason "..."` directly. The trailer then says `aiwf-actor: human/peter`.
-
-A future delegated-force flag (`aiwf authorize --allow-force`) is filed as **G23** and intentionally deferred. When/if it ships, the rule extends to: `--force` requires either `aiwf-actor: human/...` *or* an active scope with `--allow-force` set, in which case the trailer must still carry `aiwf-principal: human/...` (the human who authorized force-permitted scope).
-
----
-
-## Scope as a first-class FSM
-
-A scope is the kernel's unit of "this work is authorized." It is *not* a structural property of the entity tree (despite drawing on `parent` and `discovered_in` links for reachability — see "Scope check"); it is an **intentional grant** with its own lifecycle.
-
-### Scope states
-
-Closed set: `active`, `paused`, `ended`. One Go function for legal transitions, mirroring the existing entity-FSM pattern.
-
-```
-authorize commit lands → state: active
-   ↓
-active ──pause──→ paused ──resume──→ active ──...
-   ↓                              ↓
-ended ←──── (auto: scope-entity reaches terminal)
-                 (or: aiwf authorize <id> --end)
-```
-
-Legal transitions:
-- `active → paused` via `aiwf authorize <id> --pause "<reason>"`
-- `paused → active` via `aiwf authorize <id> --resume "<reason>"`
-- `active → ended` and `paused → ended`, by either of two routes, both recorded by an `aiwf-scope-ends: <auth-sha>` trailer: automatically, when the scope-entity reaches a terminal status (entity FSM says `done` or `cancelled`), one trailer per non-ended scope on the closing commit; or deliberately, via `aiwf authorize <id> --end`, which ends one named scope and leaves the entity's status untouched
-- `ended` is terminal. Un-canceling a scope-entity does not resurrect a previously-ended scope; the human must issue a new authorization (Q3.5: strict end-on-terminal).
-
-Scope state at any commit is computed by walking from the authorize commit forward through history, applying transitions in commit order. The scope's "frontmatter" is its trailer set on the original authorize commit; transitions are themselves commits with trailers. This means **`aiwf history <auth-sha>` works on scopes the same way it works on entities** — no new storage primitive.
-
-Tombstone semantics for ended scopes: same as cancelled entities. The authorize commit stays in history forever; subsequent reads can always render the scope's full lifecycle. `aiwf history` and the Provenance tab treat ended scopes as queryable historical objects.
-
-### Scope check (the gating function)
-
-No verb gates on a scope: a human needs none, and every other actor is refused first. This is the rule under which older releases let an agent act. `aiwf check` judges no commit by its scope.
-
-A scope authorizes acts that are *intentional* about its scope-entity, not acts that are merely *under* its tree. The check answers: "given an active scope opened for entity S, is verb V on entity E permitted under this scope?"
-
-```go
-func scopeAllows(scope Scope, verb Verb, target Entity) bool {
-    if scope.State != "active" {
-        return false
-    }
-    // Creation acts: check the new entity's references reach the scope-entity.
-    if verb.IsCreation() {
-        return reachesScope(verb.NewEntity.References(), scope.Entity.ID)
-    }
-    // Move acts (strict): both endpoints must be in scope.
-    if verb.IsMove() {
-        return reachesScope(verb.From, scope.Entity.ID) &&
-            reachesScope(verb.To, scope.Entity.ID)
-    }
-    // All other acts: target must reach scope-entity.
-    return reachesScope(target.ID, scope.Entity.ID)
-}
-```
-
-An entity reaches scope-entity S when it is S, when its chain of `parent` links leads to S, or when its `discovered_in` names an entity that reaches S that way. An acceptance criterion counts as its milestone. No other reference carries reach: a `depends_on`, `addressed_by` or `relates_to` link can cross from one epic's work into another's, and a scope stops at that boundary.
-
-### Composition with entity FSMs
-
-Entity FSMs and scope FSMs are **orthogonal axes**, not nested. An older release allowed an act when both did:
-
-```go
-allow(verb v on entity e by actor a) =
-    legalEntityTransition(e, v.target_state)         // existing entity FSM check
-    AND scopeAllows(a, v, e)                          // scope check (only for non-human actors)
-```
-
-The scope check never applied to a `human/...` actor: scopes constrained *agents acting on a human's behalf*.
-
-For any other actor, `scopeAllows` checked the union of the scopes active for that actor. If at least one granted the act, the verb wrote `aiwf-on-behalf-of:` + `aiwf-authorized-by:` for the matching scope. If none did, it refused.
-
-### Multiple parallel scopes
-
-One agent could hold several active scopes at once, for example on `E-03` and on `E-09`. Each of its commits names one scope in `aiwf-authorized-by:`: the most recently opened of those that allowed the act.
-
----
-
-## The `aiwf authorize` verb
-
-```
-aiwf authorize <id> --to <agent> [--reason "<text>"]
-aiwf authorize <id> --pause "<reason>"
-aiwf authorize <id> --resume "<reason>"
-aiwf authorize <id> --end [--scope <auth-sha>] --reason "<text>"
-```
-
-Read-only on file content (no entity is modified); however, the verb writes a commit, so it goes through the existing `Apply` orchestrator and lock (G4) like other mutating verbs. Trailers on the authorize commit:
-
-```
-aiwf-verb: authorize
-aiwf-entity: <id>                 # the scope-entity
-aiwf-actor: <role>/<id>           # always human/...; verb refuses non-human
-aiwf-to: <agent role>/<id>        # the agent being authorized; reuses aiwf-to:
-aiwf-scope: opened                # or paused / resumed; absent on --end, as is aiwf-to:
-aiwf-scope-ends: <auth-sha>       # only on --end; names the scope being ended
-aiwf-reason: <text>               # required on --pause / --resume / --end; optional on --to
-aiwf-force: <reason>              # only if the human used --force to override an end
-```
-
-`--end` writes `aiwf-scope-ends:` rather than a fourth `aiwf-scope:` value, which is the same trailer the automatic end at terminal-promote emits — so the replay needs no case for it, and one fact is recorded by one key. The two ends stay distinguishable by the commit each rides: an operator end carries `aiwf-verb: authorize`, an automatic one the `promote` or `cancel` whose status change triggered it.
-
-### Why `aiwf-to:` for the agent
-
-The kernel already uses `aiwf-to:` to record the *target state* of a `promote` event. For `authorize`, the target state is "scope opened with this agent." Reusing `aiwf-to:` for the agent identity is consistent with the existing trailer schema (the scope is the "entity" being acted on; its target state encodes who can act under it). No new trailer key for the agent.
-
-### Verb behavior
-
-- **`--to <agent>`**: opens a new scope. Verb refuses if `<id>` is in a terminal status (you cannot authorize work on a `done` epic). Verb refuses if `<actor>` is not `human/...` (only humans authorize).
-- **`--pause "<reason>"`**: pauses the *most-recently-opened active scope* for `<id>`. If none active, refuses; the refusal carries no code. Reason required, non-empty.
-- **`--resume "<reason>"`**: resumes the *most-recently-opened paused scope* for `<id>`. If none paused, refuses; the refusal carries no code. Reason required, non-empty.
-- **`--end [--scope <auth-sha>] --reason "<text>"`**: ends one scope on `<id>` without changing the entity's status (ADR-0047) — the way a human withdraws a delegation from work that is still going. `--scope` names the target by authorize-commit SHA or an unambiguous prefix of at least four characters — the floor git holds an abbreviated revision to, and for the same reason: a shorter prefix that is unique by accident is not a name the operator meant, and this act has no inverse. Omitted, it resolves to the entity's sole non-ended scope, and refuses listing the candidates when there is more than one. Reason required, non-empty: an end moves no status, so its commit is the only artefact recording that the delegation was withdrawn.
-
-Unlike pause and resume, which re-derive their target from the FSM, `--end` names the scope it ends. Ending is terminal, so a target picked wrongly is not recoverable the way a wrong pause is: further pauses and resumes can reverse a wrong pause, though a single resume may bring back a different scope, and nothing undoes an end.
-
-Each invocation produces exactly one commit, preserving the one-commit-per-verb rule — or none, when the request already holds: `--scope` naming an already-ended scope converges at exit 0 without a commit, while a `--scope` matching no scope refuses. Resolution precedes convergence, so those two are distinguishable.
-
-### Ending covers paused scopes
-
-Both ends — the operator's and the automatic one at terminal promote or cancel — target every scope in `active` *or* `paused` state. `paused → ended` is legal in the scope FSM, and once the entity is terminal no verb will act on it again, so a paused scope there can never be resumed: leaving it paused strands a delegation in a state its own FSM offers an exit from.
-
-### Scope id
-
-A scope is addressed by the SHA of its `authorize` commit. There is no separate "scope id" namespace. A rebase or force-push that rewrites the commit changes the SHA.
-
-### `--force` on authorize
-
-`aiwf authorize <id> --to <agent>` against a terminal scope-entity refuses by default. The human can override with `--force --reason "..."` per the existing kernel pattern. The `aiwf-force:` trailer lands on the authorize commit. The override is meaningful because it lets a human resurrect work on a cancelled entity by issuing a fresh authorization (the original ended scope stays ended; this is a new scope on the now-revived entity).
 
 ---
 
@@ -254,7 +81,7 @@ A commit the standing rules flag cannot be repaired by re-running the verb — i
 
 The exemption covers every rule in this family against that commit, with one exception: `provenance-untrailered-entity-commit` is cleared only by the narrower `--for-entity <id>` shape, whose `(commit, entity)` binding the verb verifies against the commit's own diff before recording it. Everything else in the table above clears on the blanket form.
 
-Three properties make this a ratification rather than a mute switch. It is **human-only** — the verb refuses a non-human actor, so the actor whose act is in question cannot clear it. It **carries a written reason**, recorded in the acknowledging commit's `aiwf-reason:` trailer. And it **appends**: the acknowledged commit keeps its author, its trailers, and its SHA, so the record of what happened and the record of who accepted it both stay in history.
+Three properties make this a ratification rather than a mute switch. It is **human-only**, as every verb is. It **carries a written reason**, recorded in the acknowledging commit's `aiwf-reason:` trailer. And it **appends**: the acknowledged commit keeps its author, its trailers, and its SHA, so the record of what happened and the record of who accepted it both stay in history.
 
 An acknowledgment is a judgment about a commit rather than about one of the rules it trips, which is the same scoping the SHA-keyed rules outside this family use. A per-code exemption would leave the push blocked when a commit draws a second finding for the act a human has already accepted.
 
@@ -264,126 +91,52 @@ Reading an acknowledgment back is `git log --grep` or `git show` on the acknowle
 
 No verb undoes an acknowledgment, deliberately: it is an audit record, and retracting it would rewrite the trail it exists to preserve.
 
-### Backwards compatibility
-
-A commit made before these trailers existed carries `aiwf-actor: human/<id>` alone, and passes. A commit an older release made for an agent passes this rule when it names a human in `aiwf-principal:`, whatever its scope's state was. Two kinds are still reported: one a contract command made, which recorded no principal, and one that made a sovereign status change such as closing an epic, which `fsm-history-consistent/forced-untrailered` reports unless the actor is human.
-
 ---
 
-## Render-side (governance HTML)
+## Commits older releases wrote
 
-The HTML render's Provenance tab consumes the model directly (per [`governance-html-plan.md`](../archive/pocv3/governance-html-plan.md) §3.3, decision Q3.3):
+Older releases let an agent run verbs for a human. The human opened a *scope* on an entity with `aiwf authorize`, naming the agent, and the agent's verbs then ran on that entity and the work under it. The command is gone; its commits, and the agents' commits, stay in history.
 
-- **Top section: scopes that touched this entity.** A table listing each authorization that ever applied to this entity: scope id (auth SHA short form), authorization actor (the human), opened date, current state (`active` / `paused` / `ended`), end date if ended, event count.
-- **Below: chronological event timeline.** Each row carries a scope-id chip when authorized (`[E-03]`, `[E-09]`, etc.), no chip when direct. Pause / resume / end events appear on the timeline as scope-state changes with their own chips (`[E-03 paused]`, `[E-03 resumed]`, `[E-03 ended]`).
+### Their trailers
 
-Reading "what happened to this milestone under what authorization" is one glance at the top section; reading the chronological detail is the timeline below.
+In an agent's commit, `aiwf-actor:` is the agent: `ai/<id>` for an AI agent, `bot/<id>` for an unattended process.
 
-### `aiwf history` text rendering
-
-Default text output (per Q3.4):
-
-```
-2026-04-30  promote   M-007/AC-2 → met       human/peter via ai/claude  [E-03]
-2026-04-30  authorize E-03                   human/peter             [E-03 opened]
-2026-05-02  authorize E-03                   human/peter             [E-03 paused]
-2026-05-04  authorize E-03                   human/peter             [E-03 resumed]
-```
-
-Actor column shows `principal via agent` syntax when they differ; just `actor` when they don't. Trailing `[scope-id]` chip when the row is scope-authorized. Authorization SHA hidden by default; `--show-authorization` flag adds a column. Full trailer set always available via `--format=json`.
-
----
-
-## Worked examples
-
-**Example 1: Solo human, direct verb.**
-```
-$ aiwf add gap --title "validators leak temp files"
-```
-Trailers: `aiwf-actor: human/peter`. No principal, no scope. The simplest case.
-
-**Example 2: Human directs LLM in a Claude Code session.**
-```
-> "add a gap that says validators leak temp files"
-[Claude runs:]
-$ aiwf add gap --title "..."
-```
-Trailers: `aiwf-actor: human/peter`, as in Example 1. The LLM is the human's tool, and the commit does not name it.
-
-Examples 3 to 5 show commits that older releases wrote. No verb writes an agent's commit now.
-
-**Example 3: Authorized autonomous work.**
-```
-[Human:]   $ aiwf authorize E-03 --to ai/claude --reason "implement the engine"
-           # commits: aiwf-verb: authorize, aiwf-actor: human/peter,
-           #          aiwf-to: ai/claude, aiwf-scope: opened
-           # SHA: 4b13a0f
-
-[Claude:]  aiwf promote M-007/AC-1 --phase green
-           # commits: aiwf-actor: ai/claude, aiwf-principal: human/peter,
-           #          aiwf-on-behalf-of: human/peter, aiwf-authorized-by: 4b13a0f
-```
-
-**Example 4: Pivot to another epic mid-flight.**
-```
-[Human:]   $ aiwf authorize E-03 --pause "blocked by E-09 fixture work"
-[Human:]   $ aiwf authorize E-09 --to ai/claude --reason "unblock fixtures"
-
-[Claude's commits on E-09 carry aiwf-authorized-by: <E-09's auth SHA>]
-
-[Human:]   $ aiwf authorize E-09 --pause "fixture work landed"
-[Human:]   $ aiwf authorize E-03 --resume "back to engine work"
-
-[Claude's commits on E-03 carry aiwf-authorized-by: <E-03's original SHA>]
-```
-
-The two scopes are independent. Each pause/resume is a distinct commit, recoverable from `aiwf history`.
-
-**Example 5: Scope ends when epic completes.**
-```
-[Claude:]  aiwf promote E-03 done
-           # E-03 is the scope-entity itself, so the scope covered the act. The target state (`done`) is terminal, so
-           # the same commit ends the scope.
-           # Trailers: aiwf-actor: ai/claude, aiwf-principal: human/peter,
-           #          aiwf-on-behalf-of: human/peter, aiwf-authorized-by: 4b13a0f,
-           #          aiwf-scope-ends: 4b13a0f.
-```
-After this commit, scope `4b13a0f` is `ended`.
-
-**Example 6: Forced override by the human.**
-```
-[Human directly:]
-$ aiwf cancel M-007 --force --reason "scope was wrong from the start"
-# Trailers: aiwf-actor: human/peter, aiwf-force: scope was wrong from the start
-```
-
-An LLM that hits a refusal worth overriding asks the human to run this.
-
----
-
-## Open extensions
-
-Documented as known-incomplete; deferred from I2.5 by design:
-
-- **G22 — provenance model extension surface.** Future verbs and flags: time-bound scopes (`--until <date>`); verb-set restrictions (`--verbs add,promote`); pattern scopes (`--pattern "M-007/*"`); sub-agent delegation (whether an agent can authorize a sub-agent).
-- **G23 — delegated `--force` via `aiwf authorize --allow-force`.** A future flag on `aiwf authorize` letting the agent invoke `--force` within scope, while still writing the human as `aiwf-principal:`. YAGNI for the PoC; revisit if real friction shows up.
-- **Bulk-import per-entity attribution.** When `aiwf import` ingests data with per-row author info, the importer should write per-entity `aiwf-actor:` pairs instead of one collapsed trailer. Bundled into G22.
-
----
-
-## Summary
-
-| Axis | Pre-I2.5 | I2.5 |
+| Trailer | Meaning | Found on |
 |---|---|---|
-| Identity source | `aiwf.yaml.actor` (committed) | `git config user.email` (per-checkout, runtime) |
-| Operator | `aiwf-actor:` | `aiwf-actor:` (unchanged semantics) |
-| Accountability | conflated with operator | `aiwf-principal:` (separate; human-only) |
-| Authorized scope | implicit / undefined | `aiwf-on-behalf-of:` + `aiwf-authorized-by:` referencing an authorize commit |
-| Authorization verb | n/a | `aiwf authorize <id> --to <agent>` (with `--pause` / `--resume`) |
-| Scope lifecycle | n/a | First-class FSM: `active \| paused \| ended` |
-| Composition | entity FSMs only | entity FSM × scope FSM (gating, not containment) |
-| `--force` | any actor | `human/...` only |
-| Standing audit | per-entity findings | + `provenance-*` finding family |
-| Render | single-actor timeline | scope-as-section + chronological timeline with chips |
+| `aiwf-principal:` | The human the agent acted for, as `human/<id>`. | An agent's commit, except one a contract command made. |
+| `aiwf-on-behalf-of:` | The human who opened the scope the act came under. | An agent's commit inside a scope. |
+| `aiwf-authorized-by:` | The SHA of the commit that opened that scope. Where several scopes allowed the act, it names the most recently opened. | An agent's commit inside a scope. |
+| `aiwf-scope:` | `opened`, `paused` or `resumed`. | An `authorize` commit, except one that ended a scope. |
+| `aiwf-branch:` | The branch the scope was bound to. | An `authorize` commit that opened a scope bound to a branch. |
+| `aiwf-branch-sha:` | That branch's tip when the scope opened. | The same commit, when the branch existed. |
+| `aiwf-scope-ends:` | The SHA of the commit that opened the scope this commit ended. Repeats, once per scope. | A `promote` or `cancel` that closed the scope's entity, or an `authorize` commit that ended one scope. |
 
-The model is a kernel-level commitment: every property above is enforceable mechanically, and the LLM's correctness is gated by the same checks that gate any other actor.
+On an `authorize` commit, `aiwf-entity:` names the scope's entity, `aiwf-to:` the agent, and `aiwf-reason:` why the human opened, paused, resumed or ended the scope.
+
+A human opens a scope, and the agent then promotes a criterion inside it:
+
+```
+aiwf-verb: authorize                 aiwf-verb: promote
+aiwf-entity: E-NNNN                  aiwf-entity: M-NNNN/AC-N
+aiwf-actor: human/peter              aiwf-actor: ai/claude
+aiwf-to: ai/claude                   aiwf-to: green
+aiwf-scope: opened                   aiwf-principal: human/peter
+                                     aiwf-on-behalf-of: human/peter
+                                     aiwf-authorized-by: <SHA of the first commit>
+```
+
+### The state of a scope
+
+A scope is `active`, `paused` or `ended`. aiwf stores the state nowhere: it reads the commits on the scope's entity in order and applies what each records.
+
+- An opening commit makes a scope `active`, and the scope is named by that commit's SHA. A rebase that rewrites the commit changes the SHA, and the trailers that name the scope then no longer find it.
+- A pause or a resume names no scope. It moves the most recently opened scope that can make the move.
+- `aiwf-scope-ends:` names the scope it ends, whether that was `active` or `paused`. `ended` is final.
+
+Closing an entity today records nothing about scopes, so a scope that no older release ended still reads as `active` or `paused`.
+
+### What aiwf does with these commits
+
+- **`aiwf check`** judges none of them by its scope. An agent's commit passes `provenance-no-human-actor` when `aiwf-principal:` names a human. Two kinds are still reported: one a contract command made, which recorded no principal, and one that made a sovereign status change such as closing an epic, which `fsm-history-consistent/forced-untrailered` reports unless the actor is human. `trailer-verb-unknown` accepts `authorize` in a commit already made, and the `commit-msg` hook refuses it in a new one.
+- **`aiwf history`** shows the actor as `human/peter via ai/claude`, with a chip for the scope: `[scope: opened]` on the commit that opened it, `[E-NNNN 4b13a0f]` on an act inside it, and `[E-NNNN ended]` on the commit that closed the entity and ended it. `--show-authorization` prints the full SHA, and `--format=json` carries every field.
+- **`aiwf show`** and the Provenance tab of the HTML render list the scopes that touched an entity, with each one's agent, principal, dates, state and number of events.

@@ -91,8 +91,8 @@ func TestValidateTrailer_KnownKeys(t *testing.T) {
 }
 
 // TestSortedTrailers_CanonicalOrder pins the load-bearing property:
-// trailers come out in the order documented in provenance-model.md
-// regardless of the order callers assemble them in.
+// trailers come out in the order of trailerOrder regardless of the order
+// callers assemble them in.
 func TestSortedTrailers_CanonicalOrder(t *testing.T) {
 	t.Parallel()
 	// Construct in a deliberately-wrong order.
