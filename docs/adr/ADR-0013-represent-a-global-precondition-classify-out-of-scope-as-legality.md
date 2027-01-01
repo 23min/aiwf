@@ -4,11 +4,10 @@ title: Represent a global precondition; classify out-of-scope as legality
 status: superseded
 superseded_by: ADR-0059
 ---
-> **Partly superseded by ADR-0059,** which removes `aiwf authorize` and its
-> scopes. Retired: the `scope-reach` rule and `authorize` as the example under
-> §"Global-rule representation", §"Out-of-scope classification as legality",
-> §"cellcoverage extension sizing", and the Consequences that follow from
-> them. The `GlobalRules()` accessor stands for the global rules that remain.
+> **Superseded by ADR-0059,** which removes `aiwf authorize` and its scopes,
+> and with them the `scope-reach` rule and the out-of-scope refusal this record
+> classifies. D-0113 removes the `GlobalRules()` accessor, which has no rule
+> left to hold.
 
 ## Context
 
