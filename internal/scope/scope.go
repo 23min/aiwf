@@ -1,11 +1,9 @@
-// Package scope is the I2.5 scope FSM: the typed lifecycle of an
-// authorization grant created by `aiwf authorize`.
+// Package scope reads the scopes older releases recorded: each one let an
+// agent work on an entity, and was opened, paused, resumed and ended by
+// commits with trailers. No verb writes those commits (ADR-0059).
 //
-// A scope is the kernel's unit of "this work is authorized." Replay
-// computes each scope's state by walking its entity's commits in order
-// and applying the transitions they record. The scope's "frontmatter"
-// is the trailer set on the original authorize commit; transitions are
-// themselves commits with trailers.
+// Replay computes each scope's state by walking its entity's commits in
+// order and applying the transitions they record.
 //
 // State machine (closed set: active | paused | ended):
 //
@@ -13,15 +11,12 @@
 //	   ↓
 //	active ──pause──→ paused ──resume──→ active ──...
 //	   ↓                              ↓
-//	ended ←──── (auto: terminal-promote of the scope-entity carries
-//	             aiwf-scope-ends: <auth-sha>)
+//	ended ←──── (a commit carrying aiwf-scope-ends: <auth-sha>)
 //
 // Legal transitions are enforced by IsLegalScopeTransition. Ended is
-// terminal: un-canceling the scope-entity does not resurrect a
-// previously-ended scope; the human must issue a new authorization.
+// terminal.
 //
-// Reference: docs/design/provenance-model.md §"Scope as a
-// first-class FSM".
+// Reference: docs/design/provenance-model.md §"Commits older releases wrote".
 package scope
 
 import (
@@ -31,8 +26,7 @@ import (
 // State is the closed set of scope lifecycle states. A scope is
 // `active` from the moment its authorize commit lands; pause/resume
 // transitions cycle it between `active` and `paused`; either may
-// transition to the terminal `ended` when the scope-entity reaches
-// a terminal status.
+// transition to the terminal `ended`.
 type State string
 
 // State values.
@@ -104,10 +98,10 @@ func IsLegalScopeTransition(from, to State) bool {
 //   - Each aiwf-scope-ends trailer, on any commit, ends the scope opened
 //     by the commit it names, unless that scope has already ended.
 //
-// The verb refuses a pause or resume no scope can make, but history can
-// still hold one: merging two branches that each paused the entity's only
-// active scope leaves the second pause with none to move. Replay skips it,
-// so the entity's scopes still read rather than the whole history failing.
+// History can hold a pause or resume that no scope can make: merging two
+// branches that each paused the entity's only active scope leaves the second
+// pause with none to move. Replay skips it, so the entity's scopes still read
+// rather than the whole history failing.
 //
 // The function is pure: no I/O, no git subprocess.
 func Replay(commits []Commit) []*Scope {
@@ -157,8 +151,7 @@ func Replay(commits []Commit) []*Scope {
 // (to = StateActive) moves: of the scopes IsLegalScopeTransition lets
 // move to `to`, the most recently opened, or nil when there is none.
 // scopes are in open order, as Replay returns them. A pause or resume
-// commit names no scope, so `aiwf authorize`, deciding whether to refuse
-// one, and Replay, reading it back, both ask Target which scope it moves.
+// commit names no scope, so Replay asks Target which one it moves.
 func Target(scopes []*Scope, to State) *Scope {
 	for i := len(scopes) - 1; i >= 0; i-- {
 		if IsLegalScopeTransition(scopes[i].State, to) {

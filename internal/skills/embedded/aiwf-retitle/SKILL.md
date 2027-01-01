@@ -28,7 +28,7 @@ aiwf retitle <id> "<new-title>" [--reason "..."]
 aiwf retitle M-NNNN/AC-N "<new-title>" [--reason "..."]
 ```
 
-Two positional arguments matching `aiwf rename`'s shape: id (or `M-NNNN/AC-N`), new-title. The optional `--reason` flag lands in the commit body and surfaces in `aiwf history`, matching the pattern from `aiwf promote`/`cancel`/`authorize`/`edit-body`.
+Two positional arguments matching `aiwf rename`'s shape: id (or `M-NNNN/AC-N`), new-title. The optional `--reason` flag lands in the commit body and surfaces in `aiwf history`, matching the pattern from `aiwf promote`/`cancel`/`edit-body`.
 
 ## What aiwf does
 

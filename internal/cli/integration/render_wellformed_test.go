@@ -41,15 +41,12 @@ func TestRender_AllPagesAreWellFormed(t *testing.T) {
 	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001/AC-2", "--phase", "green",
 		"--tests", "pass=8 fail=0 skip=1")
 	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001/AC-2", "--phase", "done")
-	// M-0103: ritual branch satisfies the AI-target preflight in
-	// authorize; it also satisfies the G-0269 activating-promote
-	// branch guard, which requires this checkout before the milestone
-	// in_progress promote below, not after.
+	// The milestone's promote below is accepted on its epic's branch only.
 	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-foundations"); err != nil {
 		t.Fatalf("git checkout -b: %v\n%s", err, out)
 	}
 	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001", "in_progress")
-	mustRun(t, "authorize", "--root", root, "--actor", "human/test", "M-0002", "--to", "ai/claude")
+	openOldScope(t, root, "M-0002", "ai/claude")
 
 	out := filepath.Join(t.TempDir(), "site")
 	mustRun(t, "render", "--root", root, "--format", "html", "--out", out)

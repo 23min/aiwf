@@ -43,18 +43,17 @@ func TestPolicy_HelpBannerCoversVerbs(t *testing.T) {
 	}
 }
 
-// TestPolicy_HelpBannerOmitsTheRetiredWidthMigrationVerb closes the
-// direction TestPolicy_HelpBannerCoversVerbs does not: that test walks
-// registered verbs and asserts each appears in the banner, so a banner
-// line for a verb that no longer exists survives it untouched. The
-// banner is the listing an operator reads to learn what aiwf can do —
-// a line offering a command the binary will reject is worse than no
-// line at all.
-func TestPolicy_HelpBannerOmitsTheRetiredWidthMigrationVerb(t *testing.T) {
-	const retired = "rewidth"
-	if bannerHasVerb(captureHelpBanner(t), retired) {
-		t.Errorf("the printHelp() banner still lists %q, which is no longer a registered verb;\n"+
-			"remove its line under 'Verbs:' in internal/cli/root.go's printHelp().", retired)
+// TestPolicy_HelpBannerOmitsRetiredVerbs closes the direction
+// TestPolicy_HelpBannerCoversVerbs does not: that test walks registered verbs,
+// so a banner line or a flags section for a command that no longer exists
+// survives it. The banner is where an operator learns what aiwf can do, so a
+// line there offering a command the binary rejects is worse than none.
+func TestPolicy_HelpBannerOmitsRetiredVerbs(t *testing.T) {
+	banner := captureHelpBanner(t)
+	for _, retired := range []string{"rewidth", "authorize"} {
+		if bannerHasVerb(banner, retired) || strings.Contains(banner, "'"+retired+"'") {
+			t.Errorf("the printHelp() banner in internal/cli/root.go still names %q, which is not a command", retired)
+		}
 	}
 }
 

@@ -1,19 +1,18 @@
 ---
 name: aiwfx-start-epic
-description: Activates an aiwf epic — runs the preflight checks (epic body complete, drafted-milestone present, kernel `aiwf check` clean), defaults the worktree placement to in-repo (overridable) and cuts the epic branch, optionally opens an `aiwf authorize` delegation scope, and lands the sovereign `aiwf promote E-NNNN active` commit. Use when the user says "start E-NNNN", "activate the auth epic", or "let's begin work on the auth epic". The promote step, the commit and any agent delegation each require explicit human approval.
+description: Activates an aiwf epic — runs the preflight checks (epic body complete, drafted-milestone present, kernel `aiwf check` clean), defaults the worktree placement to in-repo (overridable) and cuts the epic branch, and lands the sovereign `aiwf promote E-NNNN active` commit. Use when the user says "start E-NNNN", "activate the auth epic", or "let's begin work on the auth epic". The promote step requires explicit human approval.
 ---
 
 # aiwfx-start-epic
 
-Activates an epic. Activation is a sovereign moment — the kernel treats `aiwf promote E-NNNN active` as a human-only act per the kernel's sovereignty rule, and the skill makes the surrounding deliberation explicit: preflight checks against the epic's readiness, a worktree-placement step that defaults to in-repo (the in-repo placement convention) with the per-invocation override retained, and an optional principal-to-agent delegation hand-off.
+Activates an epic. Activation is a sovereign moment — the kernel treats `aiwf promote E-NNNN active` as a human-only act per the kernel's sovereignty rule, and the skill makes the surrounding deliberation explicit: preflight checks against the epic's readiness, and a worktree-placement step that defaults to in-repo (the in-repo placement convention) with the per-invocation override retained.
 
 ## Principles
 
 - **Activation is sovereign.** The sovereign act is the operator's explicit approval, not who types the command: the skill presents the exact command as an approve/deny gate, and the AI assistant orchestrating the conversation runs it directly once the operator approves — no `--actor` override, so the commit resolves to the operator's own identity exactly as if they had typed it.
-- **Sovereign acts on `main`; branch cut afterwards.** State-announcement commits (the promote at step 6 and, if delegating, the authorize at step 7) land on `main` BEFORE the epic branch is cut at step 8. The chokepoint behind this sequencing is the kernel's AI-target preflight on `aiwf authorize` — without ritual branch context the preflight refuses. The from-main `--branch` carve-out makes the `--branch epic/E-NNNN-<slug>` future-binding from `main` accept (the named branch is cut at step 8).
+- **Promote on `main`; branch cut afterwards.** The promote at step 5 lands on `main` BEFORE the epic branch is cut at step 6. The kernel refuses to activate an epic on any other branch.
 - **Preflight uses kernel signals.** Body completeness, drafted-milestone presence, and `aiwf check` cleanliness all surface through existing kernel rules (`entity-body-empty`, `epic-active-no-drafted-milestones`, the standard refusal-severity findings). The skill reads — it does not duplicate the rule.
 - **Worktree placement defaults to in-repo.** The recommended placement is in-repo under the configured `worktree.dir` — reachable as a sandboxed devcontainer session's cwd and persistent under the mounted workspace. The default is a recommendation, not a lock: the per-invocation override (main-checkout / sibling) stays a Q&A choice, since each option still trades off parallel work, IDE state, and `aiwf check` blast radius.
-- **The promotion commit and any authorize commit are separate.** One verb = one commit. The skill orchestrates both in sequence; it never bundles them.
 
 ## Precondition
 
@@ -49,18 +48,9 @@ Run the project's tests and build. This step is advisory — a red baseline does
 
 Report the result. If red, ask the operator whether to proceed or to fix the baseline first.
 
-### 5. Delegation prompt (Q&A)
+### 5. 🛑 Sovereign promotion (approve/deny gate)
 
-Ask the operator whether the work proceeds in-loop (the operator drives every milestone) or delegated (an `aiwf authorize` scope is opened to a named `ai/<id>` agent). The answer determines whether step 7 runs.
-
-- **In-loop** — no scope opened. Step 7 is skipped.
-- **Delegate to `ai/<id>`** — step 7 runs `aiwf authorize E-NNNN --to ai/<id> --branch epic/E-NNNN-<slug>`. The operator names the agent and the future epic branch (typically `epic/E-NNNN-<slug>` derived from the epic id and slug).
-
-The delegation choice is asked BEFORE the sovereign acts because the authorize trailer (if delegating) binds the scope to a named branch, and the epic-branch name should be known when the authorize commit lands on `main`. The authorize commit's `aiwf-branch:` trailer is a forward-binding — the named branch is cut at step 8.
-
-### 6. 🛑 Sovereign promotion (approve/deny gate)
-
-Confirm with the operator that the epic is on `main` (or the parent branch the sovereign acts will land on). Both this step and step 7 (if delegating) run with the operator's HEAD on `main` — the epic branch is cut afterwards at step 8.
+Confirm with the operator that the epic is on `main`. This step runs with the operator's HEAD on `main` — the epic branch is cut afterwards at step 6.
 
 Activation is the sovereign moment. Present the exact command and wait for explicit approval — never run it unprompted:
 
@@ -80,31 +70,9 @@ aiwf promote E-NNNN active --force --reason "<one-sentence justification>"
 
 Every verb refuses an actor that is not `human/<id>`, so the override remains a person's act. Use it sparingly; the default gated path above is the right one.
 
-This is **commit 1** — the verb writes exactly one commit on `main` with the standard `aiwf-verb: promote`, `aiwf-entity: E-NNNN`, `aiwf-actor: human/<id>` trailers.
+The verb writes exactly one commit on `main` with the standard `aiwf-verb: promote`, `aiwf-entity: E-NNNN`, `aiwf-actor: human/<id>` trailers.
 
-### 7. Sovereign authorize (only if delegating)
-
-If step 5 chose delegation, the operator runs (still on `main`):
-
-```bash
-aiwf authorize E-NNNN --to ai/<id> --branch epic/E-NNNN-<slug> --reason "<one-sentence rationale>"
-```
-
-The `--branch` flag names the *future* epic branch — the one step 8 will cut. The branch does not yet exist when this verb runs. The kernel's AI-target preflight permits this combination via the from-main `--branch` carve-out: from a checkout on `main`, an explicit `--branch` whose value matches the ritual shape (`epic/`/`milestone/`/`patch/` per `internal/branchparse/`) accepts even when the named branch does not yet exist. The commit's `aiwf-branch:` trailer carries the future ref; step 8's branch cut closes the binding.
-
-This is a *separate* commit from step 6. The scope is `active` from this commit forward; the agent operates within it until the epic reaches a terminal status or the operator pauses the scope.
-
-If the operator is NOT on `main` when this step runs (e.g. they jumped to a feature branch first), the preflight classifies the current checkout's rung against the `--branch` target's rung; a pair that isn't a legal ritual flow (here `trunk → epic`) refuses with `rung-pair-illegal`, naming both branches' rungs. (Omitting `--branch` from a non-ritual checkout instead refuses with `branch-context-required`.) The override path is the same sovereign-act shape:
-
-```bash
-aiwf authorize E-NNNN --to ai/<id> --branch epic/E-NNNN-<slug> --force --reason "<one-sentence justification>"
-```
-
-The `--force` invocation requires a `human/` actor, so the override remains human-sovereign by construction. The default path (operator on `main`, no `--force`) is the right one.
-
-If step 5 chose in-loop, skip.
-
-### 8. Worktree placement and branch creation (Q&A)
+### 6. Worktree placement and branch creation (Q&A)
 
 Lead with the default: **in-repo placement under the configured `worktree.dir`** (default `.claude/worktrees/<branch>/`). {{aiwf:fragment:epic_worktree_placement}}
 
@@ -114,22 +82,19 @@ The default is a recommendation, not a lock — the per-invocation override stay
 2. **No worktree, work directly on the epic branch in the main checkout.** The operator's existing checkout switches to `epic/E-NNNN-<slug>` via `git checkout -b`. Simplest; no extra checkout state to manage. Trade-off: no isolated playground if the epic gets contentious.
 3. **`../aiwf-<branch>/` (sibling-directory worktree).** Created with `aiwf worktree add epic/E-NNNN-<slug> ../aiwf-<branch>` — an explicit path is honored verbatim, never redirected back in-repo. Fully isolated path. {{aiwf:fragment:epic_external_worktree}}
 
-The branch shape follows the branch-model convention: ritualized work on `epic/E-NNNN-<slug>`. If step 7's authorize commit was produced (delegated case), the branch name is already in the trailer — this step cuts that exact ref. If step 5 chose in-loop, the operator still cuts `epic/E-NNNN-<slug>` (the same naming convention; no `aiwf-branch:` trailer was emitted upstream, but the convention is the same).
+The branch shape follows the branch-model convention: ritualized work on `epic/E-NNNN-<slug>`.
 
 Execute the branch cut against the chosen placement: `aiwf worktree add --print-path` for placements 1 and 3 — confirm materialization afterward with `aiwf doctor --root <path>`, which reports rituals as materialized with no separate `aiwf update` step needed — or plain `git checkout -b` for placement 2 (no new worktree, nothing to materialize; the current checkout already has its skills, agents, templates, and guidance). The branch operation itself does not produce an aiwf commit; it is plain git plumbing. {{aiwf:fragment:epic_worktree_entry}}
 
-### 9. Hand-off
+### 7. Hand-off
 
 The epic is now `active`, the branch is cut, and the operator's HEAD is on `epic/E-NNNN-<slug>` (in the chosen worktree). The natural next step is `aiwfx-start-milestone <first-M>` (typically the lowest-numbered `draft` milestone under this epic).
 
-If a delegation scope was opened in step 7, the hand-off is to the named agent (the subagent-spawn mechanics are {{aiwf:host_label}} surface, outside this skill's scope). The operator names the receiving agent and transmits the milestone id; the agent then enters `aiwfx-start-milestone` itself.
-
 ## Constraints
 
-- 🛑 **Never commit or push without explicit human approval.** Step 6's promotion and step 7's authorize each require human confirmation.
+- 🛑 **Never commit or push without explicit human approval.** Step 5's promotion requires human confirmation.
 - 🛑 **Sovereign promotion requires the operator's explicit per-invocation approval.** Present the exact command as an approve/deny gate; run it directly on approval with no `--actor` override — never on a standing "go ahead" from earlier in the conversation.
-- 🛑 **Sovereign acts land on `main` before the branch cut.** Steps 6 and 7 run with HEAD on `main`; step 8 cuts the epic branch afterwards. The kernel's preflight enforces this for the authorize commit (the from-main `--branch` carve-out allows the `--branch <future>` form from `main`).
-- The promotion commit and any authorize commit are separate. One verb = one commit.
+- 🛑 **The promote lands on `main` before the branch cut.** Step 5 runs with HEAD on `main`; step 6 cuts the epic branch afterwards. The kernel refuses the promote on any other branch.
 - Worktree placement defaults to in-repo under the configured `worktree.dir` (the in-repo placement convention), but the default is a recommendation, not a lock — the per-invocation override (main-checkout / sibling) stays a Q&A choice. The branch shape follows the branch model — `epic/E-NNNN-<slug>` — and is not surfaced as a prompt.
 
 ## Anti-patterns
@@ -137,7 +102,6 @@ If a delegation scope was opened in step 7, the hand-off is to the named agent (
 - *Skipping the drafted-milestone check.* The epic activates with nothing queued; the next thing that happens is friction.
 - *Running `aiwf promote E-NNNN active` without the operator's explicit per-invocation approval.* The approve/deny gate is the sovereign act; treating an earlier "go ahead" as standing approval defeats the point.
 - *Passing `--actor` on the gated path.* The bare command already resolves to the operator's own identity, and every verb refuses an actor that is not `human/<id>`, whatever its flags.
-- *Bundling the promote and authorize commits.* One verb = one commit. A combined commit is two acts at one timestamp and breaks `aiwf history`.
 - *Hardcoding the worktree directory instead of reading `worktree.dir`.* The default is in-repo (the in-repo placement convention), but the resolved directory comes from the `worktree.dir` knob via `aiwf doctor` — baking `.claude/worktrees` into the prompt silently ignores a consumer's override.
 - *Dropping the override to force in-repo.* In-repo is the default, not a lock; the sibling and main-checkout placements stay selectable (a bare host with no sandbox confinement may legitimately prefer a sibling).
 

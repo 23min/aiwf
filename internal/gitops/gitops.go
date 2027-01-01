@@ -107,12 +107,11 @@ func Commit(ctx context.Context, workdir, subject, body string, trailers []Trail
 // changes.
 //
 // Test/porcelain-only (F7): no `aiwf` verb calls this at runtime today.
-// `aiwf authorize`'s scope-only commits and `aiwf <verb> --audit-only`'s
-// backfilled audit trail both route through
-// gitops.CommitVerbChange/CommitTree — the plumbing path (commit-tree +
-// update-ref), which fires no hooks and needs no staged changes to
-// produce an empty-diff commit — not this porcelain `git commit
-// --allow-empty` wrapper. It stays for tests that want a real
+// The empty commits of `aiwf acknowledge` and `aiwf <verb> --audit-only`
+// route through gitops.CommitVerbChange/CommitTree — the plumbing path
+// (commit-tree + update-ref), which fires no hooks and needs no staged
+// changes to produce an empty-diff commit — not this porcelain `git
+// commit --allow-empty` wrapper. It stays for tests that want a real
 // allow-empty commit fixture.
 func CommitAllowEmpty(ctx context.Context, workdir, subject, body string, trailers []Trailer) error {
 	msg := CommitMessage(subject, body, trailers)

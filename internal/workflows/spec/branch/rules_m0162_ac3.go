@@ -18,9 +18,9 @@ import "github.com/23min/aiwf/internal/workflows/spec"
 //
 // Maintenance: when a scenario is added, removed, or renamed,
 // re-stamp via scripts/m0162-stamp-cellid.sh and regenerate
-// this file via scripts/m0162-build-ac3-cells.py. The AC-3
-// cell-presence test at internal/policies/m0162_ac3_expanded_set_test.go
-// pins the CellID → branch.Rules() consistency.
+// this file via scripts/m0162-build-ac3-cells.py. The bijection test
+// at internal/policies/m0162_ac4_bijection_test.go pins the
+// CellID → branch.Rules() consistency.
 func ac3ExpandedCells() []spec.Rule {
 	return []spec.Rule{
 		// branch-cell-m0159-ac4-c3 — branch_scenarios_ac4: forced-untrailered acknowledged is silent (M-0159/AC-4: G-0214 asymmetry closed)
@@ -80,150 +80,6 @@ func ac3ExpandedCells() []spec.Rule {
 		// branch-cell-m0160-ac4-c4 — id_rename_untrailered_scenarios: inline git mv of a non-entity file does NOT fire id-rename-untrailered (M-0160/A…
 		{
 			ID:      "branch-cell-m0160-ac4-c4",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac1-github-classic-master — authorize_scenarios: trunk shape github-classic-master
-		{
-			ID:      "branch-cell-m0161-ac1-github-classic-master",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac1-main — authorize_scenarios: trunk shape main
-		{
-			ID:      "branch-cell-m0161-ac1-main",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac1-operator-chosen-dev — authorize_scenarios: trunk shape operator-chosen-dev
-		{
-			ID:      "branch-cell-m0161-ac1-operator-chosen-dev",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac1-operator-chosen-trunk — authorize_scenarios: trunk shape operator-chosen-trunk
-		{
-			ID:      "branch-cell-m0161-ac1-operator-chosen-trunk",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-epic_to_epic — authorize_scenarios: rung-pair epic_to_epic
-		{
-			ID:      "branch-cell-m0161-ac2-epic_to_epic",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-epic_to_milestone — authorize_scenarios: rung-pair epic_to_milestone
-		{
-			ID:      "branch-cell-m0161-ac2-epic_to_milestone",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-epic_to_patch — authorize_scenarios: rung-pair epic_to_patch
-		{
-			ID:      "branch-cell-m0161-ac2-epic_to_patch",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-epic_to_trunk — authorize_scenarios: rung-pair epic_to_trunk
-		{
-			ID:      "branch-cell-m0161-ac2-epic_to_trunk",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-milestone_to_epic — authorize_scenarios: rung-pair milestone_to_epic
-		{
-			ID:      "branch-cell-m0161-ac2-milestone_to_epic",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-milestone_to_milestone — authorize_scenarios: rung-pair milestone_to_milestone
-		{
-			ID:      "branch-cell-m0161-ac2-milestone_to_milestone",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-milestone_to_patch — authorize_scenarios: rung-pair milestone_to_patch
-		{
-			ID:      "branch-cell-m0161-ac2-milestone_to_patch",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-milestone_to_trunk — authorize_scenarios: rung-pair milestone_to_trunk
-		{
-			ID:      "branch-cell-m0161-ac2-milestone_to_trunk",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-patch_to_epic — authorize_scenarios: rung-pair patch_to_epic
-		{
-			ID:      "branch-cell-m0161-ac2-patch_to_epic",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-patch_to_milestone — authorize_scenarios: rung-pair patch_to_milestone
-		{
-			ID:      "branch-cell-m0161-ac2-patch_to_milestone",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-patch_to_patch — authorize_scenarios: rung-pair patch_to_patch
-		{
-			ID:      "branch-cell-m0161-ac2-patch_to_patch",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-patch_to_trunk — authorize_scenarios: rung-pair patch_to_trunk
-		{
-			ID:      "branch-cell-m0161-ac2-patch_to_trunk",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-sovereign-override — authorize_scenarios: inline pin in authorize_scenarios_test.go
-		{
-			ID:      "branch-cell-m0161-ac2-sovereign-override",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-trunk_to_epic — authorize_scenarios: rung-pair trunk_to_epic
-		{
-			ID:      "branch-cell-m0161-ac2-trunk_to_epic",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-trunk_to_milestone — authorize_scenarios: rung-pair trunk_to_milestone
-		{
-			ID:      "branch-cell-m0161-ac2-trunk_to_milestone",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-trunk_to_patch — authorize_scenarios: rung-pair trunk_to_patch
-		{
-			ID:      "branch-cell-m0161-ac2-trunk_to_patch",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac2-trunk_to_trunk — authorize_scenarios: rung-pair trunk_to_trunk
-		{
-			ID:      "branch-cell-m0161-ac2-trunk_to_trunk",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac7-c1 — detached_head_scenarios: inline pin in detached_head_scenarios_test.go
-		{
-			ID:      "branch-cell-m0161-ac7-c1",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac7-c2 — detached_head_scenarios: inline pin in detached_head_scenarios_test.go
-		{
-			ID:      "branch-cell-m0161-ac7-c2",
-			Outcome: spec.OutcomeLegal,
-			Sources: spec.RuleSource{Decision: "ADR-0010"},
-		},
-		// branch-cell-m0161-ac7-c3 — detached_head_scenarios: inline pin in detached_head_scenarios_test.go
-		{
-			ID:      "branch-cell-m0161-ac7-c3",
 			Outcome: spec.OutcomeLegal,
 			Sources: spec.RuleSource{Decision: "ADR-0010"},
 		},

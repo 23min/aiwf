@@ -58,37 +58,3 @@ func TestM0162_AC1_DropSet(t *testing.T) {
 		})
 	}
 }
-
-// TestM0162_AC1_RetainedSet pins M-0162/AC-1's retain-side claim:
-// the load-bearing M-0158-era cells — the illegal-outcome cells of
-// `aiwf authorize` and the standalone override cells — remain PRESENT
-// in `branch.Rules()`.
-//
-// Sabotage-verifiable: remove any retained cell from
-// `branch.Rules()` and the corresponding subtest fires.
-func TestM0162_AC1_RetainedSet(t *testing.T) {
-	t.Parallel()
-
-	retained := []string{
-		"branch-cell-1",
-		"branch-cell-2",
-		"branch-cell-override-preflight",
-		"branch-cell-override-f-nnnn-waiver",
-	}
-
-	rules := branch.Rules()
-	present := make(map[string]bool, len(rules))
-	for _, r := range rules {
-		present[r.ID] = true
-	}
-
-	for _, id := range retained {
-		id := id
-		t.Run(id, func(t *testing.T) {
-			t.Parallel()
-			if !present[id] {
-				t.Errorf("M-0162/AC-1: cell %q must be PRESENT in branch.Rules() (load-bearing M-0158-era cell; do not drop alongside cleanup)", id)
-			}
-		})
-	}
-}

@@ -51,8 +51,7 @@ patches. The last ordering that placed them is at `git show 417f992f7:TODO.md`.
 3. **Measure** planning commits per milestone on a milestone or two run under
    the new flow.
 4. **Decide** whether to build ADR-0057 (operation ids) and ADR-0058 (amend).
-   Both name ADR-0056, so both are revised after step 1. If amend is still
-   wanted, E-0102 starts with M-0366.
+   If amend is still wanted, E-0102 starts with M-0366.
 
 Open, not yet decided:
 

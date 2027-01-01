@@ -10,10 +10,10 @@ import (
 // RenderReference renders the declared workflow model in declaration order.
 // The result depends only on spec data, so it can be compared with a committed copy.
 func RenderReference() []byte {
-	return renderReference(Applicabilities(), Rules(), GlobalRules())
+	return renderReference(Applicabilities(), Rules())
 }
 
-func renderReference(applicability []Applicability, rules, globals []Rule) []byte {
+func renderReference(applicability []Applicability, rules []Rule) []byte {
 	var out strings.Builder
 	out.WriteString(`# Workflow legality reference
 
@@ -25,14 +25,13 @@ This reference lists declared requests, their conditions and their outcomes.
 Coordinate coverage means at least one row per applicable origin and verb;
 it does not mean every possible target, argument or invocation is listed.
 A missing request is not permission. Legal rows remain subject to their
-conditions and the global restrictions below. All predicates in a row must hold.
+conditions. All predicates in a row must hold.
 Read all rows for a request; a Legal row is not standalone permission.
 
 The target is the requested target, not a claim that a refused request reaches it.
 Legal means a mutation; NoOp means success without mutation; Illegal means refusal.
 Rejection layer, strict blocking and error code describe the declared refusal.
-A blank error code means no code is declared. Blank phase states mean unset;
-blank global kind or verb fields mean the restriction is not limited by that field.
+A blank error code means no code is declared. Blank phase states mean unset.
 Empty predicate cells add no row-specific condition.
 
 This is not a complete command reference or an executable workflow guide.
@@ -53,11 +52,6 @@ for the project's commitments.
 	for i := range rules {
 		r := &rules[i]
 		referenceRow(&out, string(r.Kind), r.FromState, r.Verb, r.ToState, referenceOutcome(r.Outcome), referencePredicates(r.Preconditions), referenceLayer(r.RejectionLayer), strconv.FormatBool(r.BlockingStrict), r.ExpectedErrorCode)
-	}
-	out.WriteString("\n## Global restrictions\n\n| Kind | Verb | Preconditions (AND) | Outcome | Rejection layer | Strict blocking | Error code |\n|---|---|---|---|---|---|---|\n")
-	for i := range globals {
-		r := &globals[i]
-		referenceRow(&out, string(r.Kind), r.Verb, referencePredicates(r.Preconditions), referenceOutcome(r.Outcome), referenceLayer(r.RejectionLayer), strconv.FormatBool(r.BlockingStrict), r.ExpectedErrorCode)
 	}
 	return []byte(out.String())
 }

@@ -25,7 +25,6 @@ Specifically:
 
 - **`aiwf history` cannot project patch timelines.** The verb filters on `aiwf-entity` trailers; patches have no entity id, so any commits associated with them are invisible to the timeline projection.
 - **`aiwf check` has no patch-shaped invariants to enforce.** Without a defined shape, `check` cannot say anything is wrong.
-- **The provenance model is silent on patches.** I2.5 introduced principal × agent × scope provenance gated through `aiwf authorize <id>`, where `<id>` is a known entity. Patches have no id; agents acting on a patch have no scope to attach.
 - **The "addressed by" relation has no patch target.** A gap closed by a patch can record `addressed_by: <commit-sha>` (the existing escape hatch), but cannot record `addressed_by: P-NNN` because no such id exists. The narrative thread "this patch addressed this gap" lives only in the commit message.
 - **Rituals plugin and kernel are decoupled in the wrong direction.** The rituals plugin describes patch as an engineering ritual (TDD cycle on a small fix); the kernel has no shape for it; consumers pick conventions locally; aiwf can make no guarantees.
 
@@ -35,8 +34,7 @@ This gap captures the question, not the answer. Plausible resolutions span a wid
 
 1. **Patches stay out of the kernel forever** — formalize this as a decision. The kernel's closed-set vocabulary is sacred; patch is purely a consumer/rituals concern. Document the boundary in CLAUDE.md so the question stops recurring. (Closes the gap as `wontfix`.)
 2. **Patch becomes the seventh kind** — `P-NNN`, with its own status FSM (`open | in_progress | done | abandoned`?), no required parent, optional `closes` references. Projections, history, and audit trail extend uniformly. Largest scope.
-3. **Patch maps to an authorization scope without an entity** — relax the I2.5 constraint that scopes attach to entity ids. A patch *is* a scope: a named, time-bounded unit of agent or human work, with start/end/audit but no planning-tree node. Smaller scope; reuses existing FSM machinery.
-4. **Patch stays informal but gets a canonical commit-trailer** — `aiwf-patch: <slug>` with no entity backing. `aiwf history` learns to project against patch slugs. Cheapest option that still gives audit visibility, but gives up the closed-set guarantees.
+3. **Patch stays informal but gets a canonical commit-trailer** — `aiwf-patch: <slug>` with no entity backing. `aiwf history` learns to project against patch slugs. Cheapest option that still gives audit visibility, but gives up the closed-set guarantees.
 
 The choice should land as a decision (`D-NNN`) or an ADR before any milestone work begins, because each option implies a different milestone shape downstream.
 

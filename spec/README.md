@@ -2,6 +2,8 @@
 
 Models of aiwf's state machines, made with [verifier-kit](https://github.com/23min/verifier-kit) (E-0100). Each machine has a folder, `spec/<machine>/`, holding its audit, its chapter, its readings and the answers to their questions, the ratified `spine.yaml` with its drawing, and the record of a comparison with the `aiwf` binary: `conform.expected`, the run's error lines, each divergence classified, and `conform.md`, the facts of the run. `spine conform` makes that comparison through `conformance/adapter_<machine>.py` at the repository root, which plays each event against `aiwf` and is started by the line in `conformance/adapter_<machine>.cmd`. A machine's state and event names are its own; the glossary in §1 of its chapter says what each is in aiwf's and git's terms.
 
+`spec/operation/` models the records of one operation. Its audit also cites `spec/scope/`, a model of the scopes that `aiwf authorize` opened; ADR-0059 removed both, and git history keeps the model.
+
 ## Running verifier-kit
 
 verifier-kit is not installed in this repository. It runs from a checkout outside it, at the release E-0100 pins, v0.5.0 (E-0100, §Constraints), and needs Go 1.27. The container pins every `go` command to CI's Go, so the `verify` command below sets `GOTOOLCHAIN=auto`, which lets the image's newer Go build verifier-kit. With `$VK` the checkout's absolute path:

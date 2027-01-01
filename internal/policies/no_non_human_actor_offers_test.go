@@ -35,9 +35,14 @@ func TestNoNonHumanActorOffers_Routes(t *testing.T) {
 		{"quoted agent actor", skill, "aiwf add gap --actor \"ai/claude\"", "r1"},
 		{"open role placeholder", skill, "| `--actor <role>/<id>` | override |", "r1"},
 
+		{"authorize in a verb skill", skill, "Run `aiwf authorize E-NNNN --to ai/<id>`.", "r2"},
+		{"authorize skill named in a ritual", "internal/skills/embedded-rituals/plugins/x/skills/y/SKILL.md", "See the `aiwf-authorize` skill.", "r2"},
+		{"authorize in a doctor message", "internal/cli/doctor/doctor.go", "\tval := \"checkout a branch before running `aiwf authorize`\"", "r2"},
+
+		{"authorize in a comment on old commits", "internal/cli/history/history.go", "\t// row. For `aiwf authorize` rows, a chip names", ""},
+		{"authorize in a design doc", "docs/design/model.md", "Older releases opened a scope with `aiwf authorize`.", ""},
 		{"human actor", skill, "aiwf add gap --actor human/<id>", ""},
 		{"trailers of an old commit", skill, "`aiwf-actor: ai/claude` with `aiwf-principal: human/peter`", ""},
-		{"the authorize skill", "internal/skills/embedded/aiwf-authorize/SKILL.md", "--actor ai/<id> --principal human/<id>", ""},
 		{"a test's own source", "internal/cli/x_test.go", "// --principal human/peter", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,7 +59,7 @@ func TestNoNonHumanActorOffers_Routes(t *testing.T) {
 				if v.Policy != "no-non-human-actor-offers" {
 					t.Errorf("violation stamped with policy id %q", v.Policy)
 				}
-				got = append(got, v.File+":"+strconv.Itoa(v.Line)+":"+ruleTag(t, nonHumanActorBans, v))
+				got = append(got, v.File+":"+strconv.Itoa(v.Line)+":"+ruleTag(t, delegationOfferBans, v))
 			}
 			var want []string
 			if tc.want != "" {

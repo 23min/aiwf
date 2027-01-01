@@ -9,6 +9,10 @@ relates_to:
 ---
 > **Date:** 2026-09-22 · **Decided by:** human/peter
 
+> **Partly superseded by D-0113,** which removes `GlobalRules()`. Retired: the
+> separate section of global restrictions, and a listed transition being subject to
+> them. Publishing the generated reference stands.
+
 ## Question
 
 Should E-0089 publish a generated reference for the declared legal-workflow table,

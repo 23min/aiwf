@@ -7,7 +7,7 @@ import "testing"
 // sovereign transitions by who runs them (D-0113).
 func TestRules_NoSovereignActActorRule(t *testing.T) {
 	t.Parallel()
-	for _, r := range append(Rules(), GlobalRules()...) {
+	for _, r := range Rules() {
 		subjects := map[string]bool{}
 		for _, p := range r.Preconditions {
 			subjects[p.Subject] = true

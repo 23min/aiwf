@@ -11,8 +11,8 @@ import (
 	"github.com/23min/aiwf/internal/tree"
 )
 
-// promote_on_wrong_branch.go — M-0161/AC-8 (G-0209 partial-
-// close): the new kernel finding promote-on-wrong-branch.
+// promote_on_wrong_branch.go — M-0161/AC-8 (G-0209): the kernel
+// finding promote-on-wrong-branch.
 //
 // Per ADR-0010, sovereign activating-promote acts must land on
 // the parent branch BEFORE the ritual branch is cut:
@@ -27,13 +27,6 @@ import (
 //
 // Non-activating promotes (active → done, in_progress → done,
 // ADR proposed → accepted, etc.) are out of the rule's domain.
-//
-// AC-8 partially closes G-0209: only the promote-side ordering
-// is covered. The authorize-side implicit-current path
-// (operator on epic/E-NN authorizes E-NN scope without
-// --branch) rides M-0103/M-0105's existing carve-outs that are
-// load-bearing for legitimate ritual flows. That residual case
-// is tracked as operator-discipline per the AC-8 body.
 
 // CodePromoteOnWrongBranch is the warning finding code that
 // fires when an activating-promote commit lands on a branch

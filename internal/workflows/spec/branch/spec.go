@@ -8,31 +8,18 @@
 //
 // # Cell catalog
 //
-// Cell ids follow two conventions for the cells drawn from E-0030's epic
-// body:
-//
-//   - `branch-cell-N` for corner case N of §"Corner cases". Direct mapping
-//     to the epic's numbered list — a reader looking up a cell can find the
-//     prose rationale by the same number.
-//   - `branch-cell-override-<mechanism>` for a row of §"Sovereign override
-//     surface".
+// A cell is named for what it covers: `branch-cell-<finding code>` for a
+// branch-choreography finding, `branch-cell-override-<mechanism>` for a row of
+// E-0030 §"Sovereign override surface", and `branch-cell-<milestone>-<criterion>-<row>`
+// for one scenario of the integration tests.
 //
 // # Test-naming convention
 //
 // Per the meta-policy (M-0158/AC-5), every branch cell has at least one
-// matching test under `internal/policies/`. The convention:
-//
-//   - For corner case N: any test whose name contains `BranchCell<N>` or
-//     the cell's natural-key tokens, OR the existing milestone test for
-//     the case (e.g., `TestAuthorize_Open_AITarget_BranchMissing_Refuses`
-//     for branch-cell-2).
-//   - For overrides: any test naming `Override<mechanism>` or asserting
-//     the relevant suppression path.
-//
-// The meta-test cites the convention explicitly; it does not require
-// cosmetic test-renames in M-0102..M-0106. The existing tests under
-// `internal/policies/` and the verb/check test packages they reference
-// are the source of truth.
+// matching test under `internal/policies/`. For an override that is any test
+// naming `Override<mechanism>` or asserting the relevant suppression path. The
+// existing tests under `internal/policies/` and the verb/check test packages
+// they reference are the source of truth.
 //
 // # Top-level integration
 //

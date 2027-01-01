@@ -27,8 +27,7 @@ func TestReferencePreservesDeclaredSemantics(t *testing.T) {
 		},
 		{Kind: KindTDDPhase, Verb: "promote", Outcome: OutcomeNoOp},
 	}
-	globals := []Rule{{Verb: "authorize", Preconditions: []Predicate{{Subject: "self.kind", Op: "!=", Value: "epic"}}, Outcome: OutcomeIllegal, RejectionLayer: RejectionLayerCheckTime, ExpectedErrorCode: "scope"}}
-	got := string(renderReference(applicability, rules, globals))
+	got := string(renderReference(applicability, rules))
 	for section, want := range map[string][]string{
 		"Applicability": {
 			"| epic | promote | true |  |",
@@ -38,9 +37,6 @@ func TestReferencePreservesDeclaredSemantics(t *testing.T) {
 			"| epic | active | promote | done | Legal |  | none | false |  |",
 			"| epic | active | promote | done | Illegal | self.one == false AND self.two != yes | verb-time | true | blocked |",
 			"| tdd-phase |  | promote |  | NoOp |  | none | false |  |",
-		},
-		"Global restrictions": {
-			"|  | authorize | self.kind != epic | Illegal | check-time | false | scope |",
 		},
 	} {
 		t.Run(section, func(t *testing.T) {
@@ -64,7 +60,7 @@ func TestReferencePreservesDeclaredSemantics(t *testing.T) {
 			}
 		})
 	}
-	if diff := cmp.Diff(got, string(renderReference(applicability, rules, globals))); diff != "" {
+	if diff := cmp.Diff(got, string(renderReference(applicability, rules))); diff != "" {
 		t.Errorf("nondeterministic render: %s", diff)
 	}
 }
@@ -104,18 +100,18 @@ func TestReferenceMatchesCommittedDocument(t *testing.T) {
 	}
 }
 
+// TestReferenceIncludesEveryDeclaration: the reference has one section for each
+// table the spec declares and no other, and a row for each entry of it.
 func TestReferenceIncludesEveryDeclaration(t *testing.T) {
 	t.Parallel()
-	output := string(RenderReference())
-	for section, want := range map[string]int{"Applicability": len(Applicabilities()), "Declared transitions": len(Rules()), "Global restrictions": len(GlobalRules())} {
-		_, body, found := strings.Cut(output, "## "+section+"\n")
-		if !found {
-			t.Fatalf("missing %s", section)
-		}
-		body, _, _ = strings.Cut(body, "\n## ")
-		if got := strings.Count(body, "\n| ") - 1; got != want {
-			t.Errorf("%s rows = %d, want %d", section, got, want)
-		}
+	want := map[string]int{"Applicability": len(Applicabilities()), "Declared transitions": len(Rules())}
+	got := map[string]int{}
+	for _, part := range strings.Split(string(RenderReference()), "\n## ")[1:] {
+		section, body, _ := strings.Cut(part, "\n")
+		got[section] = strings.Count(body, "\n| ") - 1
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("rows by section (-want +got):\n%s", diff)
 	}
 }
 

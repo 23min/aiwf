@@ -15,7 +15,7 @@ import (
 // scope (ADR-0059), so such a rule would describe a check nothing performs.
 func TestLegalitySpec_JudgesNoScopeOrAgentCommit(t *testing.T) {
 	t.Parallel()
-	for _, r := range slices.Concat(spec.Rules(), spec.GlobalRules(), branch.Rules()) {
+	for _, r := range slices.Concat(spec.Rules(), branch.Rules()) {
 		name := r.ID + " " + r.Verb + " " + r.ExpectedErrorCode
 		if removedFindingCode.MatchString(r.ID) || removedFindingCode.MatchString(r.ExpectedErrorCode) {
 			t.Errorf("rule %q names a finding code no check raises", name)

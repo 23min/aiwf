@@ -12,7 +12,7 @@ import (
 
 // OutputFormat carries a mutating verb's chosen output format, plumbed
 // from AddFormatFlags through the verb's Run into FinishVerb /
-// DecorateAndFinish (M-0143 / D-0013). The zero value (Format "", Pretty
+// FinishClosing (M-0143 / D-0013). The zero value (Format "", Pretty
 // false) renders as text, so any path that never set it behaves exactly
 // as before the milestone. This is the sanctioned path for a mutating
 // verb's terminal outcome (its JSON-vs-text-aware envelope). For

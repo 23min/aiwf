@@ -93,6 +93,47 @@ func TestHostLifecycle_InitUpdateAndWorktreeUseResolvedHosts(t *testing.T) {
 	}
 }
 
+// TestHostLifecycle_UpdateRemovesTheAuthorizeSkill: where an older release
+// installed the aiwf-authorize skill, `aiwf update` removes it for every
+// selected host. A file the user added to the skill's folder stays.
+func TestHostLifecycle_UpdateRemovesTheAuthorizeSkill(t *testing.T) {
+	t.Parallel()
+	testutil.SkipIfShortOrUnsupported(t)
+	binary := testutil.BuildBinary(t, t.TempDir())
+	hosts := []config.Host{config.HostClaudeCode, config.HostCodex}
+	root, home := t.TempDir(), t.TempDir()
+	path := hostLifecyclePATH(t, binary, hosts)
+	hostLifecycleRun(t, root, home, path, "git", "init", "-q", "-b", "main")
+	hostLifecycleRun(t, root, home, path, "git", "config", "user.email", "test@example.com")
+	hostLifecycleRun(t, root, home, path, "aiwf", "init", "--no-prompt")
+
+	const retired = "aiwf-authorize"
+	for _, target := range []skills.Target{skills.ClaudeTarget, skills.CodexTarget()} {
+		manifest := target.SkillsDir + "/" + skills.ManifestFile
+		owned := string(readFile(t, filepath.Join(root, manifest)))
+		if !strings.Contains(owned, retired+"\n") {
+			claudeBaselineWrite(t, root, manifest, owned+retired+"\n")
+		}
+		claudeBaselineWrite(t, root, target.SkillsDir+"/"+retired+"/SKILL.md", "An older release's skill.\n")
+	}
+	kept := skills.ClaudeTarget.SkillsDir + "/" + retired + "/notes.md"
+	claudeBaselineWrite(t, root, kept, "The user's notes.\n")
+
+	hostLifecycleRun(t, root, home, path, "aiwf", "update")
+
+	for _, gone := range []string{
+		skills.ClaudeTarget.SkillsDir + "/" + retired + "/SKILL.md",
+		skills.CodexTarget().SkillsDir + "/" + retired,
+	} {
+		if _, err := os.Lstat(filepath.Join(root, gone)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s is still there after aiwf update (stat: %v)", gone, err)
+		}
+	}
+	if got := string(readFile(t, filepath.Join(root, kept))); got != "The user's notes.\n" {
+		t.Errorf("%s = %q, want the user's file untouched", kept, got)
+	}
+}
+
 // Child commands receive only these tools and fake hosts; the developer's
 // installed assistants and user-level settings never enter the fixture.
 func hostLifecyclePATH(t *testing.T, binary string, hosts []config.Host) string {

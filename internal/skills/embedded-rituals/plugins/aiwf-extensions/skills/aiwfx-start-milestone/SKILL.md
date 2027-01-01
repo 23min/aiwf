@@ -5,7 +5,7 @@ description: Sets up and begins an aiwf milestone — preflight checks, branch s
 
 # aiwfx-start-milestone
 
-Begins implementation of an existing milestone. Per the branch-model sequencing rule, the state-announcement commits (promote at step 3, optional authorize at step 4) land on the parent epic branch BEFORE the milestone branch is cut at step 5. AC progress lives in the milestone spec's frontmatter `acs[]` (kernel-validated via `aiwf check`).
+Begins implementation of an existing milestone. Per the branch-model sequencing rule, the promote at step 2 lands on the parent epic branch BEFORE the milestone branch is cut at step 3. AC progress lives in the milestone spec's frontmatter `acs[]` (kernel-validated via `aiwf check`).
 
 ## When to use
 
@@ -30,24 +30,13 @@ If the spec doesn't exist or isn't ready, use `aiwfx-plan-milestones` first. If 
   Each invocation appends one AC and scaffolds the body heading; `aiwf check` surfaces drift between frontmatter and body, and the `milestone-draft-incomplete-acs` warning already flagged the empty contract at plan time. What the title claims and what the body holds is stated in `aiwf-add` §"What to write per kind". This on-the-spot creation is the exception — the default is that plan time already produced the ACs.
 
 - Confirm the milestone's `tdd:` policy is intentional. `tdd: required` makes the audit `met requires phase: done` an error (blocks pre-push); `tdd: advisory` makes it a warning; `tdd: none` or absent skips it. If the user wants TDD discipline tracked mechanically, set `tdd: required` in the spec's frontmatter before starting.
-- **Parent epic branch must exist locally and be the operator's current checkout.** The state-announcement commits at steps 3 and 4 land on the parent epic branch BEFORE the milestone branch is cut at step 5. If the parent epic branch does not exist locally, the parent epic has not been activated yet — stop and run `aiwfx-start-epic E-NNNN` first; do NOT improvise by creating the branch here. If the parent epic branch exists but is not currently checked out, switch to it before continuing (`git checkout epic/E-NNNN-<slug>`).
+- **Parent epic branch must exist locally and be the operator's current checkout.** The promote at step 2 lands on the parent epic branch BEFORE the milestone branch is cut at step 3. If the parent epic branch does not exist locally, the parent epic has not been activated yet — stop and run `aiwfx-start-epic E-NNNN` first; do NOT improvise by creating the branch here. If the parent epic branch exists but is not currently checked out, switch to it before continuing (`git checkout epic/E-NNNN-<slug>`).
 - Run the project's build. **Confirm green** before introducing any change.
 - Run the project's tests. **Confirm green.**
 
 If anything is red before you start, stop. Don't begin a milestone on a broken baseline.
 
-### 2. Delegation prompt (Q&A)
-
-Ask the operator whether the milestone proceeds in-loop (the operator drives every AC) or delegated (an `aiwf authorize` scope is opened to a named `ai/<id>` agent for the milestone). The answer determines whether step 4 runs.
-
-- **In-loop** — no scope opened. Step 4 is skipped.
-- **Delegate to `ai/<id>`** — step 4 runs `aiwf authorize M-NNNN --to ai/<id> --branch milestone/M-NNNN-<slug>`. The operator names the agent.
-
-The delegation choice is asked BEFORE the sovereign acts (steps 3 and 4) because the authorize trailer (if delegating) binds the scope to the future milestone branch, and the milestone-branch name should be known when the authorize commit lands on the parent epic branch. The authorize commit's `aiwf-branch:` trailer is a forward-binding — the named branch is cut at step 5.
-
-The milestone scope is independent of any epic scope opened at `aiwfx-start-epic` step 7. Kernel semantics: one scope per entity; the milestone's scope is opened, paused, and resumed on its own entity, with its own `aiwf-branch:` (the milestone branch).
-
-### 3. Sovereign promote on parent epic branch
+### 2. Sovereign promote on parent epic branch
 
 Confirm the operator is on the parent epic branch (per step 1's preflight). The promote lands here:
 
@@ -65,39 +54,15 @@ aiwf promote M-NNNN in_progress --force --reason "<one-sentence justification>"
 
 Every verb refuses an actor that is not `human/<id>`, so the override remains a person's act. Use sparingly; the default path is the right one.
 
-This is **commit 1** of the start ritual — landed on the parent epic branch.
+### 3. Cut the milestone branch
 
-### 4. Sovereign authorize on parent epic branch (only if delegating)
-
-If step 2 chose delegation, the operator runs (still on the parent epic branch):
-
-```bash
-aiwf authorize M-NNNN --to ai/<id> --branch milestone/M-NNNN-<slug> --reason "<one-sentence rationale>"
-```
-
-The `--branch` flag names the *future* milestone branch — the one step 5 will cut. The branch does not yet exist when this verb runs. The kernel's AI-target preflight accepts this combination because epic to milestone is a legal ritual rung pair; the named branch need not exist yet. The commit's `aiwf-branch:` trailer carries the future milestone ref; step 5's branch cut closes the binding.
-
-This is a *separate* commit from step 3, landed on the same parent epic branch. The scope is `active` from this commit forward; the agent operates within it until the milestone reaches a terminal status or the operator pauses the scope.
-
-If the operator is NOT on the parent epic branch when this step runs (e.g. they jumped to a feature branch first), the preflight classifies the current checkout's rung against the `--branch` target's rung; a pair that isn't a legal ritual flow (here `epic → milestone`) refuses with `rung-pair-illegal`, naming both branches' rungs. (Omitting `--branch` from a non-ritual checkout instead refuses with `branch-context-required`.) The override path is the same sovereign-act shape:
-
-```bash
-aiwf authorize M-NNNN --to ai/<id> --branch milestone/M-NNNN-<slug> --force --reason "<one-sentence justification>"
-```
-
-The `--force` invocation requires a `human/` actor. Use sparingly; the default path is right.
-
-If step 2 chose in-loop, skip.
-
-### 5. Cut the milestone branch
-
-Now that the state-announcement commits (steps 3 and optionally 4) have landed on the parent epic branch, cut the milestone work branch off it:
+Now that the promote (step 2) has landed on the parent epic branch, cut the milestone work branch off it:
 
 ```bash
 git checkout -b milestone/M-NNNN-<slug>
 ```
 
-The branch operation does not produce an aiwf commit; it is plain git plumbing. If a delegated `aiwf authorize` commit was produced at step 4, the named branch now resolves and the binding closes — the trailer's forward-reference becomes a live ref.
+The branch operation does not produce an aiwf commit; it is plain git plumbing.
 
 **Worktree placement.** By default the milestone branch is cut in the parent epic's worktree, which is already in-repo under the configured `worktree.dir` (default `.claude/worktrees/`) when the epic was activated via `aiwfx-start-epic`'s default. {{aiwf:fragment:milestone_worktree_placement}}
 
@@ -111,7 +76,7 @@ aiwf worktree add milestone/M-NNNN-<slug> --base epic/E-NNNN-<slug> --print-path
 
 Pass an explicit path as the verb's second argument for a sibling-directory placement instead. {{aiwf:fragment:milestone_external_worktree}} The per-invocation override (main-checkout / sibling) stays available; in-repo is the recommendation, not a lock. See the `aiwf-worktree` skill for the full verb reference.
 
-### 6. Implementation — iterate via `wf-tdd-cycle`
+### 4. Implementation — iterate via `wf-tdd-cycle`
 
 AC progress lives in the milestone spec's frontmatter `acs[]`; what each criterion produced lives in `aiwf history M-NNNN/AC-<N>`, which the commit below makes reachable. The sections a spec gains after it is authored divide between this ritual and the wrap, each stating when its own are written and what they hold:
 
@@ -147,7 +112,7 @@ If a decision surfaces mid-implementation that wasn't pre-locked in the spec's `
 
 The cheap-fix test also runs the other way. When a change made under it resolves a gap this milestone never set out to close, add that id to `## Closes` in the same breath. An opportunistic fix is exactly what a start-time list cannot anticipate, so it is recorded as it happens or not at all.
 
-### 7. Readiness check before handoff
+### 5. Readiness check before handoff
 
 Before invoking `aiwfx-wrap-milestone`, confirm the change is *ready to be reviewed* — not that it *has been* reviewed. These are gates you clear yourself so a broken or noisy diff never reaches an independent reviewer; none of them is the review:
 
@@ -159,19 +124,19 @@ Before invoking `aiwfx-wrap-milestone`, confirm the change is *ready to be revie
 
 Fix anything you find before handing off. **The review itself runs at `aiwfx-wrap-milestone`: an independent, fresh-context pass — code quality (`wf-review-code`), design quality (`wf-rethink`) and subtraction (`wf-trim`) — dispatched before the milestone closes. It is the authoritative check; this readiness pass never stands in for it.**
 
-### 8. Hand off to wrap
+### 6. Hand off to wrap
 
 When the readiness checks are clean, declare:
 
 > *"Implementation complete. <N> tests passing, build green, branch-coverage audit clean, diff tidied. Ready for `aiwfx-wrap-milestone` — which runs the independent review before closing."*
 
-The implementation is already committed, per-AC, from step 6 — there is nothing left to bundle. `aiwfx-wrap-milestone` brings the spec's evidence sections up to date, dispatches the independent review over them and the code, then commits the remaining wrap-side prose and closes the milestone via its own declared-sequence gate.
+The implementation is already committed, per-AC, from step 4 — there is nothing left to bundle. `aiwfx-wrap-milestone` brings the spec's evidence sections up to date, dispatches the independent review over them and the code, then commits the remaining wrap-side prose and closes the milestone via its own declared-sequence gate.
 
 ## Constraints
 
 - 🛑 **Never commit or push without explicit human approval.** Every commit gate is the human's, not the AI's.
 - 🛑 **Branch-coverage hard rule** (see `wf-tdd-cycle`). Audit runs before declaring complete, not after the human asks.
-- 🛑 **Sovereign acts land on the parent epic branch before the milestone-branch cut.** Steps 3 and 4 run with HEAD on `epic/E-NNNN-<slug>`; step 5 cuts `milestone/M-NNNN-<slug>` afterwards. The kernel enforces this for the promote, which it refuses off the parent epic branch, but not for the authorize commit: the preflight checks that `--branch milestone/...` is a legal next rung from the current branch, which any epic branch is, not that the current branch is the parent epic's.
+- 🛑 **The promote lands on the parent epic branch before the milestone-branch cut.** Step 2 runs with HEAD on `epic/E-NNNN-<slug>`; step 3 cuts `milestone/M-NNNN-<slug>` afterwards. The kernel refuses the promote on any other branch.
 - 🛑 **Parent epic branch must exist locally and be the current checkout before this skill runs.** If it doesn't exist, the parent epic has not been activated — `aiwfx-start-epic E-NNNN` is the right entry point, not this skill. No silent fallthrough that materializes the parent branch on the operator's behalf.
 - Tests must be deterministic. No clock, no network, no flakes shipped.
 - Build must be green before declaring done.
@@ -180,9 +145,8 @@ The implementation is already committed, per-AC, from step 6 — there is nothin
 ## Anti-patterns
 
 - *Promoting to `in_progress` before preflight passes.* If the baseline is broken, fix it under a `wf-patch` first, then start the milestone.
-- *Improvising the parent epic branch when it doesn't exist.* The previous version of this skill silently fell through to `git checkout -b epic/E-NNNN-<slug> origin/main # if missing`. That masks the precondition failure (the parent epic wasn't activated) and produces a parent branch with no `aiwf promote E-NNNN active` commit on it. Stop and run `aiwfx-start-epic` instead.
-- *Bundling the promote and authorize commits.* One verb = one commit. The promote (step 3) and authorize (step 4) each land on the parent epic branch in their own commit.
-- *Cutting the milestone branch before the sovereign acts.* From the milestone branch, the kernel refuses step 3's promote, which must land on the parent epic branch, and refuses step 4's command as written with `rung-pair-illegal`. An authorize run there without `--branch` is accepted: its commit lands on the milestone branch instead of the parent epic branch. Branch cut belongs at step 5, after the trailers have landed on the parent.
+- *Improvising the parent epic branch when it doesn't exist.* Running `git checkout -b epic/E-NNNN-<slug> origin/main` here masks the precondition failure (the parent epic wasn't activated) and produces a parent branch with no `aiwf promote E-NNNN active` commit on it. Stop and run `aiwfx-start-epic` instead.
+- *Cutting the milestone branch before the promote.* From the milestone branch, the kernel refuses step 2's promote, which must land on the parent epic branch. Branch cut belongs at step 3, after the promote has landed there.
 - *Hand-editing `acs[]` in frontmatter.* Use `aiwf add ac` / `aiwf promote M-NNNN/AC-<N>` / `aiwf rename M-NNNN/AC-<N>` instead — the verbs preserve position-stability and the body-coherence pairing.
 - *Mixing milestones.* One milestone per branch. Don't fold "while I was here" work into the diff.
 - *Skipping the branch-coverage audit.* "I'll catch it in review" doesn't catch it.

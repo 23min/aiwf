@@ -23,39 +23,13 @@ for fp in sorted(integration.glob("*_test.go")):
             pending_cellid = None
 
 # Pass 2: inline pinCell calls in non-Scenarios test files.
-# Two shapes are accepted:
-#   pinCell("branch-cell-...", t.Name())  → complete literal cell ID
-#   pinCell("branch-cell-...-"+var, ...)  → DYNAMIC; skip — the
-#                                            matrix enumeration is
-#                                            handled by Pass 3.
-# Skipping prefix-only literals (those followed by `+`) is load-bearing:
-# emitting a bare prefix as a cell creates a dead entry that violates
-# AC-4's bijection invariant #1. See the M-0162/AC-3 reviewer S11 finding.
-inline_re = re.compile(r'pinCell\("([^"]+)"\s*(\+?)')
+inline_re = re.compile(r'pinCell\("([^"]+)"')
 for fp in sorted(integration.glob("*_test.go")):
     text = fp.read_text(encoding="utf-8")
     for m in inline_re.finditer(text):
-        cid = m.group(1)
-        if m.group(2) == "+":
-            continue  # matrix rows handled by Pass 3
-        if "+" in cid:
-            continue
-        pairs.append((cid, f"inline pin in {fp.name}", fp.name))
+        pairs.append((m.group(1), f"inline pin in {fp.name}", fp.name))
 
-# Pass 3: dynamic (string-concat) pinCell calls — enumerate matrices manually.
-# AC-1: 4 trunk-name shapes
-ac1_shapes = ["main", "github-classic-master", "operator-chosen-dev", "operator-chosen-trunk"]
-for s in ac1_shapes:
-    pairs.append((f"branch-cell-m0161-ac1-{s}", f"trunk shape {s}", "authorize_scenarios_test.go"))
-
-# AC-2: 16 rung-pair cells (4 rungs × 4 rungs)
-rungs = ["trunk", "epic", "milestone", "patch"]
-for c in rungs:
-    for ta in rungs:
-        name = f"{c}_to_{ta}"
-        pairs.append((f"branch-cell-m0161-ac2-{name}", f"rung-pair {name}", "authorize_scenarios_test.go"))
-
-# Dedup by cellID (the inline-pass and dynamic-pass may double-count).
+# Dedup by cellID (the two passes may double-count).
 seen = {}
 for cid, name, fname in pairs:
     if cid not in seen:
@@ -84,9 +58,9 @@ out.append("//     CellIDs in Scenario literals).")
 out.append("//")
 out.append("// Maintenance: when a scenario is added, removed, or renamed,")
 out.append("// re-stamp via scripts/m0162-stamp-cellid.sh and regenerate")
-out.append("// this file via scripts/m0162-build-ac3-cells.py. The AC-3")
-out.append("// cell-presence test at internal/policies/m0162_ac3_expanded_set_test.go")
-out.append("// pins the CellID → branch.Rules() consistency.")
+out.append("// this file via scripts/m0162-build-ac3-cells.py. The bijection test")
+out.append("// at internal/policies/m0162_ac4_bijection_test.go pins the")
+out.append("// CellID → branch.Rules() consistency.")
 out.append("func ac3ExpandedCells() []spec.Rule {")
 out.append("\treturn []spec.Rule{")
 

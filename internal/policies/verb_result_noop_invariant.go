@@ -51,7 +51,6 @@ var noopExemptVerbs = []struct {
 	{"PromoteAuditOnly", "OPEN, tracked in G-0459: an identical re-run appends a duplicate audit commit (measured). The verb's precondition is that the entity already sits at the target state, so a duplicate guard must key on an existing audit RECORD, not on entity state"},
 	{"PromoteACPhaseAuditOnly", "OPEN, tracked in G-0459: shares PromoteAuditOnly's measured duplicate-record behavior"},
 	{"CancelAuditOnly", "OPEN, tracked in G-0459: shares PromoteAuditOnly's measured duplicate-record behavior"},
-	{"Authorize", "OPEN, tracked in G-0459 and G-0460: a repeat open exits 0 and appends a second commit (measured), leaving TWO simultaneously-active scopes on one entity with no check finding. Convergence may be the WRONG fix here — a second grant can be a legitimate new event — and a silent NoOp would mask the two-active-scopes defect, so G-0460 settles the invariant first"},
 }
 
 // PolicyVerbResultNoOpInvariant asserts that every exported

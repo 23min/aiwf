@@ -114,7 +114,7 @@ The AC is promoted to `met` only *after* the branch-coverage audit and the vacui
       ```
 
       Under `tdd: required`, the kernel's `acs-tdd-audit` refuses `met` while `tdd_phase` is not `done` — and **`--force` does not get you around it.** Force relaxes only the status/phase FSM *transition* check; the audit runs as a projection finding **regardless of `--force`**, so there is no `--force met` shortcut. `--force` itself is a **sovereign, human-only** act (the kernel refuses a non-human `--force` actor) — if you think an exception genuinely needs it, the honest lever is fixing the *phase* (or reconsidering the milestone's `tdd:` setting), not forcing the *status*; surface that to the human rather than reaching for `--force met` yourself.
-    - Stop here — this cycle's job ends at `phase: done`. Whether the criterion counts as *met*, and when its implementation lands as a commit, are the calling milestone ritual's calls (e.g. `aiwfx-start-milestone` step 6) — this cycle produces the phase they read, and decides neither.
+    - Stop here — this cycle's job ends at `phase: done`. Whether the criterion counts as *met*, and when its implementation lands as a commit, are the calling milestone ritual's calls (e.g. `aiwfx-start-milestone` step 4) — this cycle produces the phase they read, and decides neither.
     - The kernel records the phase + status timeline via `aiwf history M-NNNN/AC-<N>`, and the implementation commit's entity trailer puts that commit in the same timeline — so nothing about the cycle needs writing down a second time.
 - If the project doesn't use aiwf:
     - Mark the acceptance criterion done in whatever the project uses to track AC progress (an issue, a checklist).

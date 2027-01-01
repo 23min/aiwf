@@ -11,7 +11,6 @@ import "strings"
 //
 // The accepted markers correspond to the deliberately-empty verb
 // shapes the kernel ships:
-//   - `aiwf authorize` (TrailerScope: opened/paused/resumed/ended)
 //   - `aiwf <verb> --audit-only` (TrailerAuditOnly + reason)
 //   - `aiwf acknowledge illegal` (TrailerForceFor: <historical-sha>)
 //   - `aiwf acknowledge mistag` (M-0181/AC-6) — the per-entity sovereign
@@ -40,8 +39,7 @@ func PolicyEmptyDiffCommitsCarryMarker(root string) ([]Violation, error) {
 		if !strings.Contains(body, "AllowEmpty: true") && !strings.Contains(body, "AllowEmpty = true") {
 			continue
 		}
-		if strings.Contains(body, "TrailerScope") ||
-			strings.Contains(body, "TrailerAuditOnly") ||
+		if strings.Contains(body, "TrailerAuditOnly") ||
 			strings.Contains(body, "TrailerForceFor") ||
 			strings.Contains(body, `"acknowledge-mistag"`) {
 			continue
@@ -58,7 +56,7 @@ func PolicyEmptyDiffCommitsCarryMarker(root string) ([]Violation, error) {
 			Policy: "empty-diff-commits-carry-marker",
 			File:   f.Path,
 			Line:   line,
-			Detail: `file uses Plan.AllowEmpty = true but references none of the empty-commit markers (TrailerScope, TrailerAuditOnly, TrailerForceFor, or the "acknowledge-mistag" verb value); an unmarked empty-diff commit is indistinguishable from a no-op`,
+			Detail: `file uses Plan.AllowEmpty = true but references none of the empty-commit markers (TrailerAuditOnly, TrailerForceFor, or the "acknowledge-mistag" verb value); an unmarked empty-diff commit is indistinguishable from a no-op`,
 		})
 	}
 	return out, nil

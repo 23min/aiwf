@@ -13,9 +13,9 @@ heading (`requireNonEmptyACBodiesAtMilestoneStart`, G-0216). The workflow spec t
 neither. The milestone `draft → in_progress` cell in `milestoneRules()` in
 `internal/workflows/spec/rules.go` is a single Legal row with no precondition and no Illegal
 row, while the table declares other refusals as Illegal rows, as it does for
-`milestone-done-incomplete-acs` on `in_progress → done` in the same function (line 402). The
-generated `docs/reference/workflow-legality.md` (line 75) renders the start as one Legal row
-with blank conditions, and its global restrictions list neither refusal.
+`milestone-done-incomplete-acs` on `in_progress → done` in the same function. The
+generated `docs/reference/workflow-legality.md` renders the start as one Legal row
+with blank conditions.
 
 The positive-cell test driver works around the omission: the comment on
 `seedACIfMilestoneActivating` in `internal/policies/m0124_positive_driver_test.go` (line 322)

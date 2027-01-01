@@ -13,10 +13,9 @@ import (
 // under testdata (G-0182).
 
 const (
-	aiwfContractSkillPath  = "internal/skills/embedded/aiwf-contract/SKILL.md"
-	aiwfAuthorizeSkillPath = "internal/skills/embedded/aiwf-authorize/SKILL.md"
-	aiwfCheckSkillPath     = "internal/skills/embedded/aiwf-check/SKILL.md"
-	aiwfShowSkillPath      = "internal/skills/embedded/aiwf-show/SKILL.md"
+	aiwfContractSkillPath = "internal/skills/embedded/aiwf-contract/SKILL.md"
+	aiwfCheckSkillPath    = "internal/skills/embedded/aiwf-check/SKILL.md"
+	aiwfShowSkillPath     = "internal/skills/embedded/aiwf-show/SKILL.md"
 
 	aiwfxRecordDecisionFixturePath = "internal/skills/embedded-rituals/plugins/aiwf-extensions/skills/aiwfx-record-decision/SKILL.md"
 	aiwfxWrapMilestoneFixturePath  = "internal/skills/embedded-rituals/plugins/aiwf-extensions/skills/aiwfx-wrap-milestone/SKILL.md"

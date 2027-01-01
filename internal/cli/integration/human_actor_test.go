@@ -29,7 +29,6 @@ var actorCommandArgs = map[string][]string{
 	"aiwf add":                     {"gap", "--title", "A gap"},
 	"aiwf add ac":                  {"M-0001", "--title", "A criterion"},
 	"aiwf archive":                 {},
-	"aiwf authorize":               {"E-0001", "--to", "ai/claude"},
 	"aiwf cancel":                  {"G-0001"},
 	"aiwf contract bind":           {"C-0001", "--validator", "v", "--schema", "s", "--fixtures", "f"},
 	"aiwf contract recipe install": {"jsonschema"},

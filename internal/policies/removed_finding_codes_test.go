@@ -15,12 +15,6 @@ import (
 // and agents. aiwf records only human actors, so no check raises them (ADR-0059).
 var removedFindingCode = regexp.MustCompile(`\b(isolation-escape[a-z-]*|provenance-(authorized-by-malformed|no-active-scope|principal-non-human|on-behalf-of-non-human|force-non-human|audit-only-non-human|trailer-incoherent|authorization-[a-z-]+))\b`)
 
-// removedCodeExempt holds the one place that may still name them: the skill of
-// `aiwf authorize`, which M-0369 deletes together with this entry.
-var removedCodeExempt = map[string]string{
-	"internal/skills/embedded/aiwf-authorize/SKILL.md": "provenance-",
-}
-
 // TestRemovedFindingCodes_AreNamedNowhere pins that the check layer holds no
 // removed code, and that no hint, command help, shipped skill or README.md sends
 // a reader to one. A code, a hint and a help text are all string literals of
@@ -68,9 +62,6 @@ func TestRemovedFindingCodes_AreNamedNowhere(t *testing.T) {
 
 	for path, text := range texts {
 		for _, code := range removedFindingCode.FindAllString(text, -1) {
-			if allowed, ok := removedCodeExempt[path]; ok && strings.HasPrefix(code, allowed) {
-				continue
-			}
 			t.Errorf("%s names %s, a finding code no check raises", path, code)
 		}
 	}

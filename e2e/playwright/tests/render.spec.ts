@@ -237,14 +237,6 @@ test.describe("milestone page — Tests tab", () => {
 });
 
 test.describe("milestone page — Provenance tab", () => {
-  test("M-002 shows an active scope row", async ({ page }) => {
-    await page.goto(fileURL("M-0002.html") + "#tab-provenance");
-    const scopeRow = page.locator("table.scopes tbody tr").first();
-    await expect(scopeRow).toContainText("ai/claude");
-    await expect(scopeRow).toContainText("human/peter");
-    await expect(scopeRow.locator(".scope-state-active")).toHaveText("active");
-  });
-
   test("M-001 (no scopes) shows the empty-state line", async ({ page }) => {
     await page.goto(fileURL("M-0001.html") + "#tab-provenance");
     await expect(page.locator('section[data-tab="provenance"]')).toContainText("No authorized scopes");

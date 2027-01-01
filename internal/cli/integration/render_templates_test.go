@@ -246,22 +246,15 @@ func TestRender_BuildTabIncludesPhaseHistory(t *testing.T) {
 	assertContainsIn(t, mHTML, "tests", "<td>12</td>", "Tests tab missing Pass=12 cell for AC-1")
 }
 
-// TestRender_ProvenanceTabShowsAuthorizeScope: opening an
-// authorize scope on a milestone surfaces the scope row in the
-// Provenance tab's scopes table. Pins the provenanceFor branch
-// the previous test set never exercised (no fixture had any
-// authorize commits).
+// TestRender_ProvenanceTabShowsAuthorizeScope: a scope opened on a
+// milestone is a row in the Provenance tab's scopes table.
 func TestRender_ProvenanceTabShowsAuthorizeScope(t *testing.T) {
 	t.Parallel()
 	root := setupCLITestRepo(t)
 	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
 	mustRun(t, "add", "epic", "--title", "F", "--actor", "human/test", "--root", root)
 	mustRun(t, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "M", "--actor", "human/test", "--root", root)
-	// M-0103: ritual branch satisfies the AI-target preflight.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "milestone/M-0001-m"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	mustRun(t, "authorize", "--root", root, "--actor", "human/test", "M-0001", "--to", "ai/claude")
+	openOldScope(t, root, "M-0001", "ai/claude")
 
 	out := filepath.Join(t.TempDir(), "site")
 	mustRun(t, "render", "--root", root, "--format", "html", "--out", out)

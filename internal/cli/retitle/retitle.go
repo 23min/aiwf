@@ -25,7 +25,7 @@ import (
 // Two positional arguments matching `aiwf rename`'s shape:
 // id (or M-NNN/AC-N), new-title. The optional `--reason` flag lands
 // in the commit body and surfaces in `aiwf history`, matching the
-// pattern from `aiwf promote`/`cancel`/`authorize`/`edit-body`.
+// pattern from `aiwf promote`/`cancel`/`edit-body`.
 func NewCmd(correlationID string) *cobra.Command {
 	var (
 		actor  string

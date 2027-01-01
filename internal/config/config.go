@@ -503,10 +503,10 @@ func (c *Config) AllocateTrunkRef() (ref string, explicit bool) {
 //	refs/remotes/<remote>/<name>  →  <name>
 //	refs/heads/<name>             →  <name>
 //
-// Used by the M-0161/AC-1 verb-layer authorize carve-out so the "main +
-// ritual --branch" predicate honors the operator's configured trunk
-// name rather than hardcoding the literal `"main"`. Pure: no git access,
-// no I/O — the config's value is the single source of truth.
+// The branch guard on `aiwf promote` and the matching check rule read it
+// so they honor the operator's configured trunk name rather than
+// hardcoding the literal `"main"`. Pure: no git access, no I/O — the
+// config's value is the single source of truth.
 //
 // Returns the empty string when the configured ref does not have a
 // parseable last segment (`"garbage"` with no slash, `"refs/heads/"`

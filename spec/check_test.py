@@ -1,4 +1,4 @@
-"""Breaks each machine's records one at a time on a throwaway copy of this repository, runs
+"""Breaks the operation machine's records one at a time on a throwaway copy of this repository, runs
 spec/check.py on it, and checks that the one check the break aims at fails and no other does,
 and that check.py ends its report rather than stopping with an error. A part of check.py that
 stops on a record it cannot read, after the failure the break aims at, is set aside.
@@ -25,12 +25,10 @@ from pathlib import Path
 UNREADABLE = "decisions: stopped, on a record it cannot read: ValueError: spec/"
 A = "spec/operation/readings/reading-a.yaml"
 B = "spec/operation/readings/reading-b.yaml"
-SB = "spec/scope/readings/reading-b.yaml"
-SS = "spec/scope/spine.yaml"
-OS = "spec/operation/spine.yaml"
-SD = "spec/scope/audit/decisions.md"
-SE = "spec/scope/conform.expected"
-OC = "spec/operation/conform.md"
+S = "spec/operation/spine.yaml"
+D = "spec/operation/audit/decisions.md"
+C = "spec/operation/conform.md"
+E = "spec/operation/conform.expected"
 # Replaced by the hash of an operation chapter.md that make_clone commits on a branch other than HEAD's.
 OTHER_CHAPTER = "<other chapter>"
 
@@ -56,7 +54,7 @@ def in_q(n, old, new):
 
 
 def margins(given, shown):
-    """An edit to operation's conform.md: the margin its command gives, or no --margin for None, and
+    """An edit to conform.md: the margin its command gives, or no --margin for None, and
     the one its coverage line shows."""
     def edit(text, clone):
         assert text.count(" --margin 3`") == 1 and text.count("margin 3: ") == 1
@@ -75,145 +73,147 @@ def same_model(text, clone):
     return re.sub(r"by ([^,]+), (\d{4})", lambda m: f"by {model}, {m[2]}", text, count=1)
 
 
-# (name, machine, file, the edit: the text replaced and its replacement, a function of the text
+# (name, file, the edit: the text replaced and its replacement, a function of the text
 # and the clone, or None to delete the file; and the text of the failure that must be reported)
 BREAKS = [
-    ("reading letter", "operation", A, ("# Reading A of", "# Reading B of"),
+    ("reading letter", A, ("# Reading A of", "# Reading B of"),
      "reading-a.yaml's header has the form"),
-    ("reading form", "operation", A, ("Made from (git hash-object):", "Made from:"),
+    ("reading form", A, ("Made from (git hash-object):", "Made from:"),
      "reading-a.yaml's header has the form"),
-    ("reading with text between its date and Made from", "operation", A,
+    ("reading with text between its date and Made from", A,
      sub(r"(?<=\d{4}-\d{2}-\d{2})\. Made from", ", from the chapter. Made from"), "reading-a.yaml's header has the form"),
-    ("chapter hash", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "a" * 40),
+    ("chapter hash", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "a" * 40),
      "reading-a.yaml cites a version of chapter.md"),
-    ("chapter hash only on another branch", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", OTHER_CHAPTER),
+    ("chapter hash only on another branch", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", OTHER_CHAPTER),
      "reading-a.yaml cites a version of chapter.md"),
-    ("chapter hash of no file", "operation", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "0" * 40),
+    ("chapter hash of no file", A, sub(r"(?<=chapter\.md )[0-9a-f]{40}", "0" * 40),
      "reading-a.yaml cites a version of chapter.md"),
-    ("prompt hash", "operation", A, sub(r"(?<=readings/prompt\.md )[0-9a-f]{40}", "b" * 40),
+    ("prompt hash", A, sub(r"(?<=readings/prompt\.md )[0-9a-f]{40}", "b" * 40),
      "reading-a.yaml cites a version of readings/prompt.md"),
-    ("spine-format hash of an earlier verifier-kit", "operation", A,
+    ("spine-format hash of an earlier verifier-kit", A,
      sub(r"(?<=spine-format\.md )[0-9a-f]{40}", "04b4b857832084ae13468238fb9936cc80832262"),
      "reading-a.yaml cites spine-format.md as it is in the verifier-kit checkout"),
-    ("same model", "operation", B, same_model, "are by different models"),
-    ("one reading", "scope", SB, None, "readings: no reading-b.yaml"),
-    ("reading A missing beside reading C", "operation", A, None, "readings: no reading-a.yaml"),
-    ("a fourth reading, D", "operation", "spec/operation/readings/reading-d.yaml",
+    ("same model", B, same_model, "are by different models"),
+    ("reading B missing beside reading C", B, None, "readings: no reading-b.yaml"),
+    ("reading A missing beside reading C", A, None, "readings: no reading-a.yaml"),
+    ("a fourth reading, D", "spec/operation/readings/reading-d.yaml",
      lambda text, clone: (clone / A).read_text(encoding="utf-8").replace("# Reading A of", "# Reading D of", 1),
      "reading-d.yaml's header has the form, as reading D"),
-    ("spine header form", "scope", SS,
+    ("spine header form", S,
      ("Ratified by the reviewed merge of this file.", "Ratified."), "spine.yaml's header has the form"),
-    ("spine header with a line after its last sentence", "scope", SS,
+    ("spine header with a line after its last sentence", S,
      ("Ratified by the reviewed merge of this file.\n", "Ratified by the reviewed merge of this file.\n# Amended since.\n"),
      "spine.yaml's header has the form"),
-    ("spine header's answers with no path from the root", "scope", SS, ("answers in spec/scope/answers.md", "answers in answers.md"),
+    ("spine header's answers with no path from the root", S, ("# spec/operation/answers.md: ", "# answers.md: "),
      "spine.yaml's header has the form"),
-    ("comment line after the spine header", "scope", SS, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
-    ("no decisions.md", "scope", SD, None, "decisions: stopped, on a record it cannot read: FileNotFoundError"),
-    ("question number twice", "scope", SD, ("## Q4. A second", "## Q3. A second"), "each number once"),
-    ("heading not Q<n>.", "scope", SD, in_q(5, "## Q5. ", "## 5. "), "each number once: 5. "),
-    ("heading with no title", "scope", SD, in_q(5, "## Q5. `paused`, then `close`\n", "## Q5.\n"),
+    ("comment line after the spine header", S, ("\nrules:\n", "\n# the rules\nrules:\n"), None),
+    ("comment line among the rules", S, ("\nrules:\n", "\nrules:\n  # before the operation is recorded\n"), None),
+    ("no decisions.md", D, None, "decisions: stopped, on a record it cannot read: FileNotFoundError"),
+    ("question number twice", D, ("## Q4. `record`", "## Q3. `record`"), "each number once"),
+    ("heading not Q<n>.", D, in_q(5, "## Q5. ", "## 5. "), "each number once: 5. "),
+    ("heading with no title", D, in_q(5, "## Q5. `ritual` once the operation is recorded\n", "## Q5.\n"),
      "each number once: Q5."),
-    ("missing field", "scope", SD, in_q(5, "- **Reason:**", "- **Why:**"), "Q5 has no Reason"),
-    ("no cases", "scope", SD, in_q(13, "- **Cases:**", "- **Effects:**"), "Q13 has no Cases"),
-    ("no sources", "scope", SD, in_q(5, "- **Sources this makes wrong:**", "- **Sources:**"),
+    ("missing field", D, in_q(5, "- **Reason:**", "- **Why:**"), "Q5 has no Reason"),
+    ("no cases", D, in_q(13, "- **Cases:**", "- **Effects:**"), "Q13 has no Cases"),
+    ("no sources", D, in_q(5, "- **Sources this makes wrong:**", "- **Sources:**"),
      "Q5 has no Sources this makes wrong"),
-    ("empty field", "scope", SD, in_q(5, "- **Answer:** `paused, close` moves to `closed`.", "- **Answer:**"), "Q5's Answer is empty"),
-    ("field given twice", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n- **Cases:** none\n"),
+    ("empty field", D, in_q(12, "- **Answer:** a rebase gives a record a new SHA with no push at all, and the record keeps its "
+                                "message (Q8, `aside, rebase`).", "- **Answer:**"), "Q12's Answer is empty"),
+    ("field given twice", D, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n- **Cases:** none\n"),
      "Q13 gives Cases twice"),
-    ("field of its own given twice", "scope", SD, in_q(1, "- **Cases:**\n", "- **Note:** a.\n- **Note:** b.\n- **Cases:**\n"),
+    ("field of its own given twice", D, in_q(1, "- **Cases:**\n", "- **Note:** a.\n- **Note:** b.\n- **Cases:**\n"),
      None),
-    ("date not written YYYY-MM-DD", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 2026-W47-6."),
+    ("date not written YYYY-MM-DD", D, in_q(5, "- **Date:** 2026-11-28.", "- **Date:** 2026-W48-6."),
      "Q5's date is not YYYY-MM-DD"),
-    ("date with a digit after the day", "scope", SD, in_q(5, "- **Date:** 2026-11-21.", "- **Date:** 2026-11-213."),
+    ("date with a digit after the day", D, in_q(5, "- **Date:** 2026-11-28.", "- **Date:** 2026-11-283."),
      "Q5's date is not YYYY-MM-DD"),
-    ("case the spine decides otherwise", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: to active\n"),
-     "Q1: ended/rebase: to active: the spine decides"),
-    ("case with an unknown event", "scope", SD, in_q(11, "  - closed/authorize: reject\n", "  - closed/authorize: reject\n  - closed/shut: reject\n"),
-     "Q11: closed/shut: reject: the spine decides closed/shut as None"),
-    ("case with text after its outcome", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: stay, mostly\n"),
-     "Q1: ended/rebase: stay, mostly: the spine decides"),
-    ("case with a value", "scope", SD, ("  - none/act: reject\n", "  - none/act role=agent: reject\n"),
+    ("case the spine decides otherwise", D, in_q(1, "  - copied/merge: to repeated\n", "  - copied/merge: to once\n"),
+     "Q1: copied/merge: to once: the spine decides"),
+    ("rule that rejects where the answer stays", S,
+     ("{from: none, event: push, stay: true}", "{from: none, event: push, reject: true}"),
+     "Q8: none/push: stay: the spine decides none/push as ('reject', None)"),
+    ("rule that ignores where the answer stays", S,
+     ("{from: none, event: push, stay: true}", "{from: none, event: push, ignore: true}"),
+     "Q8: none/push: stay: the spine decides none/push as ('ignore', None)"),
+    ("case with an unknown event", D, in_q(4, "  - settled/record: stay\n", "  - settled/record: stay\n  - settled/shut: reject\n"),
+     "Q4: settled/shut: reject: the spine decides settled/shut as None"),
+    ("case with text after its outcome", D, in_q(12, "  - aside/rebase: stay\n", "  - aside/rebase: stay, mostly\n"),
+     "Q12: aside/rebase: stay, mostly: the spine decides"),
+    ("case with a value", D, in_q(12, "  - aside/rebase: stay\n", "  - aside/rebase onto=main: stay\n"),
      "the spine has no variables"),
-    ("case that sends an output", "scope", SD, in_q(1, "  - ended/rebase: stay\n", "  - ended/rebase: stay, sends [notice]\n"),
+    ("case that sends an output", D, in_q(12, "  - aside/rebase: stay\n", "  - aside/rebase: stay, sends [notice]\n"),
      "the spine has no outputs"),
-    ("unknown state line", "scope", SD,
-     ("  - closed: the milestone is done", "  - finished: the milestone is done"), "finished: the milestone is done"),
-    ("cases with no list", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:**\n"),
+    ("unknown state line", D, in_q(2, "  - settled: `main` and", "  - finished: `main` and"), "finished: `main` and"),
+    ("cases with no list", D, in_q(13, "- **Cases:** none\n", "- **Cases:**\n"),
      "Q13's cases are neither none nor a nested list"),
-    ("none with a list after it", "scope", SD, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n  - closed/act: reject\n"),
+    ("none with a list after it", D, in_q(13, "- **Cases:** none\n", "- **Cases:** none\n  - settled/push: stay\n"),
      "Q13's cases are neither none nor a nested list"),
-    ("cases with text before the list", "scope", SD, in_q(11, "- **Cases:**\n", "- **Cases:** as follows\n"),
-     "Q11's cases are neither none nor a nested list"),
-    ("cases with a line that is no item", "scope", SD,
-     in_q(11, "  - closed/authorize: reject\n", "  - closed/authorize: reject\n  and so on\n"),
-     "Q11's cases are neither none nor a nested list"),
-    ("sources neither none nor a list", "scope", SD,
+    ("cases with text before the list", D, in_q(12, "- **Cases:**\n", "- **Cases:** as follows\n"),
+     "Q12's cases are neither none nor a nested list"),
+    ("cases with a line that is no item", D,
+     in_q(12, "  - aside/rebase: stay\n", "  - aside/rebase: stay\n  and so on\n"),
+     "Q12's cases are neither none nor a nested list"),
+    ("sources neither none nor a list", D,
      in_q(21, "- **Sources this makes wrong:** none", "- **Sources this makes wrong:** nothing"),
      "Q21's sources are neither none nor a nested list"),
-    ("source without its claim", "scope", SD, ("Step 6 (C86): stays, archived", "Step 6: stays, archived"),
-     "a source made wrong without its claim and what happens to it: `docs/archive"),
-    ("source whose claim names no row or section", "scope", SD,
-     ("Step 6 (C86): stays, archived", "Step 6 (step six): stays, archived"),
-     "a source made wrong without its claim and what happens to it: `docs/archive"),
-    ("source without what happens", "scope", SD,
-     ("(C48): stays, addressed and archived", "(C48): addressed and archived"),
-     "a source made wrong without its claim and what happens to it: G-0119"),
-    ("source that stays, without a comma", "scope", SD, ("(C48): stays, addressed", "(C48): stays. Addressed"),
-     "a source made wrong without its claim and what happens to it: G-0119"),
-    ("source corrected by nothing", "scope", SD, ("(C45): corrected by G-0782", "(C45): corrected by"),
-     "a source made wrong without its claim and what happens to it: the provenance model"),
-    ("claim settled that is no row", "scope", SD,
-     ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89, C90, C999 (for the machine)."),
+    ("source whose claim is a section", D, in_q(17, "(H69): stays, archived", "(§3): stays, archived"), None),
+    ("source without its claim", D, in_q(17, " (H69): stays, archived", ": stays, archived"),
+     "a source made wrong without its claim and what happens to it: G-0218"),
+    ("source whose claim names no row or section", D, in_q(17, "(H69): stays, archived", "(a row): stays, archived"),
+     "a source made wrong without its claim and what happens to it: G-0218"),
+    ("source without what happens", D, in_q(17, "(H69): stays, archived", "(H69): archived"),
+     "a source made wrong without its claim and what happens to it: G-0218"),
+    ("source that stays, without a comma", D, in_q(17, "(H69): stays, archived", "(H69): stays. Archived"),
+     "a source made wrong without its claim and what happens to it: G-0218"),
+    ("source corrected by nothing", D, in_q(9, "(H53, H62): corrected by G-0795", "(H53, H62): corrected by"),
+     "a source made wrong without its claim and what happens to it: the code, `fsm-history-consistent`"),
+    ("claim settled that is no row", D, in_q(19, "- **Claims settled:** C55.", "- **Claims settled:** C55, C999."),
      "each claim id cited is a row of docs.md or history.md: C999"),
-    ("claim range longer than any claim table", "scope", SD,
-     ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89, C90–C2000 (for the machine)."),
+    ("claim range longer than any claim table", D,
+     in_q(19, "- **Claims settled:** C55.", "- **Claims settled:** C55–C2000."),
      "each claim id cited is a row of docs.md or history.md: C2000"),
-    ("claim cited by a source that is no row", "scope", SD,
-     ("(C48): stays, addressed and archived", "(C999): stays, addressed and archived"),
-     "each claim id cited is a row of docs.md or history.md: C999"),
-    ("claim row written with padding", "scope", "spec/scope/audit/docs.md", padded_row, "claims is settled by an answer: C999"),
-    ("claim left unsettled", "scope", SD,
-     ("- **Claims settled:** C89, C90 (for the machine).", "- **Claims settled:** C89 (for the machine)."),
-     "claims is settled by an answer: C90"),
-    ("case of the spine no answer decides", "scope", SD, in_q(10, "  - none/close: to closed\n", ""),
-     "cases: none/close"),
-    ("rule with a condition", "scope", SS,
-     ("rules:\n", "rules:\n  - {from: none, event: act, reject: true, when: role}\n"), UNREADABLE),
-    ("spine with variables", "scope", SS, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), UNREADABLE),
-    ("spine with no states", "operation", OS, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), UNREADABLE),
-    ("state of a kind it doesn't read", "operation", OS, ("  settled: {kind: fact}", "  settled: {kind: final}"), UNREADABLE),
-    ("state line it can't read", "operation", OS,
+    ("claim cited by a source that is no row", D, in_q(17, "(H69): stays, archived", "(H999): stays, archived"),
+     "each claim id cited is a row of docs.md or history.md: H999"),
+    ("claim row written with padding", "spec/operation/audit/docs.md", padded_row, "claims is settled by an answer: C999"),
+    ("claim left unsettled", D, in_q(17, "H36, H69;", "H36;"), "claims is settled by an answer: H69"),
+    ("case of the spine no answer decides", D, in_q(8, "  - none/record: to aside\n", ""), "cases: none/record"),
+    ("rule with a condition", S,
+     ("rules:\n", "rules:\n  - {from: none, event: push, reject: true, when: role}\n"), UNREADABLE),
+    ("spine with variables", S, ("initial: none", "vars:\n  role: [human, agent]\ninitial: none"), UNREADABLE),
+    ("spine with no states", S, sub(r"(?ms)^states:\n.*?(?=^initial:)", ""), UNREADABLE),
+    ("state of a kind it doesn't read", S, ("  settled: {kind: fact}", "  settled: {kind: final}"), UNREADABLE),
+    ("state line it can't read", S,
      ("  settled: {kind: fact}", "  settled: {kind: fact, terminal: true}"), UNREADABLE),
-    ("no section", "operation", OC, ("## The run", "The run"), "its one section is The run"),
-    ("no claim table of history", "operation", "spec/operation/audit/history.md", None,
+    ("no section", C, ("## The run", "The run"), "its one section is The run"),
+    ("no claim table of history", "spec/operation/audit/history.md", None,
      "each claim id cited is a row of docs.md or history.md: H"),
-    ("second section", "operation", OC, lambda text, clone: text + "\n## Classification\n\nA table.\n",
+    ("second section", C, lambda text, clone: text + "\n## Classification\n\nA table.\n",
      "its one section is The run"),
-    ("field missing", "operation", OC, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
-    ("label that only starts like a field's", "operation", OC, ("- **Command,**", "- **Commands,**"), "'Commands'"),
-    ("field given twice in the run", "operation", OC, ("- **Observed:**", "- **Date:** 2026-12-13.\n- **Observed:**"),
+    ("field missing", C, ("- **Environment:**", "- **Setting:**"), "'The code', 'Setting'"),
+    ("label that only starts like a field's", C, ("- **Command,**", "- **Commands,**"), "'Commands'"),
+    ("field given twice in the run", C, ("- **Observed:**", "- **Date:** 2026-12-13.\n- **Observed:**"),
      "and Date given twice"),
-    ("conform date form", "operation", OC, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
+    ("conform date form", C, sub(r"(?<=- \*\*Date:\*\* )\d{4}-\d{2}-\d{2}", "13 December 2026"),
      "its date is YYYY-MM-DD"),
-    ("run at margin 1", "operation", OC, margins(1, 1), "its command gives a --margin of 2 or more"),
-    ("run at margin 2", "operation", OC, margins(2, 2), None),
-    ("command with no --margin", "operation", OC, margins(None, 1),
+    ("run at margin 1", C, margins(1, 1), "its command gives a --margin of 2 or more"),
+    ("run at margin 2", C, margins(2, 2), None),
+    ("command with no --margin", C, margins(None, 1),
      "its command gives a --margin of 2 or more, and Observed shows that margin: the command gives no --margin"),
-    ("margin the coverage line doesn't show", "operation", OC, margins(2, 3),
+    ("margin the coverage line doesn't show", C, margins(2, 3),
      "its command gives a --margin of 2 or more, and Observed shows that margin: the command gives --margin 2"),
-    ("spine hash", "operation", OC, sub(r"(`spec/operation/spine\.yaml`\s+`)[0-9a-f]{40}", r"\g<1>" + "d" * 40),
+    ("spine hash", C, sub(r"(`spec/operation/spine\.yaml`\s+`)[0-9a-f]{40}", r"\g<1>" + "d" * 40),
      "inputs give spec/operation/spine.yaml"),
-    ("spine hash beside another file's path", "operation", OC,
+    ("spine hash beside another file's path", C,
      sub(r"(`spec/operation/spine\.yaml`)(\s+`[0-9a-f]{40}`)", r"\1, `spec/operation/chapter.md`\2"),
      "inputs give spec/operation/spine.yaml"),
-    ("adapter hash", "operation", OC, sub(r"(`conformance/adapter_operation\.py`\s+`)[0-9a-f]{40}", r"\g<1>" + "e" * 40),
+    ("adapter hash", C, sub(r"(`conformance/adapter_operation\.py`\s+`)[0-9a-f]{40}", r"\g<1>" + "e" * 40),
      "inputs give conformance/adapter_operation.py"),
-    ("adapter command", "operation", "conformance/adapter_operation.cmd",
+    ("adapter command", "conformance/adapter_operation.cmd",
      ("conformance/adapter_operation.py", "conformance/adapter_missing.py"), "names an adapter program"),
-    ("defect that names no gap", "scope", SE, lambda text, clone: text + "# defect, G-NNNN, #41\n",
+    ("defect that names a gap", E, lambda text, clone: text + "# defect, G-0795, #41\n", None),
+    ("defect that names no gap", E, lambda text, clone: text + "# defect, G-NNNN, #41\n",
      "lines starting `# defect, ` names a gap: # defect, G-NNNN, #41"),
-    ("indented defect that names no gap", "scope", SE, lambda text, clone: text + "  # defect, #41\n",
+    ("indented defect that names no gap", E, lambda text, clone: text + "  # defect, #41\n",
      "lines starting `# defect, ` names a gap:   # defect, #41"),
 ]
 
@@ -261,7 +261,7 @@ def main(vk):
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         clone, chapters = make_clone(tmp)
-        for name, machine, f, edit, want in BREAKS:
+        for name, f, edit, want in BREAKS:
             path = clone / f
             orig = path.read_text(encoding="utf-8") if path.exists() else None
             if edit is None:
@@ -277,7 +277,7 @@ def main(vk):
                     text = text.replace(placeholder, h)
                 path.write_text(text, encoding="utf-8")
             try:
-                run = subprocess.run([sys.executable, "-B", "spec/check.py", machine, vk], cwd=clone,
+                run = subprocess.run([sys.executable, "-B", "spec/check.py", "operation", vk], cwd=clone,
                                      capture_output=True, text=True)
             finally:
                 if orig is None:

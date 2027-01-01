@@ -10,7 +10,7 @@ import (
 // aiwfx_start_milestone_test.go. Host-fragment selection and generated Claude
 // compatibility are checked in the skills and CLI integration packages.
 
-// findStartMilestoneCutSection locates the `### 5. Cut the milestone branch`
+// findStartMilestoneCutSection locates the `Cut the milestone branch`
 // subsection inside `## Workflow`. Heading-content driven (case-insensitive
 // match on "cut") so a future reshuffle that moves the step to a different
 // number does not silently break the structural check — what matters is that
@@ -98,7 +98,7 @@ func TestStartRituals_M0190_AC2_OverrideRetained(t *testing.T) {
 
 	ms := findStartMilestoneCutSection(loadAiwfxStartMilestoneFixture(t))
 	if ms == "" {
-		t.Fatal("AC-2: start-milestone must contain a `### …cut…` subsection (step 5)")
+		t.Fatal("AC-2: start-milestone must contain a `### …cut…` subsection")
 	}
 	assertMarkers(t, "AC-2: start-milestone cut subsection", ms, []marker{
 		{"the override framing", "override", true},

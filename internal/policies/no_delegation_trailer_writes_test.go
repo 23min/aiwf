@@ -2,13 +2,14 @@ package policies
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
 // TestNoDelegationTrailerWrites_SeparatesWritesFromReads: building a trailer
-// under any of the three keys is reported at its line; indexing by the
-// constant, matching on it and listing it are reads, and a trailer under
-// another key is not the policy's business.
+// under any key that only older releases wrote is reported at its line;
+// indexing by the constant, matching on it and listing it are reads, and a
+// trailer under another key is not the policy's business.
 func TestNoDelegationTrailerWrites_SeparatesWritesFromReads(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -19,6 +20,10 @@ var trailers = []gitops.Trailer{
 	{Key: gitops.TrailerPrincipal, Value: "human/peter"},
 	{Key: gitops.TrailerOnBehalfOf, Value: "human/peter"},
 	gitops.Trailer{Key: gitops.TrailerAuthorizedBy, Value: "abc1234"},
+	{Key: gitops.TrailerScope, Value: "opened"},
+	{Key: gitops.TrailerScopeEnds, Value: "abc1234"},
+	{Key: gitops.TrailerBranch, Value: "epic/E-0001-engine"},
+	{Key: gitops.TrailerBranchSHA, Value: "abc1234"},
 }
 
 var reads = []string{gitops.TrailerPrincipal}
@@ -42,7 +47,7 @@ func read(idx map[string]string, key string) string {
 		}
 		lines = append(lines, v.Line)
 	}
-	if len(lines) != 3 || lines[0] != 5 || lines[1] != 6 || lines[2] != 7 {
-		t.Errorf("violations at lines %v, want [5 6 7]", lines)
+	if want := []int{5, 6, 7, 8, 9, 10, 11}; !slices.Equal(lines, want) {
+		t.Errorf("violations at lines %v, want %v", lines, want)
 	}
 }

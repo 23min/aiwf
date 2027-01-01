@@ -108,7 +108,7 @@ test covers the skills, the help and the design docs; `CLAUDE.md` is a recorded 
 
 - `internal/scope` can go only here: M-0370 removes the check rules that use its state machine and M-0369 the verb, and `aiwf show` and the render are its last users.
 - The JSON of `aiwf history` and `aiwf show` loses its scope fields; the release note names them.
-- G-0460, G-0755, G-0790 and G-0792 close here and not in M-0369, and G-0157 is narrowed here, because `aiwf show` replays scopes until this milestone.
+- G-0460, G-0752, G-0755, G-0776, G-0788, G-0790 and G-0792 close here and not in M-0369, and G-0157 is narrowed here, because `aiwf show` replays scopes until this milestone.
 
 ## Surfaces touched
 

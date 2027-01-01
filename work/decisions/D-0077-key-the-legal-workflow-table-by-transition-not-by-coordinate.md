@@ -9,8 +9,8 @@ relates_to:
 > **Date:** 2026-08-24 · **Decided by:** human/peter
 
 > **Partly superseded by ADR-0059,** which removes `aiwf authorize`. Retired:
-> the ruling that `authorize` leaves the cell table, with its kind restriction
-> in `GlobalRules()`. The transition key and the applicability table stand.
+> the ruling that `authorize` leaves the cell table for `GlobalRules()`, an
+> accessor D-0113 removes. The transition key and the applicability table stand.
 
 ## Question
 

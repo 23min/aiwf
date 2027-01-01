@@ -506,7 +506,7 @@ func TestRun_ShowUnknownIDIsUsageError(t *testing.T) {
 // stdout (status:"error", a message naming the id) — not a plain-text
 // stderr line with empty stdout, which every other verb's not-found
 // path (e.g. `promote`, confirmed via internal/verb's Coded-error path
-// through DecorateAndFinish) already avoids.
+// through FinishClosing) already avoids.
 func TestRun_ShowUnknownIDJSONEnvelope(t *testing.T) {
 	root := setupCLITestRepo(t)
 	if rc := cli.Execute([]string{"init", "--root", root, "--actor", "human/test", "--skip-hook"}); rc != cliutil.ExitOK {
@@ -946,10 +946,8 @@ func TestRun_ShowHistoryParsesAiwfTestsTrailer(t *testing.T) {
 	}
 }
 
-// TestRun_ShowTextRendersScopes — M-0255/AC-1 backfill: an entity with
-// at least one aiwf authorize scope renders a "Scopes (N):" section in
-// the default text format. No existing show test opens a scope first,
-// so this branch (and its per-scope print line) had zero coverage.
+// TestRun_ShowTextRendersScopes: an entity with at least one scope renders a
+// "Scopes (N):" section in the default text format.
 func TestRun_ShowTextRendersScopes(t *testing.T) {
 	root := setupCLITestRepo(t)
 	if rc := cli.Execute([]string{"init", "--root", root, "--actor", "human/test", "--skip-hook"}); rc != cliutil.ExitOK {
@@ -958,9 +956,7 @@ func TestRun_ShowTextRendersScopes(t *testing.T) {
 	if rc := cli.Execute([]string{"add", "epic", "--title", "Foo", "--actor", "human/test", "--root", root}); rc != cliutil.ExitOK {
 		t.Fatalf("add epic: %d", rc)
 	}
-	if rc := cli.Execute([]string{"authorize", "E-0001", "--to", "ai/claude", "--reason", "delegate", "--branch", "epic/E-0001-foo", "--actor", "human/test", "--root", root}); rc != cliutil.ExitOK {
-		t.Fatalf("authorize: %d", rc)
-	}
+	openOldScope(t, root, "E-0001", "ai/claude")
 
 	captured := testutil.CaptureStdout(t, func() {
 		if rc := cli.Execute([]string{"show", "--root", root, "E-0001"}); rc != cliutil.ExitOK {

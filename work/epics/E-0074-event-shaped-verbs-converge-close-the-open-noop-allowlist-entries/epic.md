@@ -1,6 +1,6 @@
 ---
 id: E-0074
-title: 'Event-shaped verbs converge: close the six OPEN NoOp allowlist entries'
+title: 'Event-shaped verbs converge: close the OPEN NoOp allowlist entries'
 status: proposed
 ---
 ## Goal
@@ -8,13 +8,13 @@ status: proposed
 Finish the same-state convergence M-0281 started, so the convention the kernel
 advertises holds everywhere it claims to.
 
-Addresses G-0459, G-0460 and G-0461. M-0318 under E-0089 owns G-0458.
+Addresses G-0459 and G-0461. M-0318 under E-0089 owns G-0458.
 
 ## Context
 
 M-0281 converged twelve operator-facing verbs and shipped
 `internal/policies/verb_result_noop_invariant.go` to keep the convention from
-rotting — but it left six allowlist entries marked OPEN, each an explicit IOU
+rotting — but it left allowlist entries marked OPEN, each an explicit IOU
 rather than a by-design exemption. The policy therefore claims a discipline it
 does not yet enforce everywhere, which is the same half-rolled-out condition
 M-0281 was itself filed against.
@@ -32,23 +32,22 @@ retains the event-recording decisions and remaining convergence exemptions.
 
 ## Scope
 
-The remaining OPEN entries. G-0460 gates the `Authorize` entry; the other
-convergence work can proceed independently of that decision.
+The remaining OPEN entries.
 
 **Make the bar mechanical, first.** Until a test reads the allowlist's `Reason`
 strings, "no OPEN entries" is unenforced and each subsequent closure is
 self-reported. The policy scans *exported* entry points, so an unexported
 composite branch is invisible to it and needs its own test.
 
-**G-0459 — event-recording entries.** Five event-shaped verbs append a fresh
-record on an identical re-run: `acknowledge mistag`, `authorize --to`,
-`promote --audit-only`, `promote <id>/AC-N --phase --audit-only`, and
-`cancel --audit-only`. `acknowledge illegal` already received a HEAD-walk
-duplicate guard in M-0281; these did not. `acknowledge mistag` is the closest
-analogue — `check.WalkAcknowledgedMistags` already walks HEAD for exactly the
-relevant commits, so the detection capability exists and is unused. The
-`--audit-only` trio needs a guard keyed on an existing audit *record*, because
-their precondition is that the entity already sits at the target state.
+**G-0459 — event-recording entries.** These event-shaped verbs append a fresh
+record on an identical re-run: `acknowledge mistag`, `promote --audit-only`,
+`promote <id>/AC-N --phase --audit-only`, and `cancel --audit-only`.
+`acknowledge illegal` already received a HEAD-walk duplicate guard in M-0281;
+these did not. `acknowledge mistag` is the closest analogue —
+`check.WalkAcknowledgedMistags` already walks HEAD for exactly the relevant
+commits, so the detection capability exists and is unused. The `--audit-only`
+trio needs a guard keyed on an existing audit *record*, because their
+precondition is that the entity already sits at the target state.
 
 One open question runs through them: what the duplicate guard keys on.
 `acknowledge illegal`'s existing guard keys on the SHA alone, so a re-run with a
@@ -72,23 +71,6 @@ pre-existing and wider than the convergence work that surfaced it — M-0281 fix
 only the verb's own duplicate guard, which had inherited the same rolled-up
 lookup; the suppression path is untouched by that fix.
 
-**G-0460 gates the `Authorize` entry only.** A repeat
-`aiwf authorize <id> --to <agent>` exits 0, appends a second commit, and leaves
-two simultaneously-active scopes with no check finding. The allowlist entry says
-convergence may be the wrong fix, because a second grant can be a legitimate new
-event.
-
-What has to be decided is narrower than the entry implies. Multiple parallel
-active scopes are already defined behavior: `docs/design/provenance-model.md`
-states that a human may hold several at once and that the kernel resolves a match
-to the most-recently-opened scope deterministically, and `verb.Allow` implements
-exactly that. So resolution is not ambiguous and there is no missing invariant to
-establish. The open question is whether an *exactly-duplicate* re-grant is a
-distinct event or a same-state input — which is answerable directly, and does not
-gate the other entries. G-0460 also asks for a check rule so an
-already-divergent tree is reported rather than silently carried; that is in
-scope.
-
 ## Out of scope
 
 - **TDD phase convergence (G-0458)** — owned by M-0318 under E-0089.
@@ -100,9 +82,7 @@ scope.
 - **Prelude error-envelope uniformity** (G-0456). Shares the word "uniformity" and
   nothing else.
 - **Rewriting duplicate records already in history.** These guards prevent new
-  duplicates; existing commits stay as the record of what happened. This does *not*
-  exclude detection: the check rule G-0460 asks for reports an already-divergent
-  tree, and that is in scope.
+  duplicates; existing commits stay as the record of what happened.
 
 ## Constraints
 
@@ -133,12 +113,10 @@ scope.
 - [ ] A re-run of an event-shaped verb whose payload *differs* from the recorded
       one is not silently discarded — the operator either gets the corrected
       record or is told why not.
-- [ ] `aiwf check` reports a tree that already carries duplicate
-      simultaneously-active scopes, rather than carrying it silently.
 - [ ] `aiwf acknowledge illegal <sha> --for-entity <id>` with a composite id
       suppresses the finding it names, or refuses — it no longer records an
       audit commit that suppresses nothing.
-- [ ] G-0459, G-0460 and G-0461 are promoted to `addressed`.
+- [ ] G-0459 and G-0461 are promoted to `addressed`.
 
 ## Open questions
 
@@ -146,7 +124,6 @@ scope.
 |---|---|---|
 | What the duplicate guard keys on for the `--audit-only` trio, whose entire payload is `--reason` | yes | decided at milestone-planning; the answer also determines whether `acknowledge illegal`'s existing SHA-only guard changes |
 | Which key ack ingest and ack lookup agree on — roll up at ingest, roll up at emit, or look up both | yes | G-0461 leans roll-up-at-ingest; settled together with the guard key above, since both write the same map |
-| Whether an exactly-duplicate `authorize --to` re-grant is a distinct event or a same-state input | yes, for the `Authorize` entry only | G-0460; does not gate the other entries |
 
 ## Risks
 
@@ -168,19 +145,15 @@ deliverables, in execution order:
   close the composite-`--for-entity` suppression mismatch. These share the map,
   so they land together.
 - Duplicate guards for the `--audit-only` trio, keyed per the decision above.
-- The `authorize --to` re-grant per G-0460's decision, plus the check rule for a
-  tree that already carries duplicate active scopes.
 
 ## References
 
 - G-0458 — phase convergence, owned by M-0318 under E-0089
 - G-0459 — event-shaped verbs append a fresh record on an identical re-run
-- G-0460 — a repeat `authorize --to` leaves two simultaneously-active scopes
 - G-0461 — composite `--for-entity` acks never suppress the rule they target
 - ADR-0036 — same-status FSM transitions converge to NoOp, not refusal
 - E-0075 — write scope; its first decision landed as ADR-0038
 - ADR-0038 — the frontmatter precondition's two seams, the claim-side one ahead
   of each verb's same-state comparison
 - `internal/policies/verb_result_noop_invariant.go` — the allowlist this epic empties
-- `docs/design/provenance-model.md` — parallel active scopes and deterministic resolution
-- CLAUDE.md §"Same-state convergence — resolve, then converge"
+- `.guidance/project/verb-design.md` §"Same-state convergence — resolve, then converge"

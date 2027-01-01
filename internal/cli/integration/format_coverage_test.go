@@ -34,7 +34,7 @@ func TestFormatFlagUniformRollout_AC4(t *testing.T) {
 		"aiwf archive": "sweep verb; does not route through FinishVerb",
 
 		// Mutating verbs with bespoke (non-FinishVerb) output paths.
-		// D-0013's A2 scope is the shared FinishVerb/DecorateAndFinish
+		// D-0013's A2 scope is the shared FinishVerb/FinishClosing
 		// chokepoint; these don't route through it, so the uniform
 		// rollout doesn't reach them. JSON wiring tracked in G-0169.
 		"aiwf import": "bespoke multi-entity output; not via FinishVerb — JSON envelope tracked in G-0169",

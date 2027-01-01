@@ -57,9 +57,8 @@ func TestAllocateTrunkRef_ExplicitlyConfigured(t *testing.T) {
 
 // TestTrunkBranchShortName pins the M-0161/AC-1 (G-0200) auxiliary
 // helper: derive the local-branch short name from the configured trunk
-// ref. Drives the verb-layer carve-out at internal/verb/authorize.go's
-// "main + ritual --branch" predicate so it honors aiwf.yaml.allocate.trunk
-// rather than the hardcoded literal "main".
+// ref, so the branch guards honor aiwf.yaml.allocate.trunk rather than the
+// hardcoded literal "main".
 //
 // The helper is intentionally a pure derivation on Config (no git
 // access): it parses the trunk ref's last path segment. Two canonical
@@ -68,14 +67,8 @@ func TestAllocateTrunkRef_ExplicitlyConfigured(t *testing.T) {
 //   - refs/remotes/<remote>/<name>  →  <name>  (tracking-ref form)
 //   - refs/heads/<name>             →  <name>  (local-only form)
 //
-// Degenerate / unparseable inputs (empty, non-ref-shaped) return ""
-// — the carve-out's caller treats "" as "fall through to ritual-current
-// path", so no false positive on malformed config.
-//
-// Per AC-1 §"Auxiliary unit test": this table is diagnostic, not the
-// load-bearing evidence. The E2E suite under
-// internal/cli/integration/authorize_scenarios_test.go pins behavioral
-// correctness end-to-end against the worktree-built binary.
+// Degenerate / unparseable inputs (empty, non-ref-shaped) return "", which a
+// caller reads as "no trunk known" and judges nothing by.
 func TestTrunkBranchShortName(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

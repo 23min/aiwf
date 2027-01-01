@@ -60,14 +60,8 @@ func TestRenderSinglePass_OneHeadWalkZeroPerEntityGreps(t *testing.T) {
 			t.Fatalf("aiwf %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
 	}
-	// A ritual branch satisfies the authorize AI-target preflight, then open
-	// a scope so the old path's authorize-opener grep would fire.
-	if out, err := exec.Command("git", "-C", repo, "checkout", "-b", "milestone/M-0001-schema-parser").CombinedOutput(); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBinary(bin, "authorize", "--root", repo, "--actor", "human/test", "M-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("aiwf authorize: %v\n%s", err, out)
-	}
+	// An opened scope is what the authorize-opener grep would look for.
+	openOldScope(t, repo, "M-0001", "ai/claude")
 
 	// git-trace wrapper: log every invocation's args, then exec the real git.
 	realGit, err := exec.LookPath("git")

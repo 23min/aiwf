@@ -21,7 +21,7 @@ Most existing tools optimise for one of those concerns and ignore the others. Is
 
 Markdown files are the source of truth; `git log` is the audit trail; `aiwf check` is the validator. No server, no API key, no separate database. The framework is deliberately minimal: it does not try to be a project-management tool, and the AI hosts (Claude Code and Codex) sees the planning state through materialized skills, not a custom protocol.
 
-For the lifecycle diagrams and the per-kind state machines, see [`docs/overview.md`](docs/overview.md). For worked walk-throughs of typical sessions and example AI prompts, see [`docs/workflows.md`](docs/workflows.md). For declared transitions, their conditions and global restrictions, see the [generated workflow legality reference](docs/reference/workflow-legality.md). For the design closure that produced this shape, see [`docs/design/design-decisions.md`](docs/design/design-decisions.md). The historical session/iteration narrative is archived at [`docs/archive/pocv3/poc-plan-pre-migration.md`](docs/archive/pocv3/poc-plan-pre-migration.md); current in-flight work lives in the entity tree under `work/` (run `aiwf status`).
+For the lifecycle diagrams and the per-kind state machines, see [`docs/overview.md`](docs/overview.md). For worked walk-throughs of typical sessions and example AI prompts, see [`docs/workflows.md`](docs/workflows.md). For declared transitions and their conditions, see the [generated workflow legality reference](docs/reference/workflow-legality.md). For the design closure that produced this shape, see [`docs/design/design-decisions.md`](docs/design/design-decisions.md). The historical session/iteration narrative is archived at [`docs/archive/pocv3/poc-plan-pre-migration.md`](docs/archive/pocv3/poc-plan-pre-migration.md); current in-flight work lives in the entity tree under `work/` (run `aiwf status`).
 
 ---
 
@@ -51,7 +51,7 @@ The full argument, from first principles:
 | Session 5 — Adoption surface | ✅ done | `aiwf import` (YAML/JSON manifests), `--dry-run`, `--skip-hook`, brownfield migration guide. |
 | Iteration I1 — Contracts | ✅ done | Contract bindings in `aiwf.yaml`; verify + evolve passes; recipes for CUE / JSON Schema; `aiwf contract bind/unbind/verify`, `aiwf contract recipe …`. |
 | Iteration I2 — ACs + TDD | ✅ done | Acceptance criteria as namespaced milestone sub-elements (`M-NNNN/AC-N`); TDD phase tracking; `aiwf show`, AC-related check rules. |
-| Iteration I2.5 — Provenance | ✅ done | Runtime-derived identity, three-layer trailer set, scope FSM, `aiwf authorize` (open/pause/resume), `--audit-only`/`--force` recovery, pre-push trailer audit. |
+| Iteration I2.5 — Provenance | ✅ done | Runtime-derived identity, human-only actors, `--audit-only`/`--force` recovery, pre-push trailer audit. |
 | Upgrade flow | ✅ done | `aiwf upgrade` verb, version-skew advisory rows in `aiwf doctor` (`--check-latest`), tagged releases via `go install …@vX.Y.Z`. |
 
 The framework is usable end-to-end today: `go install` → `aiwf init` in a target repo → drive entities with the verbs below. The pre-push hook wired in by `aiwf init` is the chokepoint that makes the framework's guarantees real.
@@ -443,7 +443,6 @@ The output is a pure function of the planning tree: render twice into separate d
 | `aiwf move <M-id> --epic <E-id>` | Move a milestone to a different epic; id preserved. |
 | `aiwf reallocate <id\|path>` | Renumber an entity (recovery from a merge collision); rewrites references in other entities. |
 | `aiwf import <manifest>` | Bulk-create entities from a YAML/JSON manifest; one atomic commit by default. |
-| `aiwf authorize <id> --to <agent>` | Open a typed scope authorising autonomous (LLM) work on `<id>` for `<agent>`. `--pause "<reason>"` / `--resume "<reason>"` cycle the scope. Human-only. |
 
 **Read planning state:**
 
@@ -643,7 +642,7 @@ make e2e-install   # one-shot per machine: npm install + npx playwright install 
 make e2e           # run the suite (~10 s end-to-end)
 ```
 
-The fixture script (`fixture.ts`) builds the aiwf binary with `go build` on each test process and renders a populated planning tree (epics, milestones, ACs, phase history with `aiwf-tests` trailers, an open authorize scope) into a tmp directory; the spec then drives a headless Chromium against `file://` URLs. Add new specs whenever you change `internal/htmlrender/` templates or CSS — the suite caught the original `~`-vs-`:has()` bug in the tab show/hide rules on its first run.
+The fixture script (`fixture.ts`) builds the aiwf binary with `go build` on each test process and renders a populated planning tree (epics, milestones, ACs, phase history with `aiwf-tests` trailers) into a tmp directory; the spec then drives a headless Chromium against `file://` URLs. Add new specs whenever you change `internal/htmlrender/` templates or CSS — the suite caught the original `~`-vs-`:has()` bug in the tab show/hide rules on its first run.
 
 ---
 

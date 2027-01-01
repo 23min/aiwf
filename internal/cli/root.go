@@ -23,7 +23,6 @@ import (
 	"github.com/23min/aiwf/internal/cli/acknowledge"
 	"github.com/23min/aiwf/internal/cli/add"
 	"github.com/23min/aiwf/internal/cli/archive"
-	"github.com/23min/aiwf/internal/cli/authorize"
 	"github.com/23min/aiwf/internal/cli/cancel"
 	"github.com/23min/aiwf/internal/cli/check"
 	"github.com/23min/aiwf/internal/cli/cliutil"
@@ -201,7 +200,6 @@ func NewRootCmd(correlationID string) *cobra.Command {
 	cmd.AddCommand(template.NewCmd())
 	cmd.AddCommand(contract.NewCmd(correlationID))
 	cmd.AddCommand(milestone.NewCmd(correlationID))
-	cmd.AddCommand(authorize.NewCmd(correlationID))
 	cmd.AddCommand(acknowledge.NewCmd(correlationID))
 	cmd.AddCommand(worktree.NewCmd(correlationID))
 
@@ -262,7 +260,6 @@ Verbs:
   set-priority <id> <level>      set a gap or decision's priority (urgent|high|medium|low); --clear removes it
   rename-area <old> <new>        rename a declared area (aiwf.yaml areas.members) and rewrite every entity tagged with it, in one commit
   archive [--apply | --dry-run] [--kind <kind>]  sweep terminal-status entities into their per-kind archive/ subdir; dry-run by default, --apply commits
-  authorize <id> --to <agent>    open an autonomous-work scope on <id> for <agent>; --pause "<reason>" / --resume "<reason>" cycle the scope, --end retires one without touching the entity's status; human-only verb
   acknowledge illegal <sha> --reason "..."  record a sovereign exemption for a historical commit's audit finding; --for-entity <id> binds the ack to one entity; human actor required
   acknowledge mistag <id> --reason "..."    accept an area-mistag warning as legitimate cross-cutting work; human actor required
   worktree add <branch> [path]   create a git worktree and materialize aiwf's rituals into it atomically; --base <ref> for a new branch (default HEAD), --print-path to emit only the resulting path (for cd "$(...)")
@@ -329,14 +326,6 @@ Flags for 'promote' and 'cancel':
   --by <id,id,...>                comma-separated resolver entity ids written to addressed_by (promote gap -> addressed only)
   --by-commit <sha,sha,...>       comma-separated commit SHAs written to addressed_by_commit (promote gap -> addressed only); must be reachable from HEAD
   --superseded-by <adr-id>        ADR id written to supersedes/superseded_by, recorded on both entities atomically (promote adr -> superseded only)
-
-Flags for 'authorize':
-  --to <agent>                   open scope (e.g. ai/claude); refused on terminal scope-entity unless --force --reason
-  --pause "<reason>"             pause the most-recently-opened active scope on <id>
-  --resume "<reason>"            resume the most-recently-opened paused scope on <id>
-  --end --reason "..."           end a non-ended scope on <id> without changing the entity's status; records aiwf-scope-ends:
-  --scope <auth-sha>             which scope --end targets (full SHA, or an unambiguous prefix of 4+ chars); omit for the sole non-ended scope
-  --branch <ref>                 bind the scope to a ritual branch; records an aiwf-branch: trailer
 
 Flags for 'import':
   --on-collision <mode>          fail (default) | skip | update — behavior when an explicit id already exists

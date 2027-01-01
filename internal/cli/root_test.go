@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/23min/aiwf/internal/cli/cliutil"
+	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
 )
 
 // captureExecuteOutput runs Execute with args, swapping stdout to a
@@ -92,7 +94,7 @@ func TestNewRootCmd_HasExpectedVerbs(t *testing.T) {
 		"rename-area", "set-area", "set-priority", "acknowledge",
 		"init", "update", "upgrade", "history", "doctor", "render",
 		"import", "whoami", "status", "list", "schema", "show",
-		"template", "contract", "milestone", "authorize", "version",
+		"template", "contract", "milestone", "version",
 		"worktree",
 	}
 	got := map[string]bool{}
@@ -144,30 +146,39 @@ func TestNewRootCmd_AnnotationRecordsExplicitVerbs(t *testing.T) {
 	}
 }
 
-// TestNewRootCmd_WidthMigrationVerbIsRetired pins the retirement of the
-// one-shot width-migration verb. Canonical width is the only legal
-// width for an active entity, which the entity-id-narrow-width rule
-// reports as an error — and that error is itself a refusal condition
-// for any verb running an `aiwf check` preflight, so a migrator could
-// not operate on the very trees it existed to convert.
-//
-// Two surfaces here, because a verb can be absent from one and
-// reachable through the other: the root command's children, and the
-// registered-verbs annotation, which decides whether the name stays a
-// legal `aiwf-verb:` trailer value. The third surface — the printHelp()
-// banner — is asserted in internal/cli/integration, where the banner is
-// captured from the built binary.
-func TestNewRootCmd_WidthMigrationVerbIsRetired(t *testing.T) {
-	t.Parallel()
-	const retired = "rewidth"
-	root := NewRootCmd("")
+// retiredVerbs are commands an older release had and this one does not.
+var retiredVerbs = []string{"rewidth", "authorize"}
 
-	for _, c := range root.Commands() {
-		if c.Name() == retired {
-			t.Errorf("%q is still registered as a root command", retired)
+// TestNewRootCmd_RetiredVerbsAreGone: no retired command is registered, so none
+// runs, completes or is listed, and none is in the registered-verbs annotation,
+// which decides which aiwf-verb: values a new commit may carry. The help banner
+// is asserted in internal/cli/integration, which captures it.
+func TestNewRootCmd_RetiredVerbsAreGone(t *testing.T) {
+	t.Parallel()
+	root := NewRootCmd("")
+	annotated := strings.Split(root.Annotations[cliutil.AnnotationRegisteredVerbs], "\n")
+	for _, retired := range retiredVerbs {
+		for _, c := range root.Commands() {
+			if c.Name() == retired {
+				t.Errorf("%q is still registered as a root command", retired)
+			}
+		}
+		if slices.Contains(annotated, retired) {
+			t.Errorf("%q is still in the registered-verbs annotation, so it stays a legal aiwf-verb trailer value", retired)
 		}
 	}
-	if raw := root.Annotations[cliutil.AnnotationRegisteredVerbs]; strings.Contains(raw, retired) {
-		t.Errorf("%q is still in the registered-verbs annotation, so it stays a legal aiwf-verb trailer value", retired)
+}
+
+// TestExecute_RetiredVerbIsAnUnknownCommand: a retired command exits 2 as
+// unknown, whatever follows it, including flags it once had and --help.
+func TestExecute_RetiredVerbIsAnUnknownCommand(t *testing.T) {
+	for _, retired := range retiredVerbs {
+		for _, args := range [][]string{nil, {"E-0001", "--to", "ai/claude"}, {"--help"}} {
+			argv := append([]string{retired}, args...)
+			rc, _, stderr := testutil.CaptureRun(t, func() int { return Execute(argv) })
+			if rc != cliutil.ExitUsage || !strings.Contains(stderr, `unknown command "`+retired+`"`) {
+				t.Errorf("aiwf %s: exit %d, want %d as an unknown command; stderr:\n%s", strings.Join(argv, " "), rc, cliutil.ExitUsage, stderr)
+			}
+		}
 	}
 }

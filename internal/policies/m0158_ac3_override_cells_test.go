@@ -5,31 +5,8 @@ import (
 	"testing"
 
 	"github.com/23min/aiwf/internal/workflows/spec"
+	"github.com/23min/aiwf/internal/workflows/spec/branch"
 )
-
-// TestM0158_AC3_RetainedOverrideCellsPresent pins the override
-// mechanisms of E-0030 that keep a named cell in `branch.Rules()`:
-// preflight and f-nnnn-waiver. TestM0162_AC1_DropSet pins the ones that
-// have none.
-//
-// The pre-dispatch row (session-layer PreToolUse hook) does NOT
-// have a cell because it lives outside the kernel's reach —
-// session-layer hooks are not legality-pertinent at the kernel
-// surface, per epic §"Sovereign override surface" line 97.
-func TestM0158_AC3_RetainedOverrideCellsPresent(t *testing.T) {
-	t.Parallel()
-
-	want := []string{
-		"branch-cell-override-preflight",
-		"branch-cell-override-f-nnnn-waiver",
-	}
-	byID := indexBranchRulesByID(t)
-	for _, id := range want {
-		if _, ok := byID[id]; !ok {
-			t.Errorf("M-0158/AC-3 + M-0162/AC-1: branch.Rules() missing %q (override mechanism, retained per M-0162/AC-1 cleanup)", id)
-		}
-	}
-}
 
 // TestM0158_AC3_AllOverrideCellsAreLegalOutcome asserts the
 // structural invariant that every override cell carries
@@ -54,4 +31,26 @@ func TestM0158_AC3_AllOverrideCellsAreLegalOutcome(t *testing.T) {
 			t.Errorf("M-0158/AC-3: %s.RejectionLayer = %v; want %v (Legal cells have no rejection)", id, rule.RejectionLayer, spec.RejectionLayerNone)
 		}
 	}
+}
+
+// indexBranchRulesByID returns branch.Rules() keyed by Rule.ID.
+// Helper used by all M-0158 cell-existence tests. The function
+// fatals if any branch.Rules() entry has an empty ID — a
+// regression there would silently mask the presence assertions
+// in the tests that use this helper.
+func indexBranchRulesByID(t *testing.T) map[string]spec.Rule {
+	t.Helper()
+	out := map[string]spec.Rule{}
+	rules := branch.Rules()
+	for i := range rules {
+		r := &rules[i]
+		if r.ID == "" {
+			t.Fatalf("branch.Rules() contains entry with empty ID: %+v", r)
+		}
+		if _, dup := out[r.ID]; dup {
+			t.Fatalf("branch.Rules() contains duplicate ID %q", r.ID)
+		}
+		out[r.ID] = *r
+	}
+	return out
 }

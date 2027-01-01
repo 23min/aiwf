@@ -102,10 +102,9 @@ func TestRenderScopeChips(t *testing.T) {
 	}
 }
 
-// TestRenderHistory_AuthorizationFlow walks an end-to-end story:
-// human authorizes ai/claude on E-01 → agent promotes M-001 inside
-// scope → human terminal-promotes E-01 (which ends the scope). The
-// resulting history rendering carries each chip.
+// TestRenderHistory_AuthorizationFlow renders an older release's commits: a
+// scope opened for ai/claude on E-01, and M-001 promoted by the agent under it.
+// Each row carries its chip.
 func TestRenderHistory_AuthorizationFlow(t *testing.T) {
 	t.Parallel()
 	bin := testutil.AiwfBinary(t)
@@ -131,16 +130,12 @@ func TestRenderHistory_AuthorizationFlow(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Cache"); err != nil {
 		t.Fatalf("aiwf add milestone: %v\n%s", err, out)
 	}
-	// M-0103: open requires a ritual branch context. Move HEAD to a
-	// ritual-shape branch so the implicit-current signal passes.
+	// The milestone's promote below is accepted on its epic's branch only.
 	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
 		t.Fatalf("git checkout -b epic/E-0001-engine: %v\n%s", err, out)
 	}
 	// Open scope on E-01.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize: %v\n%s", err, out)
-	}
-	authSHA := mustHeadSHA(t, root)
+	authSHA := openOldScope(t, root, "E-0001", "ai/claude")
 	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
 	// milestone; seed one so the agent's promote below exercises the
 	// history-rendering chips, not the AC-completeness guard.

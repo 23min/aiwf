@@ -43,12 +43,11 @@ import (
 // verb's commit.
 //
 // Coverage: `add` (each kind), `promote` (entity status, AC status,
-// AC tdd_phase), `rename`, `edit-body`, `move`, `cancel`, `authorize`
-// (open / pause / resume), `import` (default bundled-commit mode —
-// multi-entity manifest must still be one commit), `reallocate`, and
-// the `contract` family (`recipe install`, `bind`, `unbind`, `recipe
-// remove`). Adding a new mutating verb without a row here is the
-// regression this test surfaces.
+// AC tdd_phase), `rename`, `edit-body`, `move`, `cancel`, `import`
+// (default bundled-commit mode — multi-entity manifest must still be
+// one commit), `reallocate`, and the `contract` family (`recipe
+// install`, `bind`, `unbind`, `recipe remove`). Adding a new mutating
+// verb without a row here is the regression this test surfaces.
 
 // TestSingleCommitPerMutatingVerb_Invariant (M-069 AC-2) walks a
 // representative consumer-repo lifecycle through the in-process
@@ -123,10 +122,8 @@ entities:
 		// promote — entity status, AC status, AC tdd_phase.
 		{"promote E-02 → active", []string{"promote", "E-0002", "active", "--actor", "human/test", "--root", root}},
 
-		// M-0103: the authorize-step cases below open a scope on
-		// ai/claude; the preflight refuses without a ritual branch
-		// context. This also satisfies the G-0269 activating-promote
-		// branch guard for the milestone in_progress promote
+		// The G-0269 activating-promote branch guard expects the epic's
+		// ritual branch for the milestone in_progress promote
 		// immediately below — hence this checkout runs after E-02's
 		// own trunk-landed activation above, not before it.
 		// `git checkout -b <new>` is a 0-commit operation, so the
@@ -150,12 +147,6 @@ entities:
 
 		// move — reparent milestone to a different epic.
 		{"move M-002 --epic E-01", []string{"move", "M-0002", "--epic", "E-0001", "--actor", "human/test", "--root", root}},
-
-		// authorize lifecycle on the active epic. open / pause / resume
-		// are each their own verb invocation and each must be one commit.
-		{"authorize E-02 --to ai/claude", []string{"authorize", "E-0002", "--to", "ai/claude", "--actor", "human/test", "--root", root}},
-		{"authorize E-02 --pause", []string{"authorize", "E-0002", "--pause", "blocked on review", "--actor", "human/test", "--root", root}},
-		{"authorize E-02 --resume", []string{"authorize", "E-0002", "--resume", "review unblocked", "--actor", "human/test", "--root", root}},
 
 		// import — default mode is "bundled commit": N entities = 1 commit.
 		// This is the load-bearing case G-051 was about.
@@ -201,8 +192,8 @@ entities:
 			}
 
 			// Special non-verb step: land on the epic's ritual branch
-			// so the later authorize + milestone-activation steps
-			// satisfy their respective preflight/guard. Counted as
+			// so the later milestone-activation step satisfies its
+			// branch guard. Counted as
 			// zero-commit (a plain branch checkout, not a kernel
 			// mutation).
 			if s.args == nil && s.name == "git checkout -b epic/E-0002-engine (test setup, not a verb)" {

@@ -9,7 +9,6 @@ import (
 
 	"github.com/23min/aiwf/internal/cli"
 	"github.com/23min/aiwf/internal/cli/add"
-	"github.com/23min/aiwf/internal/cli/authorize"
 	"github.com/23min/aiwf/internal/cli/cancel"
 	"github.com/23min/aiwf/internal/cli/cliutil"
 	"github.com/23min/aiwf/internal/cli/cliutil/testutil"
@@ -163,7 +162,7 @@ func TestCorrelationID_DiffersAcrossInvocations(t *testing.T) {
 // TestCorrelationID_PresentOnUnloggedMutatingVerb pins the universal
 // half of AC-1's envelope wiring: a mutating verb that never calls
 // logger.WithVerb at all (rename has no diagnostic-logging call site as
-// of M-0249 — add/promote/check/reallocate/edit-body/authorize/show all
+// of M-0249 — add/promote/check/reallocate/edit-body/show all
 // gained one during that milestone's own wrap review, see
 // wired_verbs_diag_test.go) still carries metadata.correlation_id — the
 // id is threaded to every mutating verb's OutputFormat, not just the
@@ -230,30 +229,6 @@ func TestCorrelationID_PresentAcrossMutatingVerbs(t *testing.T) {
 		root := setupCLITestRepo(t)
 		mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
 		envelopeCorrelationID(t, "add", "gap", "--title", "Spot-check", "--body", "## What's missing\n\nFixture prose.\n\n## Why it matters\n\nFixture prose.\n", "--actor", "human/test", "--root", root, "--format=json")
-	})
-
-	t.Run("authorize", func(t *testing.T) {
-		root := setupCLITestRepo(t)
-		mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
-		mustRun(t, "add", "epic", "--title", "Adoption", "--actor", "human/test", "--root", root)
-		mustRun(t, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Schema parser", "--actor", "human/test", "--root", root)
-		// The authorize verb's AI-target preflight requires a ritual-
-		// shape branch checkout (M-0103) — mirrors
-		// TestRender_AllPagesAreWellFormed's identical setup step. It
-		// also satisfies the G-0269 activating-promote branch guard,
-		// which requires this checkout before the milestone in_progress
-		// promote below, not after.
-		if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-adoption"); err != nil {
-			t.Fatalf("git checkout -b: %v\n%s", err, out)
-		}
-		// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
-		// milestone; seed one so the promote below exercises the
-		// correlation-id wiring, not the AC-completeness guard.
-		// M-0268/AC-2: draft -> in_progress also refuses an empty
-		// AC body; give it real prose.
-		mustRun(t, "add", "ac", "M-0001", "--title", "Parses schema", "--body-file", acBodyFixturePath(t, root), "--actor", "human/test", "--root", root)
-		mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001", "in_progress")
-		envelopeCorrelationID(t, "authorize", "--root", root, "--actor", "human/test", "M-0001", "--to", "ai/claude", "--format=json")
 	})
 
 	// add-ac and acknowledge-illegal both needed a manual fix during
@@ -362,11 +337,10 @@ func TestCorrelationID_MoveFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
 
 // TestCorrelationID_AddFallsBackWhenOutputFormatCarriesNone,
 // TestCorrelationID_PromoteFallsBackWhenOutputFormatCarriesNone,
-// TestCorrelationID_ReallocateFallsBackWhenOutputFormatCarriesNone,
-// TestCorrelationID_EditBodyFallsBackWhenOutputFormatCarriesNone, and
-// TestCorrelationID_AuthorizeFallsBackWhenOutputFormatCarriesNone
+// TestCorrelationID_ReallocateFallsBackWhenOutputFormatCarriesNone and
+// TestCorrelationID_EditBodyFallsBackWhenOutputFormatCarriesNone
 // are TestCorrelationID_FallsBackWhenOutputFormatCarriesNone's own
-// counterpart for the five verbs M-0249's wrap review wired into the
+// counterpart for the four verbs M-0249's wrap review wired into the
 // diagnostic logger (see wired_verbs_diag_test.go): each gained the
 // identical `if runID == "" { runID = logger.NewRunID() }` fallback
 // cancel.Run/move.Run already had, and each needs its own direct-Run
@@ -483,50 +457,6 @@ func TestCorrelationID_EditBodyFallsBackWhenOutputFormatCarriesNone(t *testing.T
 	rc := editbody.Run("G-0001", "human/test", root, "fallback probe", bodyFile, cliutil.OutputFormat{})
 	if rc != cliutil.ExitOK {
 		t.Fatalf("editbody.Run: rc=%d", rc)
-	}
-
-	raw, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("reading diagnostic log: %v", err)
-	}
-	var rec struct {
-		RunID string `json:"run_id"`
-	}
-	if err := json.Unmarshal(raw, &rec); err != nil {
-		t.Fatalf("diagnostic log %q not JSON: %v", raw, err)
-	}
-	if rec.RunID == "" {
-		t.Error("run_id empty even though OutputFormat carried no CorrelationID; the fallback mint did not fire")
-	}
-}
-
-func TestCorrelationID_AuthorizeFallsBackWhenOutputFormatCarriesNone(t *testing.T) {
-	root := setupCLITestRepo(t)
-	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
-	mustRun(t, "add", "epic", "--title", "Adoption", "--actor", "human/test", "--root", root)
-	mustRun(t, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Schema parser", "--actor", "human/test", "--root", root)
-	// The G-0269 activating-promote branch guard requires this
-	// checkout before the milestone in_progress promote below, not
-	// after.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-adoption"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
-	// milestone; seed one so the promote below exercises the
-	// fallback correlation-id mint, not the AC-completeness guard.
-	// M-0268/AC-2: draft -> in_progress also refuses an empty AC
-	// body; give it real prose.
-	mustRun(t, "add", "ac", "M-0001", "--title", "Parses schema", "--body-file", acBodyFixturePath(t, root), "--actor", "human/test", "--root", root)
-	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001", "in_progress")
-
-	logPath := filepath.Join(t.TempDir(), "diag.log")
-	t.Setenv("AIWF_LOG", "info")
-	t.Setenv("AIWF_LOG_FORMAT", "json")
-	t.Setenv("AIWF_LOG_FILE", logPath)
-
-	rc := authorize.Run(authorize.Options{ID: "M-0001", Actor: "human/test", Root: root, To: "ai/claude"})
-	if rc != cliutil.ExitOK {
-		t.Fatalf("authorize.Run: rc=%d", rc)
 	}
 
 	raw, err := os.ReadFile(logPath)

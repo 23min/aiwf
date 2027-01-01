@@ -9,37 +9,48 @@ tdd: required
 acs:
     - id: AC-1
       title: aiwf authorize is not a command
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-2
       title: No verb writes the scope or branch trailers
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-3
       title: trailer-verb-unknown accepts an old authorize commit
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-4
       title: The commit-msg hook refuses a new authorize commit
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-5
       title: The legal-workflow spec has no authorize or global rules
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-6
       title: No shipped skill, help text or doctor advice names aiwf authorize
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-7
       title: README and the design docs name the removed surface only as history
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-8
       title: aiwf update removes the aiwf-authorize skill
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-9
       title: The stress suite passes without authorize
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-10
       title: The end-to-end specs pass without authorize
-      status: open
+      status: met
+      tdd_phase: done
     - id: AC-11
       title: spec/check_test.py passes with no spec/scope
-      status: open
+      status: met
+      tdd_phase: done
 ---
 
 ## Goal
@@ -49,7 +60,10 @@ acs:
 
 ## Closes
 
-- (none)
+- G-0706: no doc or shipped skill describes an agent's `--actor` with a principal, so none
+  disagrees with the verbs about it (M-0369/AC-6, M-0369/AC-7).
+- G-0786: there is no `--pause` or `--resume` to refuse a repeat of (M-0369/AC-1).
+- G-0787: there is no `aiwf authorize` to act on an id two entities carry (M-0369/AC-1).
 
 ## Context
 
@@ -85,11 +99,10 @@ commits; a verb that never existed, which is still reported. **Code references**
 ### AC-4 — The commit-msg hook refuses a new authorize commit
 
 The commit-msg hook refuses a message carrying `aiwf-verb: authorize`, as it refuses any
-unregistered verb. The hook and `trailer-verb-unknown` read one registered set today, so
-the historical verb has to be known to the check and not to the hook. **Edge cases**: an
-old `authorize` commit replayed by a clean rebase or cherry-pick, for which git does not
-run the hook, and which the check accepts (M-0369/AC-3). The test calls the hook on a
-message file. **Code references**: `runCommitMsg` in
+unregistered verb. The check accepts old `authorize` commits (M-0369/AC-3), so the verb is
+known to the check and not to the hook. **Edge cases**: an old `authorize` commit replayed
+by a clean rebase or by `git cherry-pick --allow-empty`, for which git does not run the
+hook. The test calls the hook on a message file. **Code references**: `runCommitMsg` in
 `internal/cli/check/commit_msg.go`.
 
 ### AC-5 — The legal-workflow spec has no authorize or global rules
@@ -105,8 +118,8 @@ reference drops its global-restrictions section. **Code references**:
 ### AC-6 — No shipped skill, help text or doctor advice names aiwf authorize
 
 No shipped skill or ritual, command help text or `aiwf doctor` message names
-`aiwf authorize`. **Edge cases**: doctor's detached-HEAD advisory, which today gives
-running `authorize` as its reason; the rituals `aiwfx-start-epic` and
+`aiwf authorize`. **Edge cases**: doctor's detached-HEAD advisory, whose reason is
+the promotes aiwf refuses there; the rituals `aiwfx-start-epic` and
 `aiwfx-start-milestone`, whose delegation steps go; ADR-0006 lists the skill as shipped
 and gets a note. The policy that resolves a skill's backticked verbs covers the skills;
 the help and doctor text need a check of their own. **Code references**:
@@ -196,16 +209,123 @@ record exercises today is exercised on the operation records, or is named as dro
 
 ## Release note
 
+**Breaking:** `aiwf authorize` is gone, and running it exits 2 as an unknown command. Remove the
+call from any script that makes it. Nothing takes its place: an assistant you direct runs aiwf
+commands under your own identity.
+
+**Old scopes:** `authorize` commits already in history stay valid. `aiwf history` lists them
+and `aiwf check` accepts them. A scope still open stays open: `aiwf promote` and `aiwf cancel`
+no longer end it when they close its epic or milestone, and no longer write `aiwf-scope-ends`.
+
+**The commit-msg hook** refuses `aiwf-verb: authorize` in a new message. That includes amending
+or rewording an old `authorize` commit. A clean rebase of one does not run the hook. A plain
+`git cherry-pick` of one stops, because the commit is empty, and committing it then runs the hook;
+`git cherry-pick --allow-empty` carries it over.
+
+**`aiwf update`** removes the `aiwf-authorize` skill and keeps any file you added to its folder.
+The `aiwfx-start-epic` and `aiwfx-start-milestone` rituals no longer ask whether to delegate the
+work.
+
+**Changed:** on a detached HEAD, `aiwf doctor` now says that `aiwf promote` refuses to activate an
+epic or start a milestone there, and which branch to check out first.
+
 ## Decisions made during implementation
 
-- (none)
+None: every decision was made before the start, in ADR-0059, D-0113 and D-0114.
 
 ## Validation
 
+- The steps of `make check-fast`, run on 2027-01-01 in the Linux development container
+  (`go1.25.12`) on the source `162079ef3` holds. `make vet lint` and `make test` were each
+  expected to exit 0 and did: the linters reported `0 issues.`, and no package failed.
+- M-0369/AC-9, run on 2027-01-01 in the Linux development container (`go1.25.12`), on the
+  working tree that held the removal of the command and of the scenario. `make stress-tests`
+  was expected to exit 0 and did, with `ok` for `internal/stresstest` and `cmd/stresstest`.
+  The catalog lists no scenario that opens a scope:
+  `go run ./cmd/stresstest run --scenario archive-during-active-scope` was expected to
+  refuse the name and did.
+- M-0369/AC-7, run on 2027-01-01 in the same container, on the working tree that held the
+  changed documents. This search was expected to match only text about old commits or the
+  scope views, a retired rule, a dated record or the word in another sense:
+
+  ```
+  git grep -n -E 'authorize|--principal|aiwf-on-behalf-of' -- README.md CLAUDE.md docs/design docs/initiatives
+  ```
+
+  `CLAUDE.md` has no match. Why each other match stays:
+  - `README.md`: the row on `aiwf history --show-authorization`, which goes with the view in
+    M-0371.
+  - `docs/design/provenance-model.md`: the link to ADR-0059, and the section on commits
+    older releases wrote.
+  - `docs/design/design-decisions.md`: the link to ADR-0059, and the ordinary verb
+    "authorizes".
+  - `docs/design/legal-workflows-audit.md` and
+    `docs/design/legal-workflows-first-principles.md`: rows marked retired, rows on the
+    format of an older commit, the row that says a verb writes none of these trailers, and
+    the ordinary verb "authorizes" once. A retired rule keeps its row, so that a reference
+    to its id still resolves. Two rows of the audit describe `--show-authorization`.
+  - `docs/design/performance.md`: measurements of reading history, and the search for old
+    opening commits that they time.
+  - `docs/initiatives/agent-agnostic-execution-topology.md`: the title of G-0116.
+  - `docs/initiatives/agent-host-artifact-adapters.md`: the ordinary word "authorized".
+  - `docs/initiatives/tdd-cycle-subagent-boundaries.md`: the link to ADR-0059, which it
+    cites for the removal.
+  - `docs/initiatives/current-context-as-a-first-class-projection.md`: the ordinary verb
+    "authorize".
+  - `docs/initiatives/archive/verb-layer-cleanup.md`: an archived record.
+- M-0369/AC-10, run on 2027-01-01 in the same container, with Node 26.15.0, Playwright
+  1.59.1 and its Chromium headless shell 147.0.7727.15, on the working tree that held the
+  fixture change. `make e2e` was expected to exit 0 with no failed or skipped test, and
+  reported `54 passed`. The suite's setup doesn't work in this container (G-0806), so the run
+  used a browser unpacked by hand from Playwright's archive, and its libraries from unpacked
+  Ubuntu 24.04 packages through `LD_LIBRARY_PATH`. Before the change the suite failed while
+  building its fixture, at `aiwf promote M-001 in_progress`, which aiwf refuses outside the
+  epic's branch.
+- M-0369/AC-11, run on 2027-01-01 in the same container (Python 3.12.3, git 2.51.1), with
+  verifier-kit v0.5.0 at `cafe2ef`, on the working tree that held the deletion.
+  `python3 spec/check_test.py "$VK"` was expected to exit 0 and did, with
+  `77 breaks, 0 not caught as expected`; `python3 spec/check.py operation "$VK"` printed
+  `all passed`. With the scope model deleted and the script unchanged, the script stopped on
+  the missing `spec/scope/readings/reading-b.yaml`. No rule of `spec/check.py` is dropped:
+  each break made on a scope record is now made on an operation record. The forms that only
+  scope's records held are breaks of their own: a rule that rejects, one that ignores, a
+  comment among the rules, a source whose claim is a section, and a defect line that names a
+  gap.
+
 ## Deferrals
 
-- (none)
+- G-0806: `make e2e-install` doesn't make `make e2e` runnable in the devcontainer.
 
 ## Reviewer notes
 
-- (none)
+The deciding review approved the change in two parts: it read the code at `6a3ca3cfe`, and
+the docs, the records and this spec at `51abdd8c3`. Everything committed after those is
+text: code comments, one sentence of the `aiwf-add` skill with its frozen hashes, docs and
+records.
+
+What this milestone obliges a later change to do:
+
+- **No shipped text or Go string names `aiwf authorize`** (`PolicyNoNonHumanActorOffers`).
+  Owner: whoever edits a skill or a help text. Retires if a decision brings the verb back.
+- **No code outside tests builds a scope or branch trailer**
+  (`PolicyNoDelegationTrailerWrites`, which M-0368 added for three keys and which now covers
+  seven). Owner: M-0371. Retires with the constants.
+- **A removed command is added to three lists:** `retiredVerbs` in
+  `internal/cli/root_test.go`, the same list in
+  `internal/cli/integration/help_banner_drift_test.go`, and `olderReleaseVerbs` in
+  `internal/check/trailer_verb_unknown.go`, the last unless the record that removes it ends
+  its trailer value too. Owner: whoever removes the command. Nothing enforces it, and a plain
+  `aiwf check` can pass without the last entry: it reports the command's old commits only in
+  the range it judges, such as a branch ahead of its upstream or one named by `--since`.
+
+Left as they are:
+
+- `PolicyNoNonHumanActorOffers` does not see `authorize` in a list of verbs without `aiwf`
+  before it, and `PolicyNoDelegationTrailerWrites` does not see a key assigned, aliased or
+  held in a variable. Each says so, and both are left to review.
+- No test fails without the `closing != ""` guard in `FinishClosing`. It saves reading every
+  record's body when nothing was closed.
+- No test reports a catalogue cell whose id ends in `-` when its test pin ends the same way.
+- D-0074 names `branchparse.RungOf`, now `branchparse.IsRitual`. An accepted decision's text
+  is not edited, and the rule it decides is unchanged.
+- `gitops.SortedTrailers` has no caller outside tests, as before this milestone.

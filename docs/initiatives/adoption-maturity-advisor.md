@@ -283,8 +283,8 @@ Boundary against neighbours, stated so they do not bleed:
 - The `aiwf.yaml` knobs enumerated in the catalog are the class-2 measurement
   inputs.
 - `aiwf acknowledge` is the reuse target for declining a recommendation.
-- `aiwf contract`, `aiwf authorize`, per-milestone `tdd`, and `areas` are the
-  class-3 features the advisor would surface.
+- `aiwf contract`, per-milestone `tdd`, and `areas` are the class-3 features
+  the advisor would surface.
 
 ### Open gaps
 

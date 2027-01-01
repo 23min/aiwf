@@ -24,7 +24,6 @@ var projectionFindingsExemptVerbs = []struct {
 	{"setarea.go", "SetArea", "area-mistag/unknown/overlap need a touchedByEntity map built by scanning commit history, unreachable from an in-memory projection; gated by the pre-push hook's full aiwf check instead"},
 	{"setpriority.go", "SetPriority", "shares SetArea's rationale: priority has no check.Run rule computable from an in-memory projection"},
 	{"renamearea.go", "RenameArea", "shares SetArea's rationale: area-membership rules are git-history-dependent"},
-	{"authorize.go", "Authorize", "records a scope event via an empty-diff commit (Plan.AllowEmpty); no entity-content mutation exists to project"},
 	{"acknowledgeillegal.go", "AcknowledgeIllegal", "sovereign empty-diff act (Plan.AllowEmpty); no entity-content mutation to project"},
 	{"acknowledgemistag.go", "AcknowledgeMistag", "sovereign empty-diff act (Plan.AllowEmpty); no entity-content mutation to project"},
 	{"auditonly.go", "PromoteAuditOnly", "audit-only recovery mode (G24): refuses unless the entity is already at the target state, so the commit is empty-diff; nothing to project"},

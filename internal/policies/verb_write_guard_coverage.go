@@ -27,7 +27,7 @@ const (
 
 	// guardTreatmentRecordOnly means the verb's plan carries no file ops
 	// at all (Plan.AllowEmpty, no Ops), so the guard returns before
-	// examining anything. These verbs append an audit or scope record;
+	// examining anything. These verbs append an audit record;
 	// they write no entity bytes, and there is nothing for an operator's
 	// working copy to be laundered into.
 	guardTreatmentRecordOnly = "record-only"
@@ -67,7 +67,6 @@ var verbGuardTreatments = []guardTreatment{
 	// arm before reading the working tree.
 	{"AcknowledgeIllegal", guardTreatmentRecordOnly, "appends an exemption record; the plan carries no file ops"},
 	{"AcknowledgeMistag", guardTreatmentRecordOnly, "appends an acknowledgement record; the plan carries no file ops"},
-	{"Authorize", guardTreatmentRecordOnly, "opens or closes a scope via an empty-diff commit; the plan carries no file ops"},
 	{"CancelAuditOnly", guardTreatmentRecordOnly, "backfills an audit trail for a state the entity already holds; the plan carries no file ops"},
 	{"PromoteAuditOnly", guardTreatmentRecordOnly, "shares CancelAuditOnly's shape: an audit record, no file ops"},
 	{"PromoteACPhaseAuditOnly", guardTreatmentRecordOnly, "shares CancelAuditOnly's shape: an audit record, no file ops"},

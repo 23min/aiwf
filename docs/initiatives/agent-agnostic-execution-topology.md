@@ -62,7 +62,6 @@ Execution topology is adjacent to that mission, not because aiwf should own
 developer ergonomics, but because topology can affect the truth of aiwf state:
 
 - a state-transition commit can land on the wrong branch;
-- a delegated agent can act outside its authorized scope;
 - a worktree can be unreachable inside a devcontainer;
 - a worktree under `$HOME` can disappear on container rebuild;
 - duplicate nested worktrees can confuse tree loaders and policy scans;
@@ -376,8 +375,8 @@ Relevant external examples:
   boundary.
 - `docs/explorations/08-codex-compatibility-audit.md` identifies the Codex
   adapter surfaces and the need to avoid divergent instruction corpora.
-- `docs/design/provenance-model.md` provides the principal x agent x
-  scope model that execution topology must preserve.
+- `docs/design/provenance-model.md` makes every act a named human's, which
+  execution topology must preserve.
 - `docs/workflows.md` currently frames AI prompts around Claude Code "or
   any AI host"; this initiative gives that phrase a stronger technical basis.
 

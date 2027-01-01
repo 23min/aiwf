@@ -9,7 +9,7 @@ status: proposed
 
 Every mutating verb makes its own commit (kernel commitment 7), so planning dominates history. Over the ten weeks the [fewer-planning-commits research](../research/fewer-planning-commits.md) replayed, 1,883 of the 2,603 commits reachable on `main` are planning commits (§1). Most of them come in *runs*, verb commits with nothing else between them. Amend turns a run into one commit: a verb adds its operation to the commit at HEAD when that commit is the operator's own unpushed verb commit. Replayed over the window, it leaves 608 planning commits where today's verbs made 1,806, both counted without the rituals' `ROADMAP.md`-only commits (§4.1).
 
-The mechanism had to keep no state beyond git, rewrite no commit a verb did not make, and work without anyone remembering a step (§5). Amend does all three. The prototype ran it through ten git scenarios ([its report](../research/fewer-planning-commits/reports/03-amend-prototype.md)), and the [transactions model](../research/transactions/model/RESULTS-amend.md) checked it against the same conditions as the fold. Over the conditions added for amend, the rule below fails fewer of the model's cells than today's per-verb commits with either kind of pointer, or than the best fold design (§4.4).
+The mechanism had to keep no state beyond git, rewrite no commit a verb did not make, and work without anyone remembering a step (§5). Amend does all three. The prototype ran it through ten git scenarios ([its report](../research/fewer-planning-commits/reports/03-amend-prototype.md)), and the [transactions model](../research/transactions/model/RESULTS-amend.md) checked it against the same conditions as the fold. Over the conditions added for amend, the rule below fails fewer of the model's cells than today's per-verb commits with either kind of pointer, or than the best fold design (§4.4). That holds too without the three conditions whose script runs `authorize`, which ADR-0059 removes: the rule fails 387 cells, per-verb commits 391 with either kind of pointer, and the fold 395 (recounted 2027-01-01 from the matrices in RESULTS-amend.md, by the model's own `holds_live`).
 
 **Alternatives considered:**
 
@@ -39,7 +39,7 @@ A step can also be claimed twice. After a push whose reply was lost, `git pull -
 
 - **A verb amends HEAD when HEAD is the operator's own unpushed verb commit**, which means all of the following hold; otherwise it commits as today:
   - HEAD is on a branch and has one parent.
-  - Every operation HEAD records is a kernel verb's, not a ritual's, and has the new operation's actor and principal.
+  - Every operation HEAD records is a kernel verb's, not a ritual's, and has the new operation's actor.
   - The top line of HEAD's reflog is a verb's and names HEAD. Every verb writes its ref update with a reflog message beginning `aiwf:`. `git commit`, `commit --amend`, `reset`, `rebase`, `merge`, `pull`, `cherry-pick`, `checkout` and `stash` each write a line of their own; a push or a fetch writes none (§4.4).
   - No ref other than HEAD's branch contains HEAD: no other branch, tag, stash or remote-tracking ref, and no other worktree's HEAD.
   - Nothing the new operation writes names HEAD's SHA.
@@ -52,7 +52,7 @@ A step can also be claimed twice. After a push whose reply was lost, `git pull -
 - **Every verb writes `aiwf-op-time` on its own commit too.** A commit with one operation is then a group of one, and an amend appends a record without changing an earlier one: the trailer paragraph HEAD had is a prefix of the amended commit's.
 - **Readers read a commit as the operations it records.** One reader splits a commit into its operations. `aiwf history`, `aiwf show`, `aiwf status` and the render pass list operations, so an event is an operation. A commit without `aiwf-op-time` reads as a group of one, timed by its author date.
 - **`aiwf check` reads a commit's status steps in order against the commit's diff.** It skips a step whose operation one of the commit's ancestors already records: the record that counts is the first in history order, as in ADR-0057.
-- **Amend is written only where the rest is in place.** No release writes an amended commit unless it also writes ADR-0056's scope ids and ADR-0057's operation identities, and unless the release before it reads a commit with several operations.
+- **Amend is written only where the rest is in place.** No release writes an amended commit unless it also writes ADR-0057's operation identities, and unless the release before it reads a commit with several operations.
 - **Amend is on in every repository, with no setting.**
 - **Commitment 7 gains one sentence:** "The commit may replace the operator's own unpushed verb commit, carrying that commit's operations forward." The verb still makes exactly one commit, so the promise stays atomic.
 
@@ -74,15 +74,13 @@ A step can also be claimed twice. After a push whose reply was lost, `git pull -
 - **An older release misreads an amended commit** (Context), and no finding says so. A clone that stays on an older release keeps misreading.
 - **A commit made by `git commit` is never amended,** even one carrying a verb trailer, because the reflog clause refuses any HEAD a git command moved last.
 - **Signing follows today's commit path:** `commit.gpgsign` signs the amended commit. Signing, `post-rewrite` and notes under amend are not measured (§6).
-- **The orphan walk reports the commit an agent's amend replaced,** until it is taught otherwise. The amend moves the branch off that commit and no ref holds it after, so `isolation-escape-orphaned-ai-commit` names it, though its operations live on in the commit that replaced it. Measured 2026-11-15 with `aiwf` built from `main` at `417f992f7` (`-dirty`: an uncommitted doc edit and an untracked directory), git 2.51.1, Linux: `git commit --amend` of an `ai/` actor's verb commit on its epic branch drew the warning, as the prototype found ([its report](../research/fewer-planning-commits/reports/03-amend-prototype.md), R13). The walk has to tell an amend by what the replacing commit records, not by the `aiwf:` reflog message: `git update-ref -m "aiwf: …"` writes that message on a hand rewind too.
 - **What changes:**
   - the commit path in `internal/gitops`: the eligibility test, the amend, and a reflog message on every verb's ref update;
-  - a trailer key, `aiwf-op-time`, and the [provenance model](../design/provenance-model.md)'s trailer table;
+  - a trailer key, `aiwf-op-time`, and the [provenance model](../design/provenance-model.md)'s §"Trailer set";
   - one reader that splits a commit into operations, replacing every reader of aiwf trailers that takes one operation per commit;
   - on top of that reader:
     - the history readers, `aiwf status` and the render pass;
     - `fsm-history-consistent` and the other rules that read `aiwf-force`;
-    - the orphan walk (`WalkOrphanedAICommits`, `internal/check/reflog_walk.go`), which skips a replaced commit when the commit that replaced it records every one of its operations, by ADR-0057's `aiwf-op-id`;
   - the docs that state commitment 7:
     - `CLAUDE.md` and [design-decisions.md](../design/design-decisions.md) §"One git commit per mutating verb" gain the sentence, as do the rule tables that restate it;
     - [workflows.md](../workflows.md)'s "a six-step sequence below is six commits" is reworded;
@@ -108,7 +106,6 @@ Revisit it if any of these happens:
 
 ## References
 
-- [ADR-0056](ADR-0056-name-an-authorize-scope-by-a-random-id-not-its-commit-sha.md): the scope id an amended `authorize` commit keeps, where a pointer to its SHA would stop resolving.
 - [ADR-0057](ADR-0057-give-every-operation-an-identity-and-read-a-repeat-once.md): the operation identity, the reading of a repeat once, and the warning.
 - [ADR-0022](ADR-0022-verb-commits-built-via-a-temp-index-commit-tree-primitive.md): the commit-tree path that the amend extends.
 - [ADR-0036](ADR-0036-same-status-fsm-transitions-converge-to-noop-not-refusal.md): a request already satisfied makes no commit, and so amends nothing.

@@ -271,20 +271,12 @@ func DoctorReport(rootDir string, opts DoctorOptions) (lines []string, problems 
 		lines = append(lines, fmt.Sprintf("%s%s (from %s)", label("actor:"), actor, source))
 	}
 
-	// M-0161/AC-7 / G-0207: detached-HEAD advisory. Detached HEAD
-	// is a state operators reach via `git checkout <sha>`,
-	// `git worktree add --detach`, or during a `git rebase`. The
-	// `aiwf authorize` preflight refuses on detached HEAD (per
-	// AC-7's preflight refinement); surfacing the state at doctor
-	// time lets operators discover it proactively rather than via
-	// a verb refusal. Advisory severity — does NOT increment
-	// problems; lines starting with `head: detached-head ...` are
-	// the canonical substring marker for AC-7 E2E discrimination
-	// (per AC-7 body line 498's documented substring-against-stderr
-	// exception, paralleled here as substring-against-stdout for
-	// the doctor surface).
+	// A detached HEAD (left by `git checkout <sha>`, `git worktree add
+	// --detach` or a rebase in progress) is on no branch, so `aiwf promote`
+	// refuses the two promotes that must land on a particular one. Reporting
+	// it here lets an operator find out before the refusal.
 	if currentBranch(rootDir) == "" && headIsDetached(rootDir) {
-		val := "detached-head: advisory — no symbolic HEAD; checkout a ritual branch (epic/E-NNNN-<slug> / milestone/M-NNNN-<slug>) before running `aiwf authorize`, or use `--force --reason \"...\"` to override the preflight refusal."
+		val := "detached-head: advisory — HEAD is on no branch, so `aiwf promote` refuses to activate an epic or start a milestone here; first check out the branch that promote belongs on (the trunk for an epic, the epic's branch for a milestone)."
 		lines = append(lines, label("head:")+val)
 		problems = append(problems, Problem{Severity: SeverityWarn, Message: val})
 	}

@@ -524,3 +524,104 @@ matched every updated record. The inventories were sorted again.
 | `aiwf-check/SKILL.md` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` | `e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3` |
 | `aiwfx-start-epic/SKILL.md` | `bc621275db18763a0bc2c9cd8e4b1cc1f3f070a12c2f446f30b32a20ea432b72` | `a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6` |
 | `aiwfx-start-milestone/SKILL.md` | `a468660323e607cd303ab68005d686b89d2dc680e8ca605ae3e17d047b9c8d5d` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` |
+
+## Start rituals without delegation
+
+M-0369 removes the delegation steps from the two start rituals and renumbers the steps
+after them. `aiwfx-wrap-milestone`, `aiwfx-record-decision` and `wf-tdd-cycle` change only
+the start-milestone step numbers they cite. The six inventories change only the records
+listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+`init --no-prompt` with a binary built from `01af77c3b` reproduced each frozen record, and
+the source edit applied to those bytes gave the updated ones. The candidate binary's
+materialized files matched every updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwfx-record-decision/SKILL.md` | `f94f50abdb93ca954f1ddc7cd8256c6be0b0efb69875974aecb8fccb74d6167e` | `d993cd572204643befc0aab1e365823a9e96092cfc9f36e59d0b295ede403422` |
+| `aiwfx-start-epic/SKILL.md` | `a4974b118d51e8a7d1536a1dbe237d8b6ebb988bc5b3b695e74941dcf684c3e6` | `475a138c583966911fcbe120a6849284ce812a1309abf6f7843b3cd68f3dee9a` |
+| `aiwfx-start-milestone/SKILL.md` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` | `924e5dea489766b2d3c72d0f7fe6859e3497f4fb13013f8c82e123a4290c16a6` |
+| `aiwfx-wrap-milestone/SKILL.md` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` | `e6d40a0e0d2a0d01ff63efae28d86dbdbb46f65e0b5b6156774e3a30e0e47e34` |
+| `wf-tdd-cycle/SKILL.md` | `b7357134d273b3b89f17b15abcbc4ac6b03ff83d68b6666bd97224745fc8b73b` | `ee54defa6d9d10adff75e81ac1a04d6b7a0e67c6f60edc24dd9c264ffeacec07` |
+
+## The authorize skill
+
+M-0369 deletes the `aiwf-authorize` skill with its command, and `aiwf-history` and
+`aiwf-retitle` stop naming the command. The six inventories lose the record of
+`.claude/skills/aiwf-authorize/SKILL.md`, whose hash was
+`73b9fad1b35ce5e6432a77224aba81151493ff554d41fc360bad131d5fea5295`, and change only the
+records listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+Neither skill source carries an `{{aiwf:…}}` token: each, at `1dceae04e`, reproduces its
+frozen record, and the edited source gives the updated one. The ownership manifest that
+`init --no-prompt` wrote with a binary built from `01af77c3b` reproduces its frozen
+record, and the same bytes without the `aiwf-authorize` line give the updated one. The
+candidate binary's materialized files matched every updated record. The inventories were
+sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `.aiwf-owned` | `b564d2dda60a5db43898ccac1a7b40fd3d7aa77a60a5babbb8b677a1866e7e14` | `a737bffafe6601c63bb3e9c216ae8a73f11c7c98a7a8e67a9f0668ee18e73e0e` |
+| `aiwf-history/SKILL.md` | `b316a0c76cfd26f533b829cbbdcea66a7c590b55c17ecf339170cf2202828dc3` | `efde83447ceb4176501ed422ecfee31203e21f9d9e4c6a6dec9467d3e60dc3e0` |
+| `aiwf-retitle/SKILL.md` | `93f21a037a54a23b11b9059c64f2afcfaf8fcb88afeba23040aa8cdc5cd45e06` | `bf2975cf1781ae0e4a0b681860c0243ca4a97b1a6ced801974f6e7ad0dcae503` |
+
+## Closing an entity ends no scope
+
+M-0369 stops writing `aiwf-scope-ends`, and `aiwf-promote` no longer describes it. The six
+inventories change only the record listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source carries no `{{aiwf:…}}` token: at `02f2bc943` it reproduces its frozen record,
+and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-promote/SKILL.md` | `38334a1187d8dbeb47e2aa10d7b816b501f33b168a5630f811bbe6fd42dfba23` | `fe466d20f2875e3b4bbd92a8c2e764f7b49b2bb4e91e00fd02feb5efb43a5327` |
+
+## The verbs of an older release
+
+M-0369 documents in `aiwf-check` that `trailer-verb-unknown` accepts a verb only older
+releases had. The six inventories change only the record listed below; all other records
+stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source carries no `{{aiwf:…}}` token: at `4f770ea55` it reproduces its frozen record,
+and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `e95f96f901e3da5b9bf8e19a2af19a3b4eacb8ab9063d609f94a6b4afe5eb0c3` | `86e2f1d6326fee03f2bbbb64d43b87284c1ef521d2a09e62b554b6c670d88224` |
+
+## A removed verb's old commits
+
+M-0369 narrows that line of `aiwf-check`: `trailer-verb-unknown` accepts the old commits of a
+removed verb aiwf still lists, not of every verb an older release had. The six inventories
+change only the record listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source carries no `{{aiwf:…}}` token: at `17e22135f` it reproduces its frozen record,
+and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-check/SKILL.md` | `86e2f1d6326fee03f2bbbb64d43b87284c1ef521d2a09e62b554b6c670d88224` | `8340b266abfe80b86ca1b7d4424506666b79928f36480ddc67d7e84002443951` |
+
+## Who sets a milestone's TDD policy
+
+M-0369 drops from `aiwf-add` that any actor may change a milestone's TDD policy: every verb
+refuses an actor that is not human. The six inventories change only the record listed below;
+all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+The source at `51abdd8c3`, with its `{{aiwf:templates_dir}}` token replaced by
+`.claude/templates`, reproduces its frozen record, and the edited source gives the updated one. The candidate binary's materialized file
+matched the updated record. The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `aiwf-add/SKILL.md` | `a745818d1d35b97c05f30ab8306a44ec5b01dbbf319efc2a6e185eb33e0840b3` | `2df57ff54a35f6053022defbb8d2bc98c584cdbc5fd2ed93d3e5858c2e9b568a` |

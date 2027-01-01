@@ -44,107 +44,8 @@ func initRepoFor(t *testing.T, email string) (root, binDir string) {
 // Returns the working repo's root path. The bare upstream lives in
 // a sibling tempdir owned by the same test.
 
-// TestScenario_TerminalPromoteEndsMultipleParallelScopes covers
-// plan §4 #3 with the multi-scope wrinkle. Two scopes opened on the
-// same epic; terminal-promote of the epic must end BOTH atomically
-// (one aiwf-scope-ends per active scope on the entity).
-func TestScenario_TerminalPromoteEndsMultipleParallelScopes(t *testing.T) {
-	t.Parallel()
-	root, binDir := initRepoFor(t, "peter@example.com")
-	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
-		t.Fatalf("aiwf add epic: %v\n%s", err, out)
-	}
-	// M-0103: ritual branch satisfies the AI-target preflight on the
-	// first --to ai/claude open. The second --to bot/ci does not trigger
-	// the preflight (non-ai/* target).
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize 1: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "bot/ci"); err != nil {
-		t.Fatalf("authorize 2: %v\n%s", err, out)
-	}
-	// The G-0269 activating-promote branch guard expects an epic
-	// proposed → active promote to land on trunk, so switch back
-	// before it — the ritual-branch checkout above was only needed
-	// for the authorize calls' M-0103 preflight. Fast-forward main to
-	// the ritual branch's tip (not a plain checkout) so the two
-	// authorize commits stay part of main's history — the openers
-	// scan below walks HEAD's ancestry and would otherwise miss them.
-	if out, err := testutil.RunGit(root, "checkout", "main"); err != nil {
-		t.Fatalf("git checkout main: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunGit(root, "merge", "--ff-only", "epic/E-0001-engine"); err != nil {
-		t.Fatalf("git merge --ff-only: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "active"); err != nil {
-		t.Fatalf("promote active: %v\n%s", err, out)
-	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "promote", "E-0001", "done"); err != nil {
-		t.Fatalf("promote done: %v\n%s", err, out)
-	}
-	tr, err := gitops.HeadTrailers(context.Background(), root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Resolve the two opener SHAs by walking git log.
-	openersOut, err := testutil.RunGit(root, "log", "--reverse", "-E",
-		"--grep", "^aiwf-verb: authorize$",
-		"--grep", "^aiwf-scope: opened$",
-		"--grep", "^aiwf-entity: E-0001$",
-		"--all-match",
-		"--pretty=tformat:%H")
-	if err != nil {
-		t.Fatalf("git log openers: %v\n%s", err, openersOut)
-	}
-	openers := strings.Fields(strings.TrimSpace(openersOut))
-	if len(openers) != 2 {
-		t.Fatalf("expected 2 openers; got %d (%v)", len(openers), openers)
-	}
-	endsSeen := map[string]bool{}
-	for _, tr := range tr {
-		if tr.Key == gitops.TrailerScopeEnds {
-			endsSeen[tr.Value] = true
-		}
-	}
-	if len(endsSeen) != 2 {
-		t.Errorf("got %d distinct aiwf-scope-ends values, want 2; saw %v", len(endsSeen), endsSeen)
-	}
-	for _, sha := range openers {
-		if !endsSeen[sha] {
-			t.Errorf("scope-ends does not name opener %s; saw %v", sha, endsSeen)
-		}
-	}
-
-	// `aiwf show E-01` reflects both scopes ended.
-	out, err := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "E-0001")
-	if err != nil {
-		t.Fatalf("show E-01: %v\n%s", err, out)
-	}
-	var env struct {
-		Result show.ShowView `json:"result"`
-	}
-	if jErr := json.Unmarshal([]byte(out), &env); jErr != nil {
-		t.Fatalf("parse JSON: %v\n%s", jErr, out)
-	}
-	if len(env.Result.Scopes) != 2 {
-		t.Fatalf("scopes len = %d, want 2", len(env.Result.Scopes))
-	}
-	for i, s := range env.Result.Scopes {
-		if s.State != "ended" {
-			t.Errorf("scope[%d].state = %q, want ended", i, s.State)
-		}
-		if s.EndedAt == "" {
-			t.Errorf("scope[%d].ended_at empty", i)
-		}
-	}
-}
-
 // mustHeadSHA returns the full SHA of HEAD in root, t.Fatal'ing on
-// failure. Helper for tests that need to capture an authorize
-// commit's SHA right after `aiwf authorize`.
+// failure.
 func mustHeadSHA(t *testing.T, root string) string {
 	t.Helper()
 	out, err := testutil.RunGit(root, "rev-parse", "HEAD")
@@ -287,27 +188,10 @@ func TestScenario_RepeatedPauseResumeCycle(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "epic", "--title", "Engine"); err != nil {
 		t.Fatalf("add epic: %v\n%s", err, out)
 	}
-	// M-0103: --force --reason bypasses the AI-target preflight without
-	// changing branch. Cutting a feature branch here would fire the
-	// unrelated provenance-untrailered-scope-undefined warning at the
-	// final `aiwf check` (no upstream + non-main branch), breaking the
-	// test's check-output substring assertion. The override path keeps
-	// the test on master so the assertion stays valid; pause/resume —
-	// what's under test — does not depend on the open commit's flags.
-	if out, err := testutil.RunBin(t, root, binDir, nil,
-		"authorize", "E-0001", "--to", "ai/claude",
-		"--force", "--reason", "test fixture: bypass M-0103 preflight; pause/resume cycle is what's under test"); err != nil {
-		t.Fatalf("authorize: %v\n%s", err, out)
-	}
-	for i, args := range [][]string{
-		{"authorize", "E-0001", "--pause", "first pause"},
-		{"authorize", "E-0001", "--resume", "first resume"},
-		{"authorize", "E-0001", "--pause", "second pause"},
-		{"authorize", "E-0001", "--resume", "second resume"},
-	} {
-		if out, err := testutil.RunBin(t, root, binDir, nil, args...); err != nil {
-			t.Fatalf("step %d %v: %v\n%s", i, args, err, out)
-		}
+	openOldScope(t, root, "E-0001", "ai/claude")
+	for range 2 {
+		commitOldAuthorize(t, root, "E-0001", "aiwf-scope: paused", "aiwf-reason: hold")
+		commitOldAuthorize(t, root, "E-0001", "aiwf-scope: resumed", "aiwf-reason: go")
 	}
 	out, err := testutil.RunBin(t, root, binDir, nil, "show", "--format=json", "E-0001")
 	if err != nil {
@@ -323,7 +207,7 @@ func TestScenario_RepeatedPauseResumeCycle(t *testing.T) {
 		t.Fatalf("scopes len = %d, want 1", len(env.Result.Scopes))
 	}
 	if env.Result.Scopes[0].State != "active" {
-		t.Errorf("scope.state = %q, want active (after final --resume)", env.Result.Scopes[0].State)
+		t.Errorf("scope.state = %q, want active (after the last resume)", env.Result.Scopes[0].State)
 	}
 	if env.Result.Scopes[0].EventCount != 5 {
 		t.Errorf("event_count = %d, want exactly 5 (open + 4 transitions)", env.Result.Scopes[0].EventCount)

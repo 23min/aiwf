@@ -7,7 +7,6 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -83,38 +82,11 @@ func TestM0162_AC4_Bijection(t *testing.T) {
 	t.Parallel()
 
 	root := repoRoot(t)
-	refs := collectPinReferences(t, root)
+	pins := collectPinReferences(t, root)
 
 	cellsList := make([]string, 0)
 	for _, r := range branch.Rules() {
 		cellsList = append(cellsList, r.ID)
-	}
-
-	// Materialize prefix coverage: for each dynamic-prefix Pin
-	// call site (e.g., `pinCell("branch-cell-m0161-ac1-"+ident, ...)`),
-	// expand to every cell in branch.Rules() whose ID starts with
-	// the prefix. This dissolves what was a 20-entry allowlist in
-	// the original AC-4 closure (reviewer S3).
-	pins := make(map[string][]string, len(refs.Literals))
-	for k, v := range refs.Literals {
-		pins[k] = append([]string(nil), v...)
-	}
-	for _, ps := range refs.Prefixes {
-		for _, cellID := range cellsList {
-			if !strings.HasPrefix(cellID, ps.Prefix) || cellID == ps.Prefix {
-				continue
-			}
-			// Skip cells that already have a LITERAL pin: e.g.,
-			// `branch-cell-m0161-ac2-sovereign-override` is pinned
-			// literally by an inline pinCell elsewhere; the prefix
-			// expansion from the matrix would double-count.
-			if len(refs.Literals[cellID]) > 0 {
-				continue
-			}
-			if !slices.Contains(pins[cellID], ps.Site) {
-				pins[cellID] = append(pins[cellID], ps.Site)
-			}
-		}
 	}
 
 	v := evaluateBijection(cellsList, pins, bijectionAllowlist())
@@ -145,17 +117,11 @@ func TestM0162_AC4_Bijection(t *testing.T) {
 // Pin, no exceptions."
 func bijectionAllowlist() map[string]string {
 	return map[string]string{
-		// M-0158 retained corner-case cells. Each has a primary
-		// behavioral test under internal/verb/ or internal/check/.
-		// The allowlist prose is mechanically verified by
-		// TestM0162_AC4_AllowlistClaimsResolve (each "primary test
-		// TestX in internal/<dir>/" claim resolves to a real
-		// function declaration via AST walk).
-		"branch-cell-1": "primary test TestAuthorize_Open_AITarget_NoBranch_NoRitualCurrent_Refuses in internal/verb/",
-		"branch-cell-2": "primary test TestAuthorize_Open_AITarget_BranchMissing_Refuses in internal/verb/",
+		// TestM0162_AC4_AllowlistClaimsResolve verifies each "primary test
+		// TestX in internal/<dir>/" claim: it resolves to a real function
+		// declaration.
 
-		// M-0158 retained override cells.
-		"branch-cell-override-preflight":     "primary test TestAuthorize_Open_AITarget_ForceReasonBypassesPreflight in internal/verb/",
+		// M-0158 retained override cell.
 		"branch-cell-override-f-nnnn-waiver": "behavioral tests live in the F-NNNN milestone family per ADR-0003; outside E-0030 scope (documented exception inherited from M-0158/AC-5)",
 
 		// M-0160/AC-4 named cell.
@@ -167,19 +133,7 @@ func bijectionAllowlist() map[string]string {
 		// the Pin call sites under RunScenarios. The "primary test"
 		// claim names the unit-level chokepoint for the rule code;
 		// the integration ordinals carry the matrix coverage.
-		"branch-cell-detached-head-preflight": "primary test TestDetachedHEAD_AC7_PreflightRefusesWithRefinedMessage in internal/cli/integration/",
 		"branch-cell-promote-on-wrong-branch": "primary test TestPromoteOnWrongBranch_AC8_Matrix in internal/cli/integration/",
-
-		// AC-1 trunk-shape + AC-2 rung-pair dynamic cells used to
-		// require 20 allowlist entries here. Reviewer S3 finding
-		// noted this was a "trust me bro" surface. The fix: extend
-		// the AST scanner to recognize `pinCell("prefix-"+ident,
-		// ...)` and `branchtest.Pin("prefix-"+ident, ...)` as
-		// dynamic-prefix Pin sites. The bijection check then
-		// expands the prefix against branch.Rules() to credit
-		// every cell with the matching prefix as pinned. See
-		// handlePinArg() and the prefix-coverage materialization
-		// in TestM0162_AC4_Bijection.
 	}
 }
 
@@ -296,7 +250,7 @@ func describeViolations(v []bijectionViolation) string {
 	return b.String()
 }
 
-// collectPinCallSites walks every *_test.go file under
+// collectPinReferences walks every *_test.go file under
 // internal/ and extracts:
 //   - branchtest.Pin("cellID", ...) calls
 //   - pinCell("cellID", ...) calls (the integration package's wrapper)
@@ -304,39 +258,10 @@ func describeViolations(v []bijectionViolation) string {
 //     which RunScenarios converts to a Pin at runtime — for the
 //     static check the literal is equivalent evidence)
 //
-// Dynamic-string forms (`"prefix-" + var`) are NOT extracted; they
-// are enumerated by the AC-3 dynamic-cells test
-// (TestM0162_AC3_DynamicCellsPresence) which reads the matrix
-// definitions directly. AC-4's bijection inherits that coverage:
-// the dynamic cells appear in branch.Rules() and the matrix-row
-// pinCell calls at runtime contribute to Pins() — the static AC-4
-// check exempts them via the allowlist (the matrix-row cells'
-// AC-1/AC-2 prefix entries above).
-//
-// Returns pinReferences with both literal cell-ID pins and
-// dynamic-prefix pins. The caller materializes prefix coverage
-// against branch.Rules() to dissolve the original AC-4 prefix
-// allowlist (reviewer S3).
-//
-// Pattern recognized for prefixes: `pinCell("branch-cell-...-"+
-// <ident>, ...)` and `branchtest.Pin("branch-cell-...-"+<ident>,
-// ...)`. The literal portion's trailing dash signals the prefix
-// is meant to be concatenated with a matrix-row identifier; the
-// caller expands to cells with that prefix.
-type pinReferences struct {
-	Literals map[string][]string // cellID → []site
-	Prefixes []prefixSite        // dynamic "prefix-"+ident sites
-}
-
-type prefixSite struct {
-	Prefix string
-	Site   string
-}
-
-func collectPinReferences(t *testing.T, root string) pinReferences {
+// Returns cellID → the file:line sites that pin it.
+func collectPinReferences(t *testing.T, root string) map[string][]string {
 	t.Helper()
 	out := make(map[string]map[string]bool)
-	var prefixes []prefixSite
 
 	scanDirs := []string{
 		filepath.Join(root, "internal"),
@@ -387,15 +312,15 @@ func collectPinReferences(t *testing.T, root string) pinReferences {
 					}
 				}
 			}
-			// pinCell("...", ...) or pinCell("prefix-"+ident, ...) call
+			// pinCell("...", ...) call
 			if call, ok := n.(*ast.CallExpr); ok {
 				if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "pinCell" && len(call.Args) > 0 {
-					handlePinArg(call.Args[0], base, fset, out, &prefixes)
+					handlePinArg(call.Args[0], base, fset, out)
 				}
 				// branchtest.Pin("...", ...) call (qualified)
 				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Pin" {
 					if x, ok := sel.X.(*ast.Ident); ok && x.Name == "branchtest" && len(call.Args) > 0 {
-						handlePinArg(call.Args[0], base, fset, out, &prefixes)
+						handlePinArg(call.Args[0], base, fset, out)
 					}
 				}
 			}
@@ -413,47 +338,17 @@ func collectPinReferences(t *testing.T, root string) pinReferences {
 		sort.Strings(list)
 		result[cid] = list
 	}
-	return pinReferences{Literals: result, Prefixes: prefixes}
+	return result
 }
 
-// handlePinArg classifies the first argument of a pinCell or
-// branchtest.Pin call. Two shapes are recognized:
-//
-//  1. *ast.BasicLit with kind STRING — a literal cell ID. Recorded
-//     as a Pin call site for that cell.
-//  2. *ast.BinaryExpr with token.ADD, LHS literal, RHS identifier
-//     (or another non-literal) — a dynamic prefix. The literal
-//     portion ending in `-` is the prefix; recorded for later
-//     expansion against branch.Rules() so cells matching the
-//     prefix are credited as pinned without an allowlist entry.
-//
-// Other shapes (e.g., `fmt.Sprintf(...)`, function calls returning
-// strings, multi-binary `"a"+"b"+ident` concatenations, literal-on-
-// RHS forms `ident+"-suffix"`) are not currently handled. None of
-// these patterns exist in the codebase as of M-0162 close (verified
-// via grep). If they appear in a future commit, the bijection check's
-// invariants 1+2 surface the discrepancy at CI time as a cell-orphan
-// or pin-orphan finding — at which point this function should be
-// extended in-place to handle the new pattern. The doc comment
-// keeps the recognized shapes named so a future contributor sees
-// the gap immediately on opening the file.
-func handlePinArg(arg ast.Expr, base string, fset *token.FileSet, out map[string]map[string]bool, prefixes *[]prefixSite) {
+// handlePinArg records the first argument of a pinCell or branchtest.Pin
+// call when it is a literal cell ID. TestM0162_AC4_PinCallShapeRecognized
+// refuses a call whose argument is anything else.
+func handlePinArg(arg ast.Expr, base string, fset *token.FileSet, out map[string]map[string]bool) {
 	if lit, ok := arg.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 		val := strings.Trim(lit.Value, `"`)
 		if strings.HasPrefix(val, "branch-cell-") {
 			addPinSite(out, val, fmt.Sprintf("%s:%d", base, fset.Position(lit.Pos()).Line))
-		}
-		return
-	}
-	if bx, ok := arg.(*ast.BinaryExpr); ok && bx.Op == token.ADD {
-		if lit, ok := bx.X.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-			val := strings.Trim(lit.Value, `"`)
-			if strings.HasPrefix(val, "branch-cell-") && strings.HasSuffix(val, "-") {
-				*prefixes = append(*prefixes, prefixSite{
-					Prefix: val,
-					Site:   fmt.Sprintf("%s:%d", base, fset.Position(lit.Pos()).Line),
-				})
-			}
 		}
 	}
 }
