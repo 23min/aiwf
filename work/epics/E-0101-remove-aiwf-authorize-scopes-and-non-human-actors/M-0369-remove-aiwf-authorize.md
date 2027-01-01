@@ -30,7 +30,7 @@ acs:
     - id: AC-6
       title: No shipped skill, help text or doctor advice names aiwf authorize
       status: open
-      tdd_phase: red
+      tdd_phase: green
     - id: AC-7
       title: README and the design docs name the removed surface only as history
       status: open
