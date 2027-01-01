@@ -14,7 +14,7 @@ acs:
     - id: AC-2
       title: No verb writes the scope or branch trailers
       status: open
-      tdd_phase: red
+      tdd_phase: green
     - id: AC-3
       title: trailer-verb-unknown accepts an old authorize commit
       status: met
