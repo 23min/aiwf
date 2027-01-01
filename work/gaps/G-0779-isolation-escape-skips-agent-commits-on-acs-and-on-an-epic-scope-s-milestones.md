@@ -1,8 +1,10 @@
 ---
 id: G-0779
 title: isolation-escape skips agent commits on ACs and on an epic scope's milestones
-status: open
+status: addressed
 discovered_in: M-0364
+addressed_by_commit:
+    - fcd6e0dd6
 ---
 ## What's missing
 
