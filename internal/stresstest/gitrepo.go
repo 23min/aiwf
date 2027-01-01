@@ -162,11 +162,6 @@ func newSiblingWorktreesFixture(dir string) error {
 }
 
 // currentBranch returns dir's currently checked-out branch name.
-// First built for M-0243/AC-3's ArchiveDuringActiveScopeScenario, then
-// reused by AC-5's HeadDriftScenario — living in this shared
-// git-primitive file rather than staying stranded in the single-AC
-// file that first needed it, now that more than one scenario depends
-// on it.
 func currentBranch(dir string) (string, error) {
 	cmd := exec.Command("git", "symbolic-ref", "--short", "HEAD")
 	cmd.Dir = dir

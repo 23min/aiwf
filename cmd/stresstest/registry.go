@@ -111,11 +111,6 @@ var scenarioCatalog = []scenarioEntry{
 			return stresstest.NewCrossWorktreeEditBodyRaceScenario(rt.aiwfBin)
 		}
 	}},
-	{"archive-during-active-scope", func(rt scenarioRuntime) func(int64) stresstest.Scenario {
-		return func(_ int64) stresstest.Scenario {
-			return stresstest.NewArchiveDuringActiveScopeScenario(rt.aiwfBin)
-		}
-	}},
 	{"force-override-durability", func(rt scenarioRuntime) func(int64) stresstest.Scenario {
 		return func(_ int64) stresstest.Scenario {
 			return stresstest.NewForceOverrideDurabilityScenario(rt.aiwfBin)

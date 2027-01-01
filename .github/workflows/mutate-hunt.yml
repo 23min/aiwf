@@ -107,10 +107,9 @@
 #       pattern: verb_sequence.*\.go
 #     - concurrent:       concurrent_*.go, cross_worktree_*.go, parallel_branch_reallocate.go
 #       pattern: (concurrent_|cross_worktree_|parallel_branch_reallocate).*\.go
-#     - fault-injection:  force_override_durability.go, archive_during_active_scope.go,
-#                         reachability_isolation.go, disk_fault.go, mid_write_kill.go,
-#                         head_drift.go, lock_kill.go
-#       pattern: (force_override_durability|archive_during_active_scope|reachability_isolation|disk_fault|mid_write_kill|head_drift|lock_kill)\.go
+#     - fault-injection:  force_override_durability.go, reachability_isolation.go,
+#                         disk_fault.go, mid_write_kill.go, head_drift.go, lock_kill.go
+#       pattern: (force_override_durability|reachability_isolation|disk_fault|mid_write_kill|head_drift|lock_kill)\.go
 #     - shared-infra:     gitrepo.go, repeat.go, compose.go, verbenvelope.go,
 #                         scenario.go, report.go, binary.go,
 #                         promote_on_wrong_branch_detection.go, lockholder/main.go
@@ -124,7 +123,7 @@
 #   To scope a dispatch to one group, set exclude_files to the other
 #   three groups' patterns, comma-separated. Example — scope to
 #   verb-sequence only:
-#     (concurrent_|cross_worktree_|parallel_branch_reallocate).*\.go,(force_override_durability|archive_during_active_scope|reachability_isolation|disk_fault|mid_write_kill|head_drift|lock_kill)\.go,(gitrepo|repeat|compose|verbenvelope|scenario|report|binary|promote_on_wrong_branch_detection)\.go|lockholder/main\.go
+#     (concurrent_|cross_worktree_|parallel_branch_reallocate).*\.go,(force_override_durability|reachability_isolation|disk_fault|mid_write_kill|head_drift|lock_kill)\.go,(gitrepo|repeat|compose|verbenvelope|scenario|report|binary|promote_on_wrong_branch_detection)\.go|lockholder/main\.go
 #   Leave exclude_files empty for a single dispatch covering the whole
 #   pkg_pattern (today's default behavior).
 

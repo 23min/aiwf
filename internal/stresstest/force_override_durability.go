@@ -125,7 +125,7 @@ func (s *ForceOverrideDurabilityScenario) Setup(dir string) error {
 	if err != nil { //coverage:ignore defensive: see the ack-target epic add above
 		return fmt.Errorf("seeding the force-parent epic: %w", err)
 	}
-	if forceEnv.Status != "ok" { //coverage:ignore defensive: a fresh epic add under a disposable repo has no realistic collision here; the general collision-refusal mechanism is exercised elsewhere in this package (e.g. TestArchiveDuringActiveScopeScenario_RealBinary_SetupSurfacesASeedingRefusal)
+	if forceEnv.Status != "ok" { //coverage:ignore defensive: a fresh epic add under a disposable repo has no realistic collision here; the general collision-refusal mechanism is exercised elsewhere in this package (e.g. TestForceOverrideDurabilityScenario_RealBinary_SetupSurfacesASeedingRefusal)
 		return fmt.Errorf("seeding the force-parent epic: aiwf did not report ok (status=%s, error=%+v)", forceEnv.Status, forceEnv.Error)
 	}
 	forceEpicID := forceEnv.Metadata.EntityID
