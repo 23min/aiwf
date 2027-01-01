@@ -1,6 +1,7 @@
 package verb_test
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -46,6 +47,28 @@ func TestPromote_EpicActive_SucceedsOnTrunk(t *testing.T) {
 	r.must(verb.Add(r.ctx, r.tree(), entity.KindEpic, "Foundations", testActor, verb.AddOptions{}))
 	r.must(verb.Promote(r.ctx, r.tree(), "E-0001", "active", testActor, "", false, verb.PromoteOptions{}))
 
+	if e := r.tree().ByID("E-0001"); e == nil || e.Status != "active" {
+		t.Errorf("E-0001 = %+v, want status active", e)
+	}
+}
+
+// TestPromote_EpicActive_FollowsTheConfiguredTrunk: an epic activates on the
+// branch `allocate.trunk` names, whatever it is called, and on no other.
+func TestPromote_EpicActive_FollowsTheConfiguredTrunk(t *testing.T) {
+	t.Parallel()
+	r := newRunner(t)
+	if err := os.WriteFile(filepath.Join(r.root, "aiwf.yaml"), []byte("allocate:\n  trunk: refs/heads/master\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.must(verb.Add(r.ctx, r.tree(), entity.KindEpic, "Foundations", testActor, verb.AddOptions{}))
+
+	_, err := verb.Promote(r.ctx, r.tree(), "E-0001", "active", testActor, "", false, verb.PromoteOptions{})
+	if err == nil || !strings.Contains(err.Error(), `expected on "master"`) {
+		t.Fatalf("activation on main with trunk master: got %v, want a refusal naming master", err)
+	}
+
+	gitCheckoutNewBranch(t, r.root, "master")
+	r.must(verb.Promote(r.ctx, r.tree(), "E-0001", "active", testActor, "", false, verb.PromoteOptions{}))
 	if e := r.tree().ByID("E-0001"); e == nil || e.Status != "active" {
 		t.Errorf("E-0001 = %+v, want status active", e)
 	}
