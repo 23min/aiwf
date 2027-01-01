@@ -13,7 +13,7 @@ import (
 //   - Every (Kind, FromState) appearing in entity.transitions /
 //     entity.acTransitions / entity.tddPhaseTransitions has at least one
 //     corresponding cell.
-//   - Every legality verb is referenced by a transition or global rule.
+//   - Every legality verb is referenced by at least one cell.
 //   - Every legality-pertinent finding code is referenced by at least one
 //     illegal-outcome cell.
 //   - Every Rule satisfies the schema invariants (Outcome != Unspecified;
@@ -33,21 +33,6 @@ func Rules() []Rule {
 	out = append(out, acRules()...)
 	out = append(out, tddPhaseRules()...)
 	return out
-}
-
-// GlobalRules returns the cross-cutting precondition rules that are NOT
-// transition cells (ADR-0013) — kept out of [Rules] so every
-// per-cell consumer (the m0124/m0125 coverage drivers, the coordinate-
-// resolution drift arms, key-uniqueness) iterates cells only, with no
-// per-rule exclusion. Code- and verb-oriented drift arms union
-// Rules() and GlobalRules().
-//
-// Each entry carries its own comment naming what it refuses and the
-// record that authorizes it; the cells are the enumeration, so no
-// index of them is kept here to drift out of step with the slice
-// below.
-func GlobalRules() []Rule {
-	return nil
 }
 
 // Epic FSM cells: proposed → {active, cancelled}; active → {done, cancelled}.

@@ -128,12 +128,6 @@ type RuleSource struct {
 // ids), FP (R-FP-NNNN ids), Decision (D-NNNN, populated only for FP-only and
 // Conflict classes).
 //
-// Cross-cutting precondition rules without a transition coordinate
-// (ADR-0013) live in [GlobalRules], a
-// separate accessor — they are deliberately absent from [Rules] so every
-// per-cell consumer iterates cells only, with no per-rule exclusion. The
-// code- and verb-oriented AC-5 drift arms union the two.
-//
 // ID carries an explicit string identifier for
 // cells that live outside the transition keyspace — layer-4
 // branch-choreography cells (e.g. `branch-cell-promote-on-wrong-branch`). Layers 1–3 leave ID empty and continue to be keyed by the

@@ -11,14 +11,13 @@ This reference lists declared requests, their conditions and their outcomes.
 Coordinate coverage means at least one row per applicable origin and verb;
 it does not mean every possible target, argument or invocation is listed.
 A missing request is not permission. Legal rows remain subject to their
-conditions and the global restrictions below. All predicates in a row must hold.
+conditions. All predicates in a row must hold.
 Read all rows for a request; a Legal row is not standalone permission.
 
 The target is the requested target, not a claim that a refused request reaches it.
 Legal means a mutation; NoOp means success without mutation; Illegal means refusal.
 Rejection layer, strict blocking and error code describe the declared refusal.
-A blank error code means no code is declared. Blank phase states mean unset;
-blank global kind or verb fields mean the restriction is not limited by that field.
+A blank error code means no code is declared. Blank phase states mean unset.
 Empty predicate cells add no row-specific condition.
 
 This is not a complete command reference or an executable workflow guide.
@@ -188,8 +187,3 @@ for the project's commitments.
 | tdd-phase | done | promote | red | Illegal |  | verb-time | true | fsm-transition-illegal |
 | tdd-phase | done | promote | green | Illegal |  | verb-time | true | fsm-transition-illegal |
 | tdd-phase | done | promote | refactor | Illegal |  | verb-time | true | fsm-transition-illegal |
-
-## Global restrictions
-
-| Kind | Verb | Preconditions (AND) | Outcome | Rejection layer | Strict blocking | Error code |
-|---|---|---|---|---|---|---|

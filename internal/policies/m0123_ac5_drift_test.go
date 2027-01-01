@@ -14,6 +14,7 @@ import (
 	"github.com/23min/aiwf/internal/codes"
 	"github.com/23min/aiwf/internal/entity"
 	"github.com/23min/aiwf/internal/workflows/spec"
+	"github.com/23min/aiwf/internal/workflows/spec/branch"
 )
 
 // AC-5 — bidirectional drift policy between spec.Rules()/AntiRules() and
@@ -144,8 +145,8 @@ var nonLegalityVerbAllowlist = map[string]string{
 }
 
 // TestM0123_AC5_ImplToSpec_VerbsCovered asserts every top-level Cobra verb
-// is either referenced by a transition or global rule, or
-// listed in nonLegalityVerbAllowlist with a rationale.
+// is either referenced by a rule or listed in nonLegalityVerbAllowlist with
+// a rationale.
 //
 // The verb set is sourced via findTopLevelVerbs (the existing AST walker
 // from skill_coverage.go) so a new AddCommand call in root.go grows the
@@ -159,7 +160,7 @@ func TestM0123_AC5_ImplToSpec_VerbsCovered(t *testing.T) {
 	}
 
 	verbsInSpec := map[string]bool{}
-	for _, r := range append(spec.Rules(), spec.GlobalRules()...) {
+	for _, r := range spec.Rules() {
 		verbsInSpec[r.Verb] = true
 	}
 
@@ -170,7 +171,7 @@ func TestM0123_AC5_ImplToSpec_VerbsCovered(t *testing.T) {
 		if _, allowlisted := nonLegalityVerbAllowlist[verb]; allowlisted {
 			continue
 		}
-		t.Errorf("top-level Cobra verb %q is not referenced by Rules() or GlobalRules() AND has no nonLegalityVerbAllowlist entry — declare its legality rule or add an allowlist entry with a rationale", verb)
+		t.Errorf("top-level Cobra verb %q is not referenced by Rules() AND has no nonLegalityVerbAllowlist entry — declare its legality rule or add an allowlist entry with a rationale", verb)
 	}
 }
 
@@ -232,10 +233,11 @@ func TestM0123_AC5_SpecToImpl_FromStatesResolve(t *testing.T) {
 	}
 }
 
-// TestM0123_AC5_SpecToImpl_VerbsResolve asserts every Rule's Verb is a
-// real top-level Cobra verb. Drift would mean a spec cell pointing at a
-// fiction verb — e.g., a typo'd "promot" or a stale name after a verb
-// rename.
+// TestM0123_AC5_SpecToImpl_VerbsResolve asserts every Rule's Verb, in the
+// transition table and among the branch cells, is a real top-level Cobra
+// verb. Drift would mean a spec cell pointing at a fiction verb — e.g., a
+// typo'd "promot" or the name of a removed command. A branch cell for a
+// check rule names no verb.
 func TestM0123_AC5_SpecToImpl_VerbsResolve(t *testing.T) {
 	t.Parallel()
 
@@ -247,6 +249,11 @@ func TestM0123_AC5_SpecToImpl_VerbsResolve(t *testing.T) {
 	for i, r := range spec.Rules() {
 		if _, ok := verbs[r.Verb]; !ok {
 			t.Errorf("Rules()[%d] (Kind=%q, FromState=%q): Verb=%q does not resolve to a real top-level Cobra verb", i, r.Kind, r.FromState, r.Verb)
+		}
+	}
+	for _, r := range branch.Rules() {
+		if _, ok := verbs[r.Verb]; r.Verb != "" && !ok {
+			t.Errorf("branch.Rules() cell %q: Verb=%q does not resolve to a real top-level Cobra verb", r.ID, r.Verb)
 		}
 	}
 }
@@ -283,10 +290,6 @@ var deferredImplErrorCodes = map[string]string{
 // `Code: "..."` composite-literal fields. The set is the canonical
 // impl-side surface for finding codes; AC-5's spec→impl arm closes the
 // reverse direction.
-//
-// Cells AND global rules (spec.GlobalRules(), ADR-0013) are both checked:
-// a code-oriented arm must see every illegal rule's code regardless of
-// whether it carries a cell coordinate.
 func TestM0123_AC5_SpecToImpl_ErrorCodesResolve(t *testing.T) {
 	t.Parallel()
 
@@ -295,7 +298,7 @@ func TestM0123_AC5_SpecToImpl_ErrorCodesResolve(t *testing.T) {
 		t.Fatalf("collectImplFindingCodes: %v", err)
 	}
 
-	for i, r := range append(spec.Rules(), spec.GlobalRules()...) {
+	for i, r := range spec.Rules() {
 		if r.Outcome != spec.OutcomeIllegal || r.ExpectedErrorCode == "" {
 			continue
 		}
@@ -333,12 +336,10 @@ func unreferencedLegalityCodes(legality []string, specIllegalCodes map[string]bo
 }
 
 // specIllegalErrorCodes returns the set of non-empty ExpectedErrorCodes
-// across all OutcomeIllegal spec rules — cells (spec.Rules()) AND global
-// rules (spec.GlobalRules(), ADR-0013). The fourth arm needs every
-// illegal rule's code regardless of cell coordinate.
+// across all OutcomeIllegal spec rules.
 func specIllegalErrorCodes() map[string]bool {
 	out := map[string]bool{}
-	rules := append(spec.Rules(), spec.GlobalRules()...)
+	rules := spec.Rules()
 	for i := range rules {
 		r := &rules[i]
 		if r.Outcome != spec.OutcomeIllegal || r.ExpectedErrorCode == "" {
