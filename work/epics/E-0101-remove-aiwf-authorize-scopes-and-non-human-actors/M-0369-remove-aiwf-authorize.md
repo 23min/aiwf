@@ -35,6 +35,7 @@ acs:
     - id: AC-8
       title: aiwf update removes the aiwf-authorize skill
       status: open
+      tdd_phase: red
     - id: AC-9
       title: The stress suite passes without authorize
       status: open
