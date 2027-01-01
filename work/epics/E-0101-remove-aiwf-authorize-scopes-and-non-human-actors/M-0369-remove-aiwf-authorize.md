@@ -45,7 +45,7 @@ acs:
       tdd_phase: done
     - id: AC-10
       title: The end-to-end specs pass without authorize
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-11
       title: spec/check_test.py passes with no spec/scope
