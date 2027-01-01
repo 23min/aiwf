@@ -749,9 +749,8 @@ func TestApply_RefusesConflictingPreStagedPath_NestedInDirectoryMove(t *testing.
 	}
 }
 
-// TestApply_AllowEmptyPreservesUnrelatedStaged: an authorize /
-// audit-only plan (AllowEmpty=true, no Ops) records an event with
-// no file diff. With the stash-isolation fix, pre-existing staged
+// TestApply_AllowEmptyPreservesUnrelatedStaged: an audit-only plan
+// (AllowEmpty=true, no Ops) records an event with no file diff. With the stash-isolation fix, pre-existing staged
 // changes are pushed before the commit, the empty commit lands with
 // trailers only, then the stash is popped — the user's staged work
 // is back in the index for their next commit.
@@ -769,8 +768,8 @@ func TestApply_AllowEmptyPreservesUnrelatedStaged(t *testing.T) {
 	}
 
 	plan := &verb.Plan{
-		Subject:    "aiwf authorize E-01 [test]",
-		Trailers:   []gitops.Trailer{{Key: "aiwf-verb", Value: "authorize"}},
+		Subject:    "aiwf cancel E-01 [audit-only]",
+		Trailers:   []gitops.Trailer{{Key: "aiwf-verb", Value: "cancel"}},
 		AllowEmpty: true,
 	}
 	if _, err := verb.Apply(r.ctx, r.root, plan); err != nil {
@@ -799,13 +798,13 @@ func TestApply_AllowEmptyPreservesUnrelatedStaged(t *testing.T) {
 
 // TestApply_AllowEmptyOnCleanIndex: the positive path — when the
 // index is clean, an allow-empty plan still commits trailers-only
-// the way authorize / --audit-only have always done.
+// the way --audit-only does.
 func TestApply_AllowEmptyOnCleanIndex(t *testing.T) {
 	t.Parallel()
 	r := newApplyTestRepo(t)
 	plan := &verb.Plan{
-		Subject:    "aiwf authorize E-01 [test]",
-		Trailers:   []gitops.Trailer{{Key: "aiwf-verb", Value: "authorize"}},
+		Subject:    "aiwf cancel E-01 [audit-only]",
+		Trailers:   []gitops.Trailer{{Key: "aiwf-verb", Value: "cancel"}},
 		AllowEmpty: true,
 	}
 	if _, err := verb.Apply(r.ctx, r.root, plan); err != nil {

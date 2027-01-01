@@ -198,8 +198,8 @@ func TestReadFromHEAD(t *testing.T) {
 }
 
 // TestCommitAllowEmpty: a commit with no staged changes lands when
-// allow-empty is in effect, with the trailer set intact. Used by
-// `aiwf authorize` and the `--audit-only` recovery mode (plan step 5b).
+// allow-empty is in effect, with the trailer set intact, as an
+// `--audit-only` commit needs.
 func TestCommitAllowEmpty(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

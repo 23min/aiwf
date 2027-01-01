@@ -98,10 +98,10 @@ func IsLegalScopeTransition(from, to State) bool {
 //   - Each aiwf-scope-ends trailer, on any commit, ends the scope opened
 //     by the commit it names, unless that scope has already ended.
 //
-// The verb refuses a pause or resume no scope can make, but history can
-// still hold one: merging two branches that each paused the entity's only
-// active scope leaves the second pause with none to move. Replay skips it,
-// so the entity's scopes still read rather than the whole history failing.
+// History can hold a pause or resume that no scope can make: merging two
+// branches that each paused the entity's only active scope leaves the second
+// pause with none to move. Replay skips it, so the entity's scopes still read
+// rather than the whole history failing.
 //
 // The function is pure: no I/O, no git subprocess.
 func Replay(commits []Commit) []*Scope {

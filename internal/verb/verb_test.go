@@ -20,7 +20,7 @@ const testActor = "human/test"
 // load-bearing section the G-0326 empty-body gate checks for kind k,
 // for tests that create a gap/decision/adr/contract fixture as
 // scaffolding for something else under test (a promote resolver, a
-// cancel, a move, a reallocate, an authorize refusal...) rather than
+// cancel, a move, a reallocate...) rather than
 // testing body content itself. Real per-kind prose rather than a
 // single placeholder line, since the gate walks named `## <Section>`
 // headings. Returns nil for kinds the gate doesn't apply to.

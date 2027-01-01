@@ -27,7 +27,7 @@ const (
 
 	// guardTreatmentRecordOnly means the verb's plan carries no file ops
 	// at all (Plan.AllowEmpty, no Ops), so the guard returns before
-	// examining anything. These verbs append an audit or scope record;
+	// examining anything. These verbs append an audit record;
 	// they write no entity bytes, and there is nothing for an operator's
 	// working copy to be laundered into.
 	guardTreatmentRecordOnly = "record-only"

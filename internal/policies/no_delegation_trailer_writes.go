@@ -16,8 +16,9 @@ var delegationTrailerBans = []lineBan{{
 // releases wrote, names the constants outside a Key field and does not match.
 //
 // It matches the keyed literal on one line, the form this repository builds
-// trailers in. A key reached through a variable or an aliased import, or written
-// on the line after its field name, is left to review.
+// trailers in. A key assigned to the field afterwards, reached through a variable
+// or an aliased import, or written on the line after its field name, is left to
+// review.
 func PolicyNoDelegationTrailerWrites(root string) ([]Violation, error) {
 	files, err := WalkGoFiles(root, true)
 	if err != nil { //coverage:ignore defensive: WalkGoFiles errors only when the scan root is unreadable, which every other policy in this package would fail on first
