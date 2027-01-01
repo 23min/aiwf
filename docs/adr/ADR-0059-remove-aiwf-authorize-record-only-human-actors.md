@@ -8,6 +8,12 @@ supersedes:
 ---
 > **Date:** 2026-12-27 · **Decided by:** human/peter
 
+> **Revised by D-0113 and D-0114.** D-0113: a non-human actor is refused as
+> invalid input, with exit 2 and no finding code; and this decision supersedes
+> ADR-0013 instead of keeping it in force, so the `GlobalRules()` accessor goes
+> too. D-0114: the actor rule also judges a commit that carries
+> `aiwf-force-for` or `aiwf-audit-only`.
+
 ## Context
 
 `aiwf authorize` opens a scope on an epic or milestone, within which a non-human
