@@ -15,7 +15,7 @@ acs:
       status: open
     - id: AC-3
       title: trailer-verb-unknown accepts an old authorize commit
-      status: open
+      status: met
       tdd_phase: done
     - id: AC-4
       title: The commit-msg hook refuses a new authorize commit
