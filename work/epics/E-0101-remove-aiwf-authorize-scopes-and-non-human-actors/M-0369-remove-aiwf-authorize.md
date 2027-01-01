@@ -39,7 +39,7 @@ acs:
     - id: AC-9
       title: The stress suite passes without authorize
       status: open
-      tdd_phase: red
+      tdd_phase: green
     - id: AC-10
       title: The end-to-end specs pass without authorize
       status: open
