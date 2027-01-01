@@ -1,8 +1,10 @@
 ---
 id: G-0751
 title: aiwf check cannot tell a rebased authorize commit from a missing one
-status: open
+status: addressed
 priority: medium
+addressed_by_commit:
+    - 86dda6e19
 ---
 ## What's missing
 
