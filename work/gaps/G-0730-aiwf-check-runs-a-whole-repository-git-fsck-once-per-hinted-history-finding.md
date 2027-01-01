@@ -1,9 +1,11 @@
 ---
 id: G-0730
 title: aiwf check runs a whole-repository git fsck once per hinted history finding
-status: open
+status: addressed
 priority: medium
 discovered_in: E-0092
+addressed_by_commit:
+    - d1c8f208c35dc614f2c15d5bdd7a73b1da9ae133
 ---
 ## What's missing
 

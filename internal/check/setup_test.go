@@ -12,10 +12,10 @@ import (
 // t.Parallel; the values are immutable for the lifetime of the
 // test binary, so once-setup is correct.
 //
-// check itself doesn't invoke git, but the template is uniform
-// across internal/* per M-0091.
+// The template is uniform across internal/* per M-0091.
 //
-// Serial tests: none. Every Test* function uses t.TempDir or
+// Serial tests: TestFSMHistoryConsistent_DanglingScanIsSharedByFindings,
+// which sets GIT_TRACE. Every other Test* function uses t.TempDir or
 // in-memory tree fixtures; no shared package-level state.
 func TestMain(m *testing.M) {
 	os.Setenv("GIT_AUTHOR_NAME", "aiwf-test")
