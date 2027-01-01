@@ -19,22 +19,20 @@ import (
 // is O(2 + acks) — constant in the consumer-tree size for the hot
 // path.
 //
-// The budget: 50 entities × 4 status-change commits each = ~200
-// status-change observations. Post-retrofit completes in well under
-// 1 second on a real devcontainer. We set 10 seconds as the
-// regression budget — generous over the post-retrofit baseline, but
-// tight enough that re-introducing per-entity exec.Command at the
-// kernel-tree scale (~331 entities ⇒ ~1700 commits at this fixture's
-// density) would push the fixture's runtime past 10s and fire the
-// assertion.
+// The budget: 50 entities × 4 commits each, two of them status
+// changes = 100 status-change observations. The rule takes about
+// 0.15 s on it (measured 2027-01-01, devcontainer). The budget is set
+// far above that, at 10 seconds, because wall-time tests are
+// clock-dependent and CI runners vary. It therefore catches only a
+// gross regression: one `git fsck` per observation took 5 s and
+// passed. A process count that matters needs a test that counts, as
+// TestFSMHistoryConsistent_DanglingScanIsSharedByFindings does.
 //
-// Flake risk: wall-time tests are clock-dependent. The 10s budget is
-// deliberately 10× generous over the measured post-retrofit runtime
-// to absorb CI runner variance. If this assertion fires without an
-// obvious code change, suspect runner load before suspecting a
-// regression — but DO investigate, because the silent-swallow this
-// milestone closed was first detected as exactly this kind of
-// "tests passed but performance degraded" signal.
+// If this assertion fires without an obvious code change, suspect
+// runner load before suspecting a regression — but DO investigate,
+// because the silent-swallow this milestone closed was first detected
+// as exactly this kind of "tests passed but performance degraded"
+// signal.
 //
 // The aiwf-tests trailer on this AC's promote commit records the
 // post-retrofit runtime (chosen at AC-7 wrap time) so future runs
@@ -47,9 +45,9 @@ func TestFSMHistoryConsistent_PerfBudget(t *testing.T) {
 	)
 	r := newRepoFixture(t)
 
-	// Build a fixture of `entityCount` epics, each cycled through
-	// 4 status-change commits (proposed → active → done, with a
-	// retitle commit between to add a per-entity touch volume).
+	// Build a fixture of `entityCount` epics of 4 commits each: added
+	// at proposed, promoted to active, then to done, then retitled to
+	// add a per-entity touch volume.
 	// The transitions deliberately include proposed → active (a
 	// sovereign-act-shape change) so the predicates fire on every
 	// entity, exercising the full observation→finding path.
