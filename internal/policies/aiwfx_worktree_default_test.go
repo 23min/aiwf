@@ -10,7 +10,7 @@ import (
 // aiwfx_start_milestone_test.go. Host-fragment selection and generated Claude
 // compatibility are checked in the skills and CLI integration packages.
 
-// findStartMilestoneCutSection locates the `### 5. Cut the milestone branch`
+// findStartMilestoneCutSection locates the `Cut the milestone branch`
 // subsection inside `## Workflow`. Heading-content driven (case-insensitive
 // match on "cut") so a future reshuffle that moves the step to a different
 // number does not silently break the structural check — what matters is that

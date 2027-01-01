@@ -503,10 +503,10 @@ func (c *Config) AllocateTrunkRef() (ref string, explicit bool) {
 //	refs/remotes/<remote>/<name>  →  <name>
 //	refs/heads/<name>             →  <name>
 //
-// The branch guards on `aiwf add` and `aiwf promote`, and the matching
-// check rule, read it so they honor the operator's configured trunk name
-// rather than hardcoding the literal `"main"`. Pure: no git access, no
-// I/O — the config's value is the single source of truth.
+// The branch guard on `aiwf promote` and the matching check rule read it
+// so they honor the operator's configured trunk name rather than
+// hardcoding the literal `"main"`. Pure: no git access, no I/O — the
+// config's value is the single source of truth.
 //
 // Returns the empty string when the configured ref does not have a
 // parseable last segment (`"garbage"` with no slash, `"refs/heads/"`

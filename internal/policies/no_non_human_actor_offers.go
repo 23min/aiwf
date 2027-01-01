@@ -33,8 +33,9 @@ var delegationOfferBans = append(slices.Clone(nonHumanActorBans), lineBan{
 // shipped surfaces and the strings do not name aiwf authorize either; the docs
 // may, as history.
 //
-// It matches the flags as they are typed. Prose that suggests a non-human actor
-// without spelling a flag is left to review.
+// It matches the flags and the command as they are typed. Prose that suggests a
+// non-human actor without spelling a flag, or that lists `authorize` among verbs
+// without `aiwf` before it, is left to review.
 func PolicyNoNonHumanActorOffers(root string) ([]Violation, error) {
 	newViolation := func() Violation {
 		return Violation{Policy: "no-non-human-actor-offers"}
