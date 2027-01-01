@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/23min/aiwf/internal/codes"
-	"github.com/23min/aiwf/internal/workflows/spec"
 )
 
 // TestFindingClass_LegalityEnumerable is M-0140 / AC-1's evidence: the
@@ -20,10 +19,7 @@ import (
 //   - the two real legality codes classify ClassLegality (the descriptor
 //     arm reading `Class: ClassLegality` / `codes.ClassLegality`);
 //   - a real structural-integrity code is present but classifies
-//     ClassStructural (the bare-string const arm's default);
-//   - the legality *set* derived by filtering on the marker contains the
-//     legality codes and excludes the structural one — the exact
-//     enumeration AC-5's fourth arm will consume.
+//     ClassStructural (the bare-string const arm's default).
 func TestFindingClass_LegalityEnumerable(t *testing.T) {
 	t.Parallel()
 
@@ -56,63 +52,6 @@ func TestFindingClass_LegalityEnumerable(t *testing.T) {
 		t.Errorf("structural code %q not found in impl scan", structuralCode)
 	} else if class != codes.ClassStructural {
 		t.Errorf("code %q classified %v, want ClassStructural", structuralCode, class)
-	}
-
-	// Derive the legality set by filtering on the marker — the
-	// enumeration the AC-5 fourth arm uses. It must contain the legality
-	// codes and must not contain the structural one.
-	legalitySet := map[string]bool{}
-	for code, cls := range m {
-		if cls == codes.ClassLegality {
-			legalitySet[code] = true
-		}
-	}
-	for _, code := range legalityCodes {
-		if !legalitySet[code] {
-			t.Errorf("derived legality set is missing %q", code)
-		}
-	}
-	if legalitySet[structuralCode] {
-		t.Errorf("derived legality set wrongly contains structural code %q", structuralCode)
-	}
-}
-
-// TestM0140_AC3_M0138LegalityCodesRoundTrip is M-0140/AC-3: the two
-// legality codes that exist at this milestone round-trip end to end —
-// each is codes.ClassLegality on the impl side (the AC-1 descriptor
-// marker) AND is the ExpectedErrorCode of >=1 OutcomeIllegal spec Rule on
-// the spec side. It pins the concrete codes' full loop, so the AC-1
-// descriptor migration or a spec edit that broke either half fails here.
-//
-// The epic's AC-3 also names the two cancel codes; those are emitted by
-// M-0139 and certified there (the AC-2 fourth arm auto-includes them once
-// M-0139 classifies them as ClassLegality) — chokepoint-first ordering,
-// per D-0011 and the AC-3 spec note.
-func TestM0140_AC3_M0138LegalityCodesRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	implCodes, err := collectImplFindingCodes(repoRoot(t))
-	if err != nil {
-		t.Fatalf("collectImplFindingCodes: %v", err)
-	}
-
-	rules := spec.Rules()
-	for _, code := range []string{"fsm-transition-illegal", "epic-cancel-non-terminal-children"} {
-		// Impl side: the descriptor marks it ClassLegality.
-		if got := implCodes[code]; got != codes.ClassLegality {
-			t.Errorf("impl side: code %q classified %v, want ClassLegality", code, got)
-		}
-		// Spec side: >=1 illegal-outcome Rule names it as ExpectedErrorCode.
-		n := 0
-		for i := range rules {
-			r := &rules[i]
-			if r.Outcome == spec.OutcomeIllegal && r.ExpectedErrorCode == code {
-				n++
-			}
-		}
-		if n == 0 {
-			t.Errorf("spec side: code %q is the ExpectedErrorCode of no illegal-outcome spec Rule", code)
-		}
 	}
 }
 

@@ -11,35 +11,17 @@ import (
 	"testing"
 )
 
-// TestM0162_AC4_AllowlistClaimsResolve pins the cross-AC-4
-// reviewer R1-T4 finding: the allowlist at bijectionAllowlist()
-// has prose claims of the form "primary test TestX in
-// internal/cli/<dir>/" — without mechanical verification, those
-// claims rot silently when the named test is renamed or moved.
-//
-// This test parses each allowlist entry's prose, extracts the
-// expected test function name (the first identifier matching
-// `Test\w+` after "primary test "), and the expected package
-// directory (the path between "in " and a trailing slash). It
-// then walks that directory's *_test.go files and asserts at
-// least one function with that name exists.
+// TestM0162_AC4_AllowlistClaimsResolve pins the prose claims of
+// bijectionAllowlist(): each entry reads "primary test TestX in
+// internal/<dir>/", and a function of that name must exist in a
+// *_test.go file under that directory.
 //
 // Sabotage-verifiable: rename or move a test the allowlist names and
 // this test fires naming it.
 //
 // The allowlist entry for branch-cell-override-f-nnnn-waiver is
 // exempted (the F-NNNN milestone family is outside E-0030 scope,
-// per the inherited M-0158/AC-5 exception). An entry that names a
-// directory and no test function claims a cell family — for those, the
-// test asserts at least one test in that directory.
-//
-// Patterns handled:
-//   - "primary test TestX in internal/cli/Y/" → assert TestX
-//     exists in internal/cli/Y/
-//   - "primary verb test in internal/verb/" → assert at least
-//     one test exists in internal/verb/ (cell-family claim)
-//   - "primary unit test in internal/<dir>/" → assert at least
-//     one test exists in that dir (cell-family claim)
+// per the inherited M-0158/AC-5 exception).
 //
 // **Scope of mechanical guarantee.** This test enforces
 // EXISTENCE — the named test function declaration is present
@@ -72,12 +54,7 @@ func TestM0162_AC4_AllowlistClaimsResolve(t *testing.T) {
 	root := repoRoot(t)
 	allow := bijectionAllowlist()
 
-	// Regex for "TestX" — captures Go test function names including
-	// the truncated "..." placeholder form (e.g.,
-	// "TestPromote_..._WrongBranch_Refuses"). The character
-	// class `[\w.]` admits letters/digits/underscore/dot so the
-	// match extends through the placeholder.
-	testNameRe := regexp.MustCompile(`primary test (Test[\w.]+)`)
+	testNameRe := regexp.MustCompile(`primary test (Test\w+)`)
 	// Regex for "in internal/<path>/" — capture the path.
 	dirRe := regexp.MustCompile(`in (internal/[a-z][a-z0-9_/-]*[a-z0-9])/?`)
 
@@ -97,35 +74,12 @@ func TestM0162_AC4_AllowlistClaimsResolve(t *testing.T) {
 		absDir := filepath.Join(root, filepath.FromSlash(dir))
 
 		tnMatch := testNameRe.FindStringSubmatch(prose)
-		if tnMatch != nil {
-			// Specific test name claim — verify the named test exists.
-			testName := tnMatch[1]
-			// Strip a trailing "..._<something>" placeholder if the
-			// claim used the truncated form (e.g.,
-			// "TestPromote_..._WrongBranch_Refuses"). The "..."
-			// segment can match any test function whose name contains
-			// the prefix AND the suffix.
-			if strings.Contains(testName, "...") {
-				parts := strings.Split(testName, "...")
-				if len(parts) != 2 {
-					t.Errorf("M-0162/AC-4 allowlist[%q]: malformed truncated test name %q", cellID, testName)
-					continue
-				}
-				if !anyTestMatches(t, absDir, parts[0], parts[1]) {
-					t.Errorf("M-0162/AC-4 allowlist[%q]: no test in %s matches pattern %q*%q\n  prose: %q", cellID, dir, parts[0], parts[1], prose)
-				}
-				continue
-			}
-			if !testExistsInDir(t, absDir, testName) {
-				t.Errorf("M-0162/AC-4 allowlist[%q]: test %s not found in %s\n  prose: %q", cellID, testName, dir, prose)
-			}
+		if tnMatch == nil {
+			t.Errorf("M-0162/AC-4 allowlist[%q]: prose %q names no test (`primary test TestX`)", cellID, prose)
 			continue
 		}
-
-		// Cell-family claim (no specific TestX named) — assert at
-		// least one test exists in the directory.
-		if !atLeastOneTestInDir(t, absDir) {
-			t.Errorf("M-0162/AC-4 allowlist[%q]: no test functions found in %s\n  prose: %q", cellID, dir, prose)
+		if !testExistsInDir(t, absDir, tnMatch[1]) {
+			t.Errorf("M-0162/AC-4 allowlist[%q]: test %s not found in %s\n  prose: %q", cellID, tnMatch[1], dir, prose)
 		}
 	}
 }
@@ -150,69 +104,6 @@ func testExistsInDir(t *testing.T, dir, testName string) bool {
 				continue
 			}
 			if fd.Name.Name == testName {
-				found = true
-				return filepath.SkipAll
-			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatalf("walk %s: %v", dir, err)
-	}
-	return found
-}
-
-// anyTestMatches reports whether any test in dir has a name
-// matching prefix*suffix.
-func anyTestMatches(t *testing.T, dir, prefix, suffix string) bool {
-	t.Helper()
-	found := false
-	if err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || found || entry.IsDir() || !strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		fset := token.NewFileSet()
-		f, perr := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if perr != nil {
-			return nil
-		}
-		for _, decl := range f.Decls {
-			fd, ok := decl.(*ast.FuncDecl)
-			if !ok {
-				continue
-			}
-			name := fd.Name.Name
-			if strings.HasPrefix(name, prefix) && strings.HasSuffix(name, suffix) {
-				found = true
-				return filepath.SkipAll
-			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatalf("walk %s: %v", dir, err)
-	}
-	return found
-}
-
-// atLeastOneTestInDir reports whether dir contains at least one
-// test function (Test* in any *_test.go).
-func atLeastOneTestInDir(t *testing.T, dir string) bool {
-	t.Helper()
-	found := false
-	if err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || found || entry.IsDir() || !strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		fset := token.NewFileSet()
-		f, perr := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if perr != nil {
-			return nil
-		}
-		for _, decl := range f.Decls {
-			fd, ok := decl.(*ast.FuncDecl)
-			if !ok {
-				continue
-			}
-			if strings.HasPrefix(fd.Name.Name, "Test") {
 				found = true
 				return filepath.SkipAll
 			}

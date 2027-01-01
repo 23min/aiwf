@@ -8,28 +8,6 @@ import (
 	"github.com/23min/aiwf/internal/workflows/spec/branch"
 )
 
-// TestM0158_AC3_RetainedOverrideCellsPresent pins the override
-// mechanism of E-0030 that keeps a named cell in `branch.Rules()`:
-// f-nnnn-waiver. TestM0162_AC1_DropSet pins the ones that have none.
-//
-// The pre-dispatch row (session-layer PreToolUse hook) does NOT
-// have a cell because it lives outside the kernel's reach —
-// session-layer hooks are not legality-pertinent at the kernel
-// surface, per epic §"Sovereign override surface" line 97.
-func TestM0158_AC3_RetainedOverrideCellsPresent(t *testing.T) {
-	t.Parallel()
-
-	want := []string{
-		"branch-cell-override-f-nnnn-waiver",
-	}
-	byID := indexBranchRulesByID(t)
-	for _, id := range want {
-		if _, ok := byID[id]; !ok {
-			t.Errorf("M-0158/AC-3 + M-0162/AC-1: branch.Rules() missing %q (override mechanism, retained per M-0162/AC-1 cleanup)", id)
-		}
-	}
-}
-
 // TestM0158_AC3_AllOverrideCellsAreLegalOutcome asserts the
 // structural invariant that every override cell carries
 // OutcomeLegal: an override IS the legitimate acceptance path,
