@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -193,9 +194,10 @@ func fsmHistoryConsistentWithDeps(ctx context.Context, root string, t *tree.Tree
 	// once by the CLI gather layer in internal/cli/check/) rather
 	// than via a rule-internal walkAcknowledgedSHAs call. The
 	// pre-lift line was: ackedSHAs := walkAcknowledgedSHAs(ctx, root)
-	danglingHint := func(sha string) string {
-		return findDanglingAckHint(ctx, root, sha)
-	}
+	danglingHints := sync.OnceValue(func() map[string]string {
+		return findDanglingAckHints(ctx, root)
+	})
+	danglingHint := func(sha string) string { return danglingHints()[sha] }
 	findings = append(findings, illegalTransitionFindings(observations, ackedSHAs, danglingHint)...)
 	findings = append(findings, forcedUntraileredFindings(observations, ackedSHAs, danglingHint)...)
 	findings = append(findings, manualEditFindings(observations, ackedObs)...)
@@ -369,8 +371,8 @@ func hasGitCommits(ctx context.Context, root string) bool {
 // one field applyHints leaves alone once already set). It never
 // changes whether the finding fires or its severity; nil is a valid
 // "skip the lookup" value, matching every test in this package that
-// doesn't care about the dangling-object path. Production wires
-// findDanglingAckHint bound to the real (ctx, root); see
+// doesn't care about the dangling-object path. Production wires one
+// findDanglingAckHints scan shared by every finding; see
 // fsmHistoryConsistentWithDeps.
 func illegalTransitionFindings(observations []statusChange, ackedSHAs map[string]bool, danglingHint func(sha string) string) []Finding {
 	var out []Finding

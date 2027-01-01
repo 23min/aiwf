@@ -136,7 +136,7 @@ func TestFSMHistoryConsistent_AC2_AcknowledgmentScopedToTarget(t *testing.T) {
 
 // TestFSMHistoryConsistent_G0395_RevivedFindingCarriesDanglingAckHint
 // pins the production wiring end-to-end (not illegalTransitionFindings
-// and findDanglingAckHint in isolation, which their own test files
+// and findDanglingAckHints in isolation, which their own test files
 // already cover): FSMHistoryConsistent, called through its real public
 // entry point against a repo where a rebase has dropped just the
 // acknowledgment commit, must return the revived illegal-transition
@@ -183,10 +183,7 @@ func TestFSMHistoryConsistent_G0395_RevivedFindingCarriesDanglingAckHint(t *test
 // closure to both predicates (see the production call site), so a
 // revived forced-untrailered finding — a sovereign-act-shape
 // transition by a non-human actor whose acknowledgment commit has
-// gone dangling the same way — must also carry the hint. Without this
-// test, dropping the forced-untrailered wiring alone (leaving
-// illegal-transition's intact) would pass every other test in this
-// package.
+// gone dangling the same way — must also carry the hint.
 func TestFSMHistoryConsistent_G0395_ForcedUntrailered_RevivedFindingCarriesDanglingAckHint(t *testing.T) {
 	t.Parallel()
 	r := newRepoFixture(t)
