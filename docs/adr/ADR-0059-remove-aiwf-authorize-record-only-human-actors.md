@@ -4,6 +4,7 @@ title: Remove aiwf authorize; record only human actors
 status: accepted
 supersedes:
     - ADR-0056
+    - ADR-0013
 ---
 > **Date:** 2026-12-27 · **Decided by:** human/peter
 

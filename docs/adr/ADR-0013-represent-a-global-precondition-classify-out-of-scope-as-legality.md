@@ -1,7 +1,8 @@
 ---
 id: ADR-0013
 title: Represent a global precondition; classify out-of-scope as legality
-status: accepted
+status: superseded
+superseded_by: ADR-0059
 ---
 > **Partly superseded by ADR-0059,** which removes `aiwf authorize` and its
 > scopes. Retired: the `scope-reach` rule and `authorize` as the example under
