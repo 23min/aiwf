@@ -7,11 +7,11 @@ discovered_in: M-0183
 ---
 ## Problem
 
-aiwf's "what verb undoes this?" rule (CLAUDE.md §"Designing a new verb") requires every new verb to have a named inverse — self-inverse (A), terminal transition (B), deliberate documented one-way (C), or new-entity-for-the-inverse (D) — with "we'll figure it out later" explicitly unacceptable. But the rule is:
+aiwf's "what verb undoes this?" rule (`.guidance/project/verb-design.md` §"Designing a new verb") requires every new verb to have a named inverse — self-inverse (A), terminal transition (B), deliberate documented one-way (C), or new-entity-for-the-inverse (D) — with "we'll figure it out later" explicitly unacceptable. But the rule is:
 
 1. **Advisory only.** Enforced by code review; there is no `internal/policies/` chokepoint. This is exactly the "guarantee depends on reviewer vigilance" pattern the kernel philosophy distrusts — contrast `internal/policies/skill_coverage.go`, which mechanically requires a skill-or-allowlist entry per verb.
 2. **New-verb-design-time only.** It never audits the existing verb surface, so a verb that shipped without a clean inverse stays unflagged.
-3. **Missing the LLM-UX sharpening.** It asks "does an inverse *exist*?" not "is the inverse *discoverable and trap-free*?" For an AI assistant operating aiwf, an inverse that exists only as a hand-edit of frontmatter / `aiwf.yaml` is a trap: that untrailered commit trips `provenance-untrailered-entity-commit` (`internal/check/provenance.go` ~488-490), so the agent's default undo (git revert / hand-edit) is a universal trap for entity state, and the verb effectively has no usable inverse.
+3. **Missing the LLM-UX sharpening.** It asks "does an inverse *exist*?" not "is the inverse *discoverable and trap-free*?" For an AI assistant operating aiwf, an inverse that exists only as a hand-edit of frontmatter / `aiwf.yaml` is a trap: that untrailered commit trips `provenance-untrailered-entity-commit` (`RunUntrailedAudit` in `internal/check/provenance.go`), so the agent's default undo (git revert / hand-edit) is a universal trap for entity state, and the verb effectively has no usable inverse.
 
 ## Evidence (audit, discovered during M-0183 design)
 
@@ -38,9 +38,9 @@ Deliberately NOT in scope: a policy that *reasons about whether the inverse actu
 
 ## References
 
-- CLAUDE.md §"Designing a new verb" — the advisory rule this mechanizes.
+- `.guidance/project/verb-design.md` §"Designing a new verb" — the advisory rule this mechanizes.
 - `internal/policies/skill_coverage.go` — the per-verb-coverage model to mirror (cobra-tree walk + per-verb entry-or-allowlist).
-- `internal/check/provenance.go` (~488-490) — the untrailered-entity audit that makes a hand-edit inverse a trap.
+- `RunUntrailedAudit` in `internal/check/provenance.go` — the untrailered-entity audit that makes a hand-edit inverse a trap.
 - M-0183 — the `set-area --clear` work whose design surfaced this audit.
 
 ## Refinement (2026-06-26): an inverse can be *governance-weighted*, not just present
