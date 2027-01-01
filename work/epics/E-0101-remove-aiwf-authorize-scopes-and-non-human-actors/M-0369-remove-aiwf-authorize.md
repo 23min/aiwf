@@ -247,6 +247,13 @@ record exercises today is exercised on the operation records, or is named as dro
   - `docs/initiatives/current-context-as-a-first-class-projection.md`: the ordinary verb
     "authorize".
   - `docs/initiatives/archive/verb-layer-cleanup.md`: an archived record.
+- M-0369/AC-10, run on 2027-01-01 in the same container, with Node 26.15.0, Playwright
+  1.59.1 and its Chromium headless shell 147.0.7727.15, on the working tree that held the
+  fixture change. `make e2e` was expected to exit 0 with no failed or skipped test, and
+  reported `54 passed`. The container lacks libraries Chromium needs, so the run took them
+  from unpacked Ubuntu 24.04 packages through `LD_LIBRARY_PATH`. Before the change the
+  suite failed while building its fixture, at `aiwf promote M-001 in_progress`, which aiwf
+  refuses outside the epic's branch.
 
 ## Deferrals
 
