@@ -11,7 +11,6 @@ import "strings"
 //
 // The accepted markers correspond to the deliberately-empty verb
 // shapes the kernel ships:
-//   - `aiwf authorize` (TrailerScope: opened/paused/resumed/ended)
 //   - `aiwf <verb> --audit-only` (TrailerAuditOnly + reason)
 //   - `aiwf acknowledge illegal` (TrailerForceFor: <historical-sha>)
 //   - `aiwf acknowledge mistag` (M-0181/AC-6) — the per-entity sovereign

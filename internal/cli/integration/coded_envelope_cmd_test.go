@@ -119,30 +119,6 @@ func TestCodedEnvelope_VerbRefusal_AC2(t *testing.T) {
 			t.Error("error.message is empty")
 		}
 	})
-
-	t.Run("authorize-kind-not-allowed via authorize", func(t *testing.T) {
-		// Authorizing a non-epic/milestone scope -> AuthorizeKindError.
-		if out, err := testutil.RunBin(t, root, filepath.Dir(bin), nil, "add", "gap", "--body", "## What's missing\n\nFixture prose for test setup; not the subject under test.\n\n## Why it matters\n\nFixture prose for test setup; not the subject under test.\n", "--title", "Scope target"); err != nil {
-			t.Fatalf("aiwf add gap: %v\n%s", err, out)
-		}
-		stdout, stderr, code := runSplit(t, root, bin, "authorize", "G-0001", "--to", "ai/claude", "--format=json")
-		if code != 1 {
-			t.Errorf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-		}
-		if stderr != "" {
-			t.Errorf("JSON mode must write nothing to stderr; got:\n%s", stderr)
-		}
-		var env codedEnvelope
-		if err := json.Unmarshal([]byte(stdout), &env); err != nil {
-			t.Fatalf("stdout is not a single JSON envelope: %v\nstdout:\n%s", err, stdout)
-		}
-		if env.Status != "error" || env.Error == nil {
-			t.Fatalf("want status:error with an error object; got status=%q error=%v", env.Status, env.Error)
-		}
-		if env.Error.Code != "authorize-kind-not-allowed" {
-			t.Errorf("error.code = %q, want \"authorize-kind-not-allowed\"", env.Error.Code)
-		}
-	})
 }
 
 // TestSuccessEnvelope_FormatJSON covers the success path of the M-0143

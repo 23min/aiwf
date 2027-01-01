@@ -17,7 +17,7 @@ import (
 // Heuristic: a function whose body contains `runBin(` invocations
 // where the verb argument is one of the known mutating verbs
 // (`add`, `promote`, `cancel`, `move`, `reallocate`, `rename`,
-// `authorize`, `import`, `contract bind`, `contract unbind`) must
+// `import`, `contract bind`, `contract unbind`) must
 // also reference one of: gitops.HeadTrailers, hasTrailer,
 // %(trailers (the git log format), or the
 // HistoryEvent struct (whose JSON unmarshal includes trailer-derived
@@ -38,7 +38,6 @@ func PolicyIntegrationTestsAssertTrailers(root string) ([]Violation, error) {
 		`"move"`,
 		`"reallocate"`,
 		`"rename"`,
-		`"authorize"`,
 		// `"add"` and `"import"` excluded: many integration tests
 		// only set up state with `add` and verify other things
 		// downstream. We could include them with more sophistication.

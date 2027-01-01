@@ -37,7 +37,6 @@ func TestNoNonHumanActorOffers_Routes(t *testing.T) {
 
 		{"human actor", skill, "aiwf add gap --actor human/<id>", ""},
 		{"trailers of an old commit", skill, "`aiwf-actor: ai/claude` with `aiwf-principal: human/peter`", ""},
-		{"the authorize skill", "internal/skills/embedded/aiwf-authorize/SKILL.md", "--actor ai/<id> --principal human/<id>", ""},
 		{"a test's own source", "internal/cli/x_test.go", "// --principal human/peter", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

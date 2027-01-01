@@ -129,15 +129,14 @@ type RuleSource struct {
 // Conflict classes).
 //
 // Cross-cutting precondition rules without a transition coordinate
-// (ADR-0013, e.g. the kinds `aiwf authorize` takes) live in [GlobalRules], a
+// (ADR-0013) live in [GlobalRules], a
 // separate accessor — they are deliberately absent from [Rules] so every
 // per-cell consumer iterates cells only, with no per-rule exclusion. The
 // code- and verb-oriented AC-5 drift arms union the two.
 //
 // ID carries an explicit string identifier for
 // cells that live outside the transition keyspace — layer-4
-// branch-choreography cells (e.g. `branch-cell-1`, `branch-cell-override-
-// preflight`). Layers 1–3 leave ID empty and continue to be keyed by the
+// branch-choreography cells (e.g. `branch-cell-promote-on-wrong-branch`). Layers 1–3 leave ID empty and continue to be keyed by the
 // natural tuple; their tests and meta-policies are unaffected. The ID is
 // the consumer-facing name when an explicit cell-id-to-test-name
 // convention is required (M-0158/AC-2, AC-3, AC-5).

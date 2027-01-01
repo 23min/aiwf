@@ -19,11 +19,9 @@ import (
 // coverage.
 
 // TestRun_HistoryTextRendersReasonChip covers the text-format
-// [reason: ...] chip: only specific verb shapes stamp the
-// aiwf-reason: trailer HistoryEvent.Reason is read from — plain
-// `cancel --reason` lands its text in the commit body instead. `aiwf
-// authorize --pause "<reason>"` is the simplest trailer-stamping
-// shape (the pause argument IS the reason, unconditionally).
+// [reason: ...] chip, which renders the aiwf-reason trailer. Plain
+// `cancel --reason` lands its text in the commit body instead; the commit
+// that paused a scope always carried the trailer.
 func TestRun_HistoryTextRendersReasonChip(t *testing.T) {
 	root := setupCLITestRepo(t)
 	if rc := cli.Execute([]string{"init", "--root", root, "--actor", "human/test", "--skip-hook"}); rc != cliutil.ExitOK {
@@ -32,12 +30,7 @@ func TestRun_HistoryTextRendersReasonChip(t *testing.T) {
 	if rc := cli.Execute([]string{"add", "epic", "--title", "Foo", "--actor", "human/test", "--root", root}); rc != cliutil.ExitOK {
 		t.Fatalf("add epic: %d", rc)
 	}
-	if rc := cli.Execute([]string{"authorize", "E-0001", "--to", "ai/claude", "--reason", "delegate", "--branch", "epic/E-0001-foo", "--actor", "human/test", "--root", root}); rc != cliutil.ExitOK {
-		t.Fatalf("authorize --to: %d", rc)
-	}
-	if rc := cli.Execute([]string{"authorize", "E-0001", "--pause", "no longer needed", "--actor", "human/test", "--root", root}); rc != cliutil.ExitOK {
-		t.Fatalf("authorize --pause: %d", rc)
-	}
+	commitOldAuthorize(t, root, "E-0001", "aiwf-scope: paused", "aiwf-reason: no longer needed")
 
 	captured := testutil.CaptureStdout(t, func() {
 		if rc := cli.Execute([]string{"history", "--root", root, "E-0001"}); rc != cliutil.ExitOK {

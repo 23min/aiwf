@@ -80,14 +80,6 @@ func TestPolicy_FlagsHaveCompletion(t *testing.T) {
 		// Identity (could complete from git history, but YAGNI for the PoC).
 		{flag: "actor"}: "human/<id>; free-form identifier",
 
-		// `aiwf authorize` flags carry free-form prose (--reason, --pause,
-		// --resume) or an agent identifier whose closed set isn't yet
-		// authoritative (--to is principal × agent × scope; we'd need a
-		// registry of allowed agents to populate it).
-		{cmd: "aiwf authorize", flag: "to"}:     "agent name; closed set is principal × agent × scope, not yet enumerated",
-		{cmd: "aiwf authorize", flag: "pause"}:  "free-form pause-reason text",
-		{cmd: "aiwf authorize", flag: "resume"}: "free-form resume-reason text",
-
 		// Render's reserved flag is documented as not-yet-implemented.
 		{cmd: "aiwf render", flag: "scope"}: "reserved (not yet implemented)",
 

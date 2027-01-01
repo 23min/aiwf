@@ -31,22 +31,15 @@ func TestCheckSince_AcceptsOldAuthorizeCommits(t *testing.T) {
 		return strings.TrimSpace(out)
 	}
 	base := git("rev-parse", "HEAD")
-	// --no-verify: the commit-msg hook judges new commits, and these stand for
-	// commits already made.
-	commit := func(verb string, trailers ...string) string {
-		t.Helper()
-		lines := append([]string{"aiwf-verb: " + verb, "aiwf-entity: E-0001", "aiwf-actor: human/peter"}, trailers...)
-		git("commit", "--no-verify", "--allow-empty", "-m", verb+"\n\n"+strings.Join(lines, "\n"))
-		return git("rev-parse", "HEAD")
-	}
-	opened := commit("authorize", "aiwf-to: ai/claude", "aiwf-scope: opened", "aiwf-branch: epic/E-0001-engine")
+	opened := commitOldAuthorize(t, root, "E-0001", "aiwf-to: ai/claude", "aiwf-scope: opened", "aiwf-branch: epic/E-0001-engine")
 	old := []string{
 		opened,
-		commit("authorize", "aiwf-scope: paused", "aiwf-reason: hold"),
-		commit("authorize", "aiwf-scope: resumed", "aiwf-reason: go"),
-		commit("authorize", "aiwf-scope: ended", "aiwf-scope-ends: "+opened, "aiwf-reason: over"),
+		commitOldAuthorize(t, root, "E-0001", "aiwf-scope: paused", "aiwf-reason: hold"),
+		commitOldAuthorize(t, root, "E-0001", "aiwf-scope: resumed", "aiwf-reason: go"),
+		commitOldAuthorize(t, root, "E-0001", "aiwf-scope-ends: "+opened, "aiwf-reason: over"),
 	}
-	stray := commit("delegate")
+	git("commit", "--no-verify", "--allow-empty", "-m", "delegate\n\naiwf-verb: delegate\naiwf-entity: E-0001\naiwf-actor: human/peter")
+	stray := git("rev-parse", "HEAD")
 
 	out, _ := testutil.RunBin(t, root, binDir, nil, "check", "--since", base)
 	if got := strings.Count(out, check.CodeTrailerVerbUnknown); got != 1 || !strings.Contains(out, stray[:7]) {

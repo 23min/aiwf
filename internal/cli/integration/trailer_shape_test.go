@@ -138,15 +138,12 @@ entities:
 		})
 	}
 
-	// M-0103: the authorize-step cases below open a scope on ai/claude;
-	// the preflight refuses without a ritual branch context. Move HEAD
-	// to a ritual-shape branch so the implicit-current signal passes.
-	// This also satisfies the G-0269 activating-promote branch guard,
-	// which expects the parent epic's ritual branch checked out before
-	// the milestone in_progress promote immediately below — hence this
-	// checkout runs after E-0002's own trunk-landed activation above,
-	// not before it. The remaining verbs do not care which branch they
-	// commit on, so every later step rides this branch transparently.
+	// The G-0269 activating-promote branch guard expects the parent
+	// epic's ritual branch checked out before the milestone in_progress
+	// promote immediately below — hence this checkout runs after
+	// E-0002's own trunk-landed activation above, not before it. The
+	// remaining verbs do not care which branch they commit on, so every
+	// later step rides this branch transparently.
 	if out, err := exec.Command("git", "-C", root, "checkout", "-b", "epic/E-0002-engine").CombinedOutput(); err != nil {
 		t.Fatalf("git checkout -b epic/E-0002-engine: %v\n%s", err, out)
 	}
@@ -158,10 +155,6 @@ entities:
 		{"rename E-02", []string{"rename", "E-0002", "engine-renamed", "--actor", "human/test", "--root", root}, "rename", 1},
 		{"edit-body M-001", []string{"edit-body", "M-0001", "--body-file", bodyFile, "--reason", "trailer-shape test", "--actor", "human/test", "--root", root}, "edit-body", 1},
 		{"move M-001 → E-01", []string{"move", "M-0001", "--epic", "E-0001", "--actor", "human/test", "--root", root}, "move", 1},
-
-		{"authorize E-02 --to ai/claude", []string{"authorize", "E-0002", "--to", "ai/claude", "--actor", "human/test", "--root", root}, "authorize", 1},
-		{"authorize E-02 --pause", []string{"authorize", "E-0002", "--pause", "blocked on review", "--actor", "human/test", "--root", root}, "authorize", 1},
-		{"authorize E-02 --resume", []string{"authorize", "E-0002", "--resume", "review unblocked", "--actor", "human/test", "--root", root}, "authorize", 1},
 
 		// Multi-entity import — one commit MUST carry one aiwf-entity
 		// trailer per imported entity (2 in the manifest above).

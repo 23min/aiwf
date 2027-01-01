@@ -12,10 +12,9 @@ import (
 // silently falling through. A silent default on a closed-set
 // switch hides the case "the set grew and we forgot to update".
 var closedSetSwitchTypes = map[string]bool{
-	"Kind":          true,
-	"State":         true,
-	"AuthorizeMode": true,
-	"OpType":        true,
+	"Kind":   true,
+	"State":  true,
+	"OpType": true,
 }
 
 // PolicyNoSilentFallbacks flags switch statements over closed-set

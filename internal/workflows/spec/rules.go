@@ -47,54 +47,7 @@ func Rules() []Rule {
 // index of them is kept here to drift out of step with the slice
 // below.
 func GlobalRules() []Rule {
-	return []Rule{
-		// D-0111: autonomous-work scopes belong only to epics and milestones.
-		{
-			Verb: "authorize",
-			Preconditions: []Predicate{
-				{Subject: "self.kind", Op: "!=", Value: "epic"},
-				{Subject: "self.kind", Op: "!=", Value: "milestone"},
-			},
-			Outcome:           OutcomeIllegal,
-			ExpectedErrorCode: "authorize-kind-not-allowed",
-			RejectionLayer:    RejectionLayerVerbTime,
-			BlockingStrict:    true,
-			Sources:           RuleSource{Audit: []string{"R-AUDIT-0122"}, FP: []string{"R-FP-0133"}, Decision: "D-0111"},
-		},
-		{
-			Verb: "authorize",
-			Preconditions: []Predicate{
-				{Subject: "target-agent-role", Op: "==", Value: "ai"},
-				{Subject: "ritual-branch-context-present", Op: "==", Value: "false"},
-				{Subject: "force", Op: "==", Value: "false"},
-			},
-			Outcome:           OutcomeIllegal,
-			ExpectedErrorCode: "branch-context-required",
-			RejectionLayer:    RejectionLayerVerbTime,
-			BlockingStrict:    true,
-			Sources:           RuleSource{Decision: "ADR-0010"},
-		},
-		// M-0161/AC-2 (G-0201): aiwf authorize refuses opening a scope
-		// on an ai/* agent when the (CurrentBranch rung, --branch rung)
-		// pair is not in the legal set {(trunk, epic), (epic, milestone),
-		// (milestone, patch), (epic, patch)} per ADR-0010. The single
-		// rung-pair check applies regardless of whether --branch
-		// references an existing local branch. Sovereign override:
-		// --force --reason "...".
-		{
-			Verb: "authorize",
-			Preconditions: []Predicate{
-				{Subject: "target-agent-role", Op: "==", Value: "ai"},
-				{Subject: "rung-pair-legal", Op: "==", Value: "false"},
-				{Subject: "force", Op: "==", Value: "false"},
-			},
-			Outcome:           OutcomeIllegal,
-			ExpectedErrorCode: "rung-pair-illegal",
-			RejectionLayer:    RejectionLayerVerbTime,
-			BlockingStrict:    true,
-			Sources:           RuleSource{Decision: "ADR-0010"},
-		},
-	}
+	return nil
 }
 
 // Epic FSM cells: proposed → {active, cancelled}; active → {done, cancelled}.

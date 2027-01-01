@@ -157,8 +157,7 @@ func Replay(commits []Commit) []*Scope {
 // (to = StateActive) moves: of the scopes IsLegalScopeTransition lets
 // move to `to`, the most recently opened, or nil when there is none.
 // scopes are in open order, as Replay returns them. A pause or resume
-// commit names no scope, so `aiwf authorize`, deciding whether to refuse
-// one, and Replay, reading it back, both ask Target which scope it moves.
+// commit names no scope, so Replay asks Target which one it moves.
 func Target(scopes []*Scope, to State) *Scope {
 	for i := len(scopes) - 1; i >= 0; i-- {
 		if IsLegalScopeTransition(scopes[i].State, to) {

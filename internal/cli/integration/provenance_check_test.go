@@ -63,7 +63,7 @@ func TestProvenanceCheck_ActorRule(t *testing.T) {
 	}
 
 	// A scope opened, ended by its epic's promote, and used once more after it.
-	opened := commit("open a scope", "aiwf-verb: authorize", "aiwf-actor: human/peter", "aiwf-to: ai/claude", "aiwf-scope: opened")
+	opened := openOldScope(t, root, "E-0001", "ai/claude")
 	agent := []string{"aiwf-actor: ai/claude", "aiwf-principal: human/peter", "aiwf-on-behalf-of: human/peter", "aiwf-authorized-by: " + opened}
 	ended := commit("end it", append([]string{"aiwf-verb: promote", "aiwf-to: done", "aiwf-scope-ends: " + opened}, agent...)...)
 	after := commit("act after it ended", append([]string{"aiwf-verb: edit-body"}, agent...)...)

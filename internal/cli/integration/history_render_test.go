@@ -131,16 +131,12 @@ func TestRenderHistory_AuthorizationFlow(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Cache"); err != nil {
 		t.Fatalf("aiwf add milestone: %v\n%s", err, out)
 	}
-	// M-0103: open requires a ritual branch context. Move HEAD to a
-	// ritual-shape branch so the implicit-current signal passes.
+	// The milestone's promote below is accepted on its epic's branch only.
 	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
 		t.Fatalf("git checkout -b epic/E-0001-engine: %v\n%s", err, out)
 	}
 	// Open scope on E-01.
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize: %v\n%s", err, out)
-	}
-	authSHA := mustHeadSHA(t, root)
+	authSHA := openOldScope(t, root, "E-0001", "ai/claude")
 	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
 	// milestone; seed one so the agent's promote below exercises the
 	// history-rendering chips, not the AC-completeness guard.

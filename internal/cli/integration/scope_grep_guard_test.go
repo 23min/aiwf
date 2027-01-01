@@ -22,13 +22,11 @@ import (
 // the repo-wide authorize-opener grep for `aiwf history` and `aiwf show`.
 //
 // The fixture is a real git repo whose commits carry the exact trailer sets
-// the mutating verbs emit (opener: aiwf-verb: authorize + aiwf-scope: opened;
+// an older release's verbs wrote (opener: aiwf-verb: authorize + aiwf-scope: opened;
 // source-(a) work: aiwf-authorized-by + aiwf-on-behalf-of; terminal promote:
 // aiwf-scope-ends). The read paths under test consume `git log` output, so
 // hand-authoring the commit messages exercises exactly the boundary that
-// matters while keeping every scope state deterministic. The real authorize
-// verb's trailer format is separately pinned by
-// TestRunAuthorize_OpenPauseResumeRoundTrip.
+// matters while keeping every scope state deterministic.
 
 // scopeGuardRepo is a fixture repo covering every scope shape M-0223's guard
 // must preserve. openerE0002 is the active direct-scope opener's SHA (E-0003

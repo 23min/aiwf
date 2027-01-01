@@ -358,14 +358,11 @@ func goStringLit(e ast.Expr) (string, bool) {
 }
 
 // TestM0293_SovereignForceFlagHelpStatesTheActorConstraint pins row 8
-// and the three dispatchers of identical shape.
+// and every dispatcher of identical shape.
 //
-// The table names only `promote`, but `cancel`, `add` and `authorize`
-// register the same sovereign flag, reach the same seam and were
-// equally silent about it. Correcting one and leaving three is the
-// drift this milestone exists to end, so the assertion is over the
-// discriminator rather than over the one file the table happened to
-// name.
+// The table names only `promote`, but `cancel` and `add` register the same
+// sovereign flag and reach the same seam, so the assertion is over the
+// discriminator rather than over the one file the table names.
 func TestM0293_SovereignForceFlagHelpStatesTheActorConstraint(t *testing.T) {
 	t.Parallel()
 	flags := sovereignForceFlags(t)
@@ -387,8 +384,8 @@ func TestM0293_SovereignForceFlagHelpStatesTheActorConstraint(t *testing.T) {
 			"the walk or the discriminator is broken, and every assertion below is vacuous "+
 			"(found: %v)", files)
 	}
-	if len(flags) < 4 {
-		t.Fatalf("the sovereign --force scan found %d flags (%v); four dispatchers register "+
+	if len(flags) < 3 {
+		t.Fatalf("the sovereign --force scan found %d flags (%v); three dispatchers register "+
 			"--force alongside --reason, so a smaller population means the scan is missing some",
 			len(flags), files)
 	}

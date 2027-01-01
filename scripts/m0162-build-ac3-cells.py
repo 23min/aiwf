@@ -25,9 +25,8 @@ for fp in sorted(integration.glob("*_test.go")):
 # Pass 2: inline pinCell calls in non-Scenarios test files.
 # Two shapes are accepted:
 #   pinCell("branch-cell-...", t.Name())  → complete literal cell ID
-#   pinCell("branch-cell-...-"+var, ...)  → DYNAMIC; skip — the
-#                                            matrix enumeration is
-#                                            handled by Pass 3.
+#   pinCell("branch-cell-...-"+var, ...)  → DYNAMIC; skip — its cell IDs
+#                                            exist only at run time.
 # Skipping prefix-only literals (those followed by `+`) is load-bearing:
 # emitting a bare prefix as a cell creates a dead entry that violates
 # AC-4's bijection invariant #1. See the M-0162/AC-3 reviewer S11 finding.
@@ -37,25 +36,12 @@ for fp in sorted(integration.glob("*_test.go")):
     for m in inline_re.finditer(text):
         cid = m.group(1)
         if m.group(2) == "+":
-            continue  # matrix rows handled by Pass 3
+            continue
         if "+" in cid:
             continue
         pairs.append((cid, f"inline pin in {fp.name}", fp.name))
 
-# Pass 3: dynamic (string-concat) pinCell calls — enumerate matrices manually.
-# AC-1: 4 trunk-name shapes
-ac1_shapes = ["main", "github-classic-master", "operator-chosen-dev", "operator-chosen-trunk"]
-for s in ac1_shapes:
-    pairs.append((f"branch-cell-m0161-ac1-{s}", f"trunk shape {s}", "authorize_scenarios_test.go"))
-
-# AC-2: 16 rung-pair cells (4 rungs × 4 rungs)
-rungs = ["trunk", "epic", "milestone", "patch"]
-for c in rungs:
-    for ta in rungs:
-        name = f"{c}_to_{ta}"
-        pairs.append((f"branch-cell-m0161-ac2-{name}", f"rung-pair {name}", "authorize_scenarios_test.go"))
-
-# Dedup by cellID (the inline-pass and dynamic-pass may double-count).
+# Dedup by cellID (the two passes may double-count).
 seen = {}
 for cid, name, fname in pairs:
     if cid not in seen:

@@ -3,12 +3,7 @@ package policies
 import (
 	"path/filepath"
 	"regexp"
-	"strings"
 )
-
-// authorizeSkillDir is exempt from PolicyNoNonHumanActorOffers until M-0369
-// deletes the skill.
-const authorizeSkillDir = "internal/skills/embedded/aiwf-authorize/"
 
 // nonHumanActorBans are the two shapes that offer a reader a call every verb
 // refuses.
@@ -33,15 +28,9 @@ func PolicyNoNonHumanActorOffers(root string) ([]Violation, error) {
 	newViolation := func() Violation {
 		return Violation{Policy: "no-non-human-actor-offers"}
 	}
-	shipped, err := runShippedBan(root, nonHumanActorBans, newViolation)
+	vs, err := runShippedBan(root, nonHumanActorBans, newViolation)
 	if err != nil {
 		return nil, err
-	}
-	var vs []Violation
-	for _, v := range shipped {
-		if !strings.HasPrefix(v.File, authorizeSkillDir) {
-			vs = append(vs, v)
-		}
 	}
 
 	files, err := WalkGoFiles(root, true)

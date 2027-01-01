@@ -544,3 +544,25 @@ materialized files matched every updated record. The inventories were sorted aga
 | `aiwfx-start-milestone/SKILL.md` | `eee0ffa2d56d621f163f947852acdfceb9673aa9311fef32966fcba421557370` | `924e5dea489766b2d3c72d0f7fe6859e3497f4fb13013f8c82e123a4290c16a6` |
 | `aiwfx-wrap-milestone/SKILL.md` | `5137e89a66e71b0a6a17c0875a5fb6ee9f5fe71d14d0c99ba649f253379c75f1` | `e6d40a0e0d2a0d01ff63efae28d86dbdbb46f65e0b5b6156774e3a30e0e47e34` |
 | `wf-tdd-cycle/SKILL.md` | `b7357134d273b3b89f17b15abcbc4ac6b03ff83d68b6666bd97224745fc8b73b` | `ee54defa6d9d10adff75e81ac1a04d6b7a0e67c6f60edc24dd9c264ffeacec07` |
+
+## The authorize skill
+
+M-0369 deletes the `aiwf-authorize` skill with its command, and `aiwf-history` and
+`aiwf-retitle` stop naming the command. The six inventories lose the record of
+`.claude/skills/aiwf-authorize/SKILL.md`, whose hash was
+`73b9fad1b35ce5e6432a77224aba81151493ff554d41fc360bad131d5fea5295`, and change only the
+records listed below; all other records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the renderer.
+Neither skill source carries an `{{aiwf:…}}` token: each, at `1dceae04e`, reproduces its
+frozen record, and the edited source gives the updated one. The ownership manifest that
+`init --no-prompt` wrote with a binary built from `01af77c3b` reproduces its frozen
+record, and the same bytes without the `aiwf-authorize` line give the updated one. The
+candidate binary's materialized files matched every updated record. The inventories were
+sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `.aiwf-owned` | `b564d2dda60a5db43898ccac1a7b40fd3d7aa77a60a5babbb8b677a1866e7e14` | `a737bffafe6601c63bb3e9c216ae8a73f11c7c98a7a8e67a9f0668ee18e73e0e` |
+| `aiwf-history/SKILL.md` | `b316a0c76cfd26f533b829cbbdcea66a7c590b55c17ecf339170cf2202828dc3` | `efde83447ceb4176501ed422ecfee31203e21f9d9e4c6a6dec9467d3e60dc3e0` |
+| `aiwf-retitle/SKILL.md` | `93f21a037a54a23b11b9059c64f2afcfaf8fcb88afeba23040aa8cdc5cd45e06` | `bf2975cf1781ae0e4a0b681860c0243ca4a97b1a6ced801974f6e7ad0dcae503` |

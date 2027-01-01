@@ -67,7 +67,6 @@ var verbGuardTreatments = []guardTreatment{
 	// arm before reading the working tree.
 	{"AcknowledgeIllegal", guardTreatmentRecordOnly, "appends an exemption record; the plan carries no file ops"},
 	{"AcknowledgeMistag", guardTreatmentRecordOnly, "appends an acknowledgement record; the plan carries no file ops"},
-	{"Authorize", guardTreatmentRecordOnly, "opens or closes a scope via an empty-diff commit; the plan carries no file ops"},
 	{"CancelAuditOnly", guardTreatmentRecordOnly, "backfills an audit trail for a state the entity already holds; the plan carries no file ops"},
 	{"PromoteAuditOnly", guardTreatmentRecordOnly, "shares CancelAuditOnly's shape: an audit record, no file ops"},
 	{"PromoteACPhaseAuditOnly", guardTreatmentRecordOnly, "shares CancelAuditOnly's shape: an audit record, no file ops"},

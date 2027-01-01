@@ -25,10 +25,8 @@ import (
 //
 // For every literal-string cell ID extracted, the test asserts the
 // ID resolves to an entry in branch.Rules(). Dynamic-string forms
-// (`pinCell("branch-cell-"+name, ...)`) are skipped — those are
-// enumerated explicitly in rules_m0162_ac3.go's generator script
-// and rely on the test below (TestM0162_AC3_DynamicCellsPresence)
-// for coverage.
+// (`pinCell("branch-cell-"+name, ...)`) are skipped: their cell IDs
+// exist only at run time.
 //
 // Sabotage-verifiable:
 //   - Remove a cell from branch.Rules() that an E2E references →
@@ -60,64 +58,11 @@ func TestM0162_AC3_CellPresence(t *testing.T) {
 	}
 }
 
-// TestM0162_AC3_DynamicCellsPresence pins the dynamic-string
-// pinCell call sites (`pinCell("branch-cell-..."+name, ...)`) by
-// asserting the enumerated AC-1 trunk-name shapes and AC-2 rung-
-// pair matrix rows have cells in branch.Rules(). These are the
-// matrix-row cells that can't be statically extracted from the
-// source — the cell IDs are constructed at runtime from the matrix
-// rows themselves. Adding a new trunk shape or rung-pair without
-// adding the corresponding cell to ac3ExpandedCells() fires this
-// test.
-func TestM0162_AC3_DynamicCellsPresence(t *testing.T) {
-	t.Parallel()
-
-	present := make(map[string]bool)
-	for _, r := range branch.Rules() {
-		present[r.ID] = true
-	}
-
-	// AC-1: 4 trunk-name shapes (TestAuthorize_AC1_NonMainTrunkNames_Accept).
-	ac1Shapes := []string{"main", "github-classic-master", "operator-chosen-dev", "operator-chosen-trunk"}
-	for _, s := range ac1Shapes {
-		id := "branch-cell-m0161-ac1-" + s
-		if !present[id] {
-			t.Errorf("M-0162/AC-3: AC-1 trunk-shape cell %q ABSENT from branch.Rules()", id)
-		}
-	}
-
-	// AC-2: 16 rung-pair cells (TestAuthorize_AC2_RungPair_Matrix).
-	rungs := []string{"trunk", "epic", "milestone", "patch"}
-	for _, c := range rungs {
-		for _, ta := range rungs {
-			id := "branch-cell-m0161-ac2-" + c + "_to_" + ta
-			if !present[id] {
-				t.Errorf("M-0162/AC-3: AC-2 rung-pair cell %q ABSENT from branch.Rules()", id)
-			}
-		}
-	}
-}
-
-// TestM0162_AC3_NoEmptySuffixCells pins the M-0162/AC-3 reviewer
-// S11 finding (dead-cell bug): a regen-script pre-fix accidentally
-// emitted two cells with bare-prefix IDs (`branch-cell-m0161-ac1-`
-// and `branch-cell-m0161-ac2-`) because the inline-pinCell regex
-// matched the literal prefix in `pinCell("branch-cell-m0161-ac1-"
-// +tc.name, ...)` without recognizing the concatenation. The cells
-// existed but no Pin call site ever referenced them (the dynamic
-// concatenation always produced ...-main, ...-trunk_to_epic, etc.),
-// violating AC-4's bijection invariant #1 ("every cell has at least
-// one Pin") silently.
-//
-// This guard scans branch.Rules() for any cell ID matching the
-// "<prefix>-" shape with an empty suffix and fires loudly. The
-// regen script at scripts/m0162-build-ac3-cells.py was fixed to
-// skip prefix-only literals (those followed by `+`), but the guard
-// remains as a structural anchor against a future regression.
-//
-// Sabotage-verifiable: edit rules_m0162_ac3.go to re-add an entry
-// with `ID: "branch-cell-m0161-ac1-"` and this test fires naming
-// the offending cell.
+// TestM0162_AC3_NoEmptySuffixCells: no cell ID in branch.Rules() ends in a
+// bare dash. A `pinCell("branch-cell-<prefix>-"+name, ...)` call site names
+// only the cells its names complete, so a cell generated from the prefix alone
+// would be one no test ever pins. scripts/m0162-build-ac3-cells.py skips such
+// literals.
 func TestM0162_AC3_NoEmptySuffixCells(t *testing.T) {
 	t.Parallel()
 

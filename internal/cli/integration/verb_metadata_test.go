@@ -523,40 +523,6 @@ func TestEditBodyMetadata_ReportsEntityID(t *testing.T) {
 	}
 }
 
-// TestAuthorizeMetadata_PauseReportsEntityAndAction closes the gap for
-// authorize's --pause/--resume path (the --to <agent> open path was
-// spot-checked in TestCorrelationID_PresentAcrossMutatingVerbs, but
-// that only asserted correlation_id, and pause/resume is a separate
-// code path in verb.Authorize entirely).
-func TestAuthorizeMetadata_PauseReportsEntityAndAction(t *testing.T) {
-	root := setupCLITestRepo(t)
-	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
-	mustRun(t, "add", "epic", "--title", "Adoption", "--actor", "human/test", "--root", root)
-	mustRun(t, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Schema parser", "--actor", "human/test", "--root", root)
-	// The G-0269 activating-promote branch guard requires this
-	// checkout before the milestone in_progress promote below, not
-	// after.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-adoption"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
-	// milestone; seed one so the promote below exercises the
-	// pause/resume metadata path, not the AC-completeness guard.
-	// M-0268/AC-2: draft -> in_progress also refuses an empty AC
-	// body; give it real prose.
-	mustRun(t, "add", "ac", "M-0001", "--title", "Parses schema", "--body-file", acBodyFixturePath(t, root), "--actor", "human/test", "--root", root)
-	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001", "in_progress")
-	mustRun(t, "authorize", "--root", root, "--actor", "human/test", "M-0001", "--to", "ai/claude")
-
-	md := envelopeMetadata(t, "authorize", "--root", root, "--actor", "human/test", "M-0001", "--pause", "pausing for review", "--format=json")
-	if md["entity_id"] != "M-0001" {
-		t.Errorf("metadata.entity_id = %v, want %q", md["entity_id"], "M-0001")
-	}
-	if md["action"] != "pause" {
-		t.Errorf("metadata.action = %v, want %q", md["action"], "pause")
-	}
-}
-
 // TestAcknowledgeIllegalMetadata_ReportsSHA closes the gap: the
 // earlier spot-check only asserted correlation_id, never the sha
 // field's actual value.

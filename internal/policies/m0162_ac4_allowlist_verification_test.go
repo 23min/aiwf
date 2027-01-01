@@ -74,7 +74,7 @@ func TestM0162_AC4_AllowlistClaimsResolve(t *testing.T) {
 
 	// Regex for "TestX" — captures Go test function names including
 	// the truncated "..." placeholder form (e.g.,
-	// "TestAuthorize_..._BranchMissing_Refuses"). The character
+	// "TestPromote_..._WrongBranch_Refuses"). The character
 	// class `[\w.]` admits letters/digits/underscore/dot so the
 	// match extends through the placeholder.
 	testNameRe := regexp.MustCompile(`primary test (Test[\w.]+)`)
@@ -102,7 +102,7 @@ func TestM0162_AC4_AllowlistClaimsResolve(t *testing.T) {
 			testName := tnMatch[1]
 			// Strip a trailing "..._<something>" placeholder if the
 			// claim used the truncated form (e.g.,
-			// "TestAuthorize_..._BranchMissing_Refuses"). The "..."
+			// "TestPromote_..._WrongBranch_Refuses"). The "..."
 			// segment can match any test function whose name contains
 			// the prefix AND the suffix.
 			if strings.Contains(testName, "...") {

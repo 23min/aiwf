@@ -1,10 +1,7 @@
 // Package branchparse holds the canonical ritual-shape branch grammar
 // defined by ADR-0010: `epic/E-NNNN-<slug>`, `milestone/M-NNNN-<slug>`,
-// `patch/g-NNNN-<slug>` (case-insensitive id segment). Lifted from
-// internal/cli/status/worktrees.go in M-0102 so M-0103's preflight,
-// M-0102's `aiwf authorize --branch` completion, and the existing
-// `aiwf status --worktrees` correlation share one regex set — drift
-// between them is structurally impossible.
+// `patch/g-NNNN-<slug>` (case-insensitive id segment). Every reader of a
+// branch name's shape goes through it, so they share one regex set.
 package branchparse
 
 import (
@@ -71,11 +68,6 @@ var branchRungPattern = regexp.MustCompile(`^(epic|milestone|patch)/[EeMmGg]-\d+
 // without regex hardcoding. The ritual-prefix detection (epic/
 // milestone/ patch/) is independent of trunkShort — both predicates
 // are checked in sequence.
-//
-// Used by the M-0161/AC-2 verb-layer authorize predicate alongside
-// LegalRungPair: the verb computes (RungOf(current, trunk),
-// RungOf(target, trunk)) and refuses when the pair is not in the
-// legal set.
 func RungOf(branch, trunkShort string) string {
 	if branch == "" {
 		return ""
@@ -107,36 +99,4 @@ func ParseEpicFromWorktreePath(path string) string {
 		return ""
 	}
 	return strings.ToUpper(m[1])
-}
-
-// legalRungPairs is the closed set of (currentRung, targetRung) pairs
-// the M-0161/AC-2 authorize-predicate accepts. Every other pair refuses.
-// Per ADR-0010:
-//
-//   - trunk → epic       — aiwfx-start-epic (sovereign promote +
-//     authorize on trunk; epic branch cut next).
-//   - epic → milestone   — aiwfx-start-milestone from parent epic.
-//   - milestone → patch  — wf-patch under a milestone.
-//   - epic → patch       — wf-patch directly under an epic, skipping
-//     an intermediate milestone (operator-intent;
-//     not a typo).
-//
-// All other (rung, rung) combinations are typos (same-rung, cross-rung),
-// up-the-tree shapes (milestone → epic, etc.), or trunk-targeting
-// shapes (anything → trunk; AI work on trunk is verboten per ADR-0010).
-var legalRungPairs = map[[2]string]bool{
-	{"trunk", "epic"}:      true,
-	{"epic", "milestone"}:  true,
-	{"milestone", "patch"}: true,
-	{"epic", "patch"}:      true,
-}
-
-// LegalRungPair returns true iff the (currentRung, targetRung) pair is
-// in the closed legal set. Any pair involving an empty rung (`""` on
-// either side) returns false — the rung predicate is only meaningful
-// when both sides classify.
-//
-// Used by the M-0161/AC-2 verb-layer authorize predicate.
-func LegalRungPair(currentRung, targetRung string) bool {
-	return legalRungPairs[[2]string{currentRung, targetRung}]
 }

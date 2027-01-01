@@ -12,7 +12,7 @@ import (
 )
 
 // wired_verbs_diag_test.go — M-0249: pins that add/promote/check/
-// reallocate/edit-body/authorize/show each now emit a "verb.completed"
+// reallocate/edit-body/show each emit a "verb.completed"
 // diagnostic-log record when AIWF_LOG is set, mirroring
 // cancel_diag_test.go's own TestCancelDiag_EmitsVerbCompletedEvent.
 // Without this wiring, D-0035's diagnostic-log env passthrough had no
@@ -225,52 +225,6 @@ func TestEditBodyDiag_EmitsVerbCompletedEvent(t *testing.T) {
 	rec := readDiagRecord(t, logPath)
 	if rec.Verb != "edit-body" {
 		t.Errorf("verb = %q, want %q", rec.Verb, "edit-body")
-	}
-	if rec.RunID == "" {
-		t.Error("run_id missing or empty from the diagnostic record")
-	}
-}
-
-func TestAuthorizeDiag_EmitsVerbCompletedEvent(t *testing.T) {
-	root := setupCLITestRepo(t)
-	mustRun(t, "init", "--root", root, "--actor", "human/test", "--skip-hook")
-	mustRun(t, "add", "epic", "--title", "Adoption", "--actor", "human/test", "--root", root)
-	mustRun(t, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Schema parser", "--actor", "human/test", "--root", root)
-	// The G-0269 activating-promote branch guard requires this
-	// checkout before the milestone in_progress promote below, not
-	// after.
-	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-adoption"); err != nil {
-		t.Fatalf("git checkout -b: %v\n%s", err, out)
-	}
-	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
-	// milestone; seed one so the promote below exercises the
-	// diagnostic-log wiring, not the AC-completeness guard.
-	// M-0268/AC-2: draft -> in_progress also refuses an empty AC
-	// body; give it real prose.
-	mustRun(t, "add", "ac", "M-0001", "--title", "Parses schema", "--body-file", acBodyFixturePath(t, root), "--actor", "human/test", "--root", root)
-	mustRun(t, "promote", "--root", root, "--actor", "human/test", "M-0001", "in_progress")
-
-	logPath := filepath.Join(t.TempDir(), "diag.log")
-	t.Setenv("AIWF_LOG", "info")
-	t.Setenv("AIWF_LOG_FORMAT", "json")
-	t.Setenv("AIWF_LOG_FILE", logPath)
-
-	rc, _, stderr := testutil.CaptureRun(t, func() int {
-		return cli.Execute([]string{"authorize", "M-0001", "--to", "ai/claude", "--actor", "human/test", "--root", root})
-	})
-	if rc != cliutil.ExitOK {
-		t.Fatalf("aiwf authorize: rc=%d stderr=%s", rc, stderr)
-	}
-
-	rec := readDiagRecord(t, logPath)
-	if rec.Msg != "verb.completed" {
-		t.Errorf("msg = %q, want %q", rec.Msg, "verb.completed")
-	}
-	if rec.Verb != "authorize" {
-		t.Errorf("verb = %q, want %q", rec.Verb, "authorize")
-	}
-	if rec.Entity != "M-0001" {
-		t.Errorf("entity = %q, want %q", rec.Entity, "M-0001")
 	}
 	if rec.RunID == "" {
 		t.Error("run_id missing or empty from the diagnostic record")

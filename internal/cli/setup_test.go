@@ -14,6 +14,8 @@ import (
 //     swap os.Stdout to capture Execute's output (captureExecuteOutput).
 //   - TestExecute_ParentCommandsRejectIncompleteInvocations — swaps both
 //     os.Stdout and os.Stderr (captureExecuteStreams).
+//   - TestExecute_RetiredVerbIsAnUnknownCommand — swaps os.Stdout and
+//     os.Stderr (testutil.CaptureRun).
 //   - TestWarnIfStale — changes the working directory and swaps
 //     os.Stderr.
 

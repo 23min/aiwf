@@ -57,9 +57,8 @@ func TestAllocateTrunkRef_ExplicitlyConfigured(t *testing.T) {
 
 // TestTrunkBranchShortName pins the M-0161/AC-1 (G-0200) auxiliary
 // helper: derive the local-branch short name from the configured trunk
-// ref. Drives the verb-layer carve-out at internal/verb/authorize.go's
-// "main + ritual --branch" predicate so it honors aiwf.yaml.allocate.trunk
-// rather than the hardcoded literal "main".
+// ref, so the branch guards honor aiwf.yaml.allocate.trunk rather than the
+// hardcoded literal "main".
 //
 // The helper is intentionally a pure derivation on Config (no git
 // access): it parses the trunk ref's last path segment. Two canonical

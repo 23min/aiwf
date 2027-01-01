@@ -35,7 +35,7 @@ func TestFindingClass_LegalityEnumerable(t *testing.T) {
 	// The two legality codes are named by their descriptors' Class field.
 	legalityCodes := []string{
 		"fsm-transition-illegal",
-		"authorize-kind-not-allowed",
+		"epic-cancel-non-terminal-children",
 	}
 	for _, code := range legalityCodes {
 		class, ok := m[code]
@@ -97,7 +97,7 @@ func TestM0140_AC3_M0138LegalityCodesRoundTrip(t *testing.T) {
 	}
 
 	rules := append(spec.Rules(), spec.GlobalRules()...)
-	for _, code := range []string{"fsm-transition-illegal", "authorize-kind-not-allowed"} {
+	for _, code := range []string{"fsm-transition-illegal", "epic-cancel-non-terminal-children"} {
 		// Impl side: the descriptor marks it ClassLegality.
 		if got := implCodes[code]; got != codes.ClassLegality {
 			t.Errorf("impl side: code %q classified %v, want ClassLegality", code, got)

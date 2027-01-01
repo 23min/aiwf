@@ -40,14 +40,11 @@ func TestShow_ScopesView_AuthorizationFlow(t *testing.T) {
 	if out, err := testutil.RunBin(t, root, binDir, nil, "add", "milestone", "--tdd", "none", "--epic", "E-0001", "--title", "Cache"); err != nil {
 		t.Fatalf("aiwf add milestone: %v\n%s", err, out)
 	}
-	// M-0103: ritual branch satisfies AI-target preflight.
+	// The milestone's promote below is accepted on its epic's branch only.
 	if out, err := testutil.RunGit(root, "checkout", "-b", "epic/E-0001-engine"); err != nil {
 		t.Fatalf("git checkout -b: %v\n%s", err, out)
 	}
-	if out, err := testutil.RunBin(t, root, binDir, nil, "authorize", "E-0001", "--to", "ai/claude"); err != nil {
-		t.Fatalf("authorize: %v\n%s", err, out)
-	}
-	authSHA := mustHeadSHA(t, root)
+	authSHA := openOldScope(t, root, "E-0001", "ai/claude")
 	// M-0268/AC-1: draft -> in_progress now refuses a zero-AC
 	// milestone; seed one so the promote below exercises the scopes
 	// view, not the AC-completeness guard.
