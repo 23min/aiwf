@@ -16,6 +16,13 @@ section in this file.
 
 ## [Unreleased]
 
+### Removed (internal) — G-0267: `make mutate-diff`, which tested nothing without `gremlins`
+
+aiwf's own `make mutate-diff` target and its script are gone. They needed `gremlins`, which the
+devcontainer doesn't install, so the target exited successfully without testing anything. Reviews probe
+a diff with the `wf-vacuity` skill's hand-made breaks, and the `mutate-hunt` workflow still runs
+`gremlins` on demand. The `wf-patch` and `wf-vacuity` skills no longer name the target as an example.
+
 ### Fixed — G-0730: `aiwf check` looks for dropped acknowledgments once, not once per finding
 
 When `aiwf check` reports a status change as `illegal-transition` or `forced-untrailered`, it searches
