@@ -473,3 +473,24 @@ inventories were sorted again.
 | Artifact | Original SHA-256 | Updated SHA-256 |
 | --- | --- | --- |
 | `aiwf-check/SKILL.md` | `68ec7ad397555a6099bba029d889e0143560071a2e2ee0d6979704089d077792` | `dbe06b6695c22d28fe6a3c03d28587d9d4b6b66d5dfdeb69768fb7b648cdb9dc` |
+
+## Diff-scoped mutation target example removed
+
+aiwf's `make mutate-diff` target, added by G-0267, is removed, and the `wf-patch` and
+`wf-vacuity` skills stop naming it as an example. The six inventories change only the
+records of `.claude/skills/wf-patch/SKILL.md` and `wf-vacuity/SKILL.md`; all other
+records stay frozen.
+
+Provenance: derived in the Linux development container on 2027-01-01 without the
+renderer. The `wf-vacuity` source on `main` at `1f0faac59`, which carries no
+`{{aiwf:…}}` token, reproduces its frozen record, and the changed source gives the
+updated record. The patch adapter is rendered from fragments, so its record applies only
+the source edit's text replacement to the pre-change materialized bytes: an
+`init --no-prompt` run with a `v0.36.0`-stamped binary built from that commit
+reproduced the frozen record. The candidate binary's materialized files matched both.
+The inventories were sorted again.
+
+| Artifact | Original SHA-256 | Updated SHA-256 |
+| --- | --- | --- |
+| `wf-patch/SKILL.md` | `0460911f5b4b9ce7c02464c1d8ded8e4393d1468d570525d328d5835aa5e3e8c` | `4a353357bfd8cb5f46493d8cf5c84fe5f3c483ea2bd9261dbeb97cc193f9101b` |
+| `wf-vacuity/SKILL.md` | `5f33f52a10ac231c2e9b7a821dda1ab36f9063357eec3aac73a4ce4419fc51e8` | `331b617fb7d8f062d3d7181e1893f75b377906c96907b29d42faf543e8629441` |

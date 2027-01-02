@@ -10,7 +10,7 @@
 # already fans out internally via `go test -parallel 8`.
 .NOTPARALLEL:
 
-.PHONY: help build install diag-aiwf test check-fast test-race test-pins lint fmt vet coverage test-cov coverage-gate coverage-gate-only comment-history-audit changelog-audit growth-report mutate-diff selfcheck ci clean install-hooks e2e e2e-install stress stress-tests
+.PHONY: help build install diag-aiwf test check-fast test-race test-pins lint fmt vet coverage test-cov coverage-gate coverage-gate-only comment-history-audit changelog-audit growth-report selfcheck ci clean install-hooks e2e e2e-install stress stress-tests
 
 # Version embedded into the binary via -ldflags:
 # <branch>@<git describe --always --dirty>, e.g. main@v0.40.0-677-g4ba3a6b2b.
@@ -51,7 +51,6 @@ help:
 	@echo "  comment-history-audit - whole-tree scan for comments narrating a superseded state"
 	@echo "  changelog-audit - check the release notes name everything shipped since the last release"
 	@echo "  growth-report - snapshot the growth metrics docs/design/growth.md tracks (read-only; GROWTH_BASELINE=<rev> for a delta)"
-	@echo "  mutate-diff - advisory diff-scoped mutation test: gremlins on internal/ Go lines changed vs origin/main (G-0267)"
 	@echo "  selfcheck - build and run 'aiwf doctor --self-check' end-to-end"
 	@echo "  ci        - the pre-push/CI gate (vet + lint + test-cov + coverage-gate-only + selfcheck); run once before pushing, not per commit"
 	@echo "  install-hooks - symlink scripts/git-hooks/ into the .local hook chain (one-shot, idempotent)"
@@ -268,18 +267,6 @@ changelog-audit:
 # earlier point for comparison.
 growth-report:
 	@scripts/growth-report.py $(if $(GROWTH_BASELINE),--baseline $(GROWTH_BASELINE),)
-
-# mutate-diff runs diff-scoped mutation testing (G-0267): gremlins on
-# just the internal/ Go lines changed since the merge-base with
-# origin/main, the wf-vacuity / mutate-hunt companion scoped to your
-# diff instead of the whole kernel. Advisory — it prints surviving
-# mutants for triage and always exits 0; mutation is slow and
-# equivalent-mutant noise makes "0 survivors" un-gateable. Override the
-# base with MUTATE_DIFF_BASE=<ref> and the per-mutant timeout with
-# MUTATE_DIFF_COEFFICIENT=<n>. Requires gremlins + jq (absence is
-# reported, not fatal). See scripts/mutate-diff.sh.
-mutate-diff:
-	@scripts/mutate-diff.sh
 
 # selfcheck builds the binary and drives every verb against a temp
 # repo via `aiwf doctor --self-check`. Catches end-to-end regressions
